@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { life } from './life.js';
 const $ = i => document.getElementById(i), V3 = (x, y, z) => new T.Vector3(x, y, z);
 const coarse = matchMedia('(pointer:coarse)').matches, lite = coarse || innerWidth < 760 || (navigator.deviceMemory || 8) <= 4;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -165,8 +166,9 @@ async function main() {
     hemi.color.set(on ? 0x9aa8d8 : 0xcfe2ff); hemi.groundColor.set(on ? 0x57504c : 0xa89470); hemi.intensity = on ? 1.25 : 1.6;
     sun.color.set(on ? 0xb9c4ff : 0xffedd0); sun.intensity = on ? .55 : 3.1; sdir.copy(on ? V3(-.6, .62, -.5) : V3(-.62, .8, -.4)).normalize();
     pools.visible = halos.visible = on; pl.forEach(l => l.visible = on); M.glow.color.set(on ? 0xffe2b0 : 0xf4efe4).multiplyScalar(on ? 1.6 : 1); M.gold.emissive.set(on ? 0xb06a10 : 0); M.gold.emissiveIntensity = .9; M.teal.emissive.set(on ? 0x06323c : 0);
-    numM.color.setScalar(on ? .82 : 1); roadM.color.setScalar(on ? .7 : 1); R.toneMappingExposure = on ? 1.02 : .92; shadowAt = null; $('b-eve').setAttribute('aria-pressed', on); $('b-eve').lastElementChild.textContent = on ? 'Daylight' : 'Evening lights'; wake();
+    numM.color.setScalar(on ? .82 : 1); roadM.color.setScalar(on ? .7 : 1); R.toneMappingExposure = on ? 1.02 : .92; shadowAt = null; L1.light(on); $('b-eve').setAttribute('aria-pressed', on); $('b-eve').lastElementChild.textContent = on ? 'Daylight' : 'Evening lights'; wake();
   }
+  const L1 = life({ scene, D, pt, gl, lite, calm, G }); // cars, walkers, children: see life.js
   const sdir = V3(); let shadowAt = null, shadowH = 0;
   function shadows(c, half) { // redraw only when the view has moved on
     if (shadowAt && shadowH === half && shadowAt.distanceTo(c) < half * .24) return; shadowAt = c.clone(); shadowH = half; const k = sun.shadow.camera; k.left = k.bottom = -half; k.right = k.top = half; k.near = 1; k.far = half * 2 + 420; k.updateProjectionMatrix();
@@ -212,7 +214,7 @@ async function main() {
 
   const say = (t, ms) => { $('cap').textContent = t; $('cap').hidden = false; clearTimeout(capT); if (ms) capT = setTimeout(() => { if (mode === 'walk') $('cap').hidden = true; }, ms); };
   const HINT = coarse ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys or the arrow buttons, drag to look around';
-  function enter() { need = 0; const p = gl(0, 34); stand(p.x, p.z, face(-gout.x, -gout.z)); pitch = .07; open = 0; if (calm) return say(HINT, 7000); entry = { z: 34, v: 0 }; wake(60000); }
+  function enter() { need = 0; const p = gl(0, 34); stand(p.x, p.z, face(-gout.x, -gout.z)); pitch = .07; open = 0; if (calm) return say(HINT, 7000); entry = { z: 34, v: 0 }; L1.enter(cam.aspect < .8 ? 20 : 30); wake(60000); }
   function take() { if (!entry) return; entry = null; need = 0; wake(); say(HINT, 5000); }
   function stepEntry(dt) {
     const held = entry.z < 12.5 && open < .93 && entry.z > 0, want = held ? 0 : entry.z < -9 ? 2 : 5; entry.v += (want - entry.v) * Math.min(1, dt * 2.4); entry.z -= entry.v * dt;
@@ -245,10 +247,10 @@ async function main() {
 
   // ---------------------------------------------------------------- guided tour
   const C = (n, t) => { const [a, b] = D.cl[n]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-  const way = [[...gl(18, 74).toArray().filter((_, i) => i !== 1), 16], [...gl(5, 50).toArray().filter((_, i) => i !== 1), 9], [...gl(0, 26).toArray().filter((_, i) => i !== 1), 3.6, 'Entrance gate'], [...gl(0, 8).toArray().filter((_, i) => i !== 1), 2.6], [...gl(0, -10).toArray().filter((_, i) => i !== 1), 2.8], [...C('AP', .8), 3.2, 'Welcome to Shree Shyam Sarover'], [...C('E40', .06), 3.6], [...C('E40', .2), 4, '40 ft wide road'], [...C('E40', .5), 4.5, 'Open, marked plots with number boards'], [...C('E40', .78), 4], [...C('E40', .92), 4.5, 'Park with pond and temple'], [...pt(1052, 560).toArray().filter((_, i) => i !== 1), 15], [...pt(1000, 520).toArray().filter((_, i) => i !== 1), 30, 'North block, plots 01 to 51'], [...pt(800, 480).toArray().filter((_, i) => i !== 1), 27], [...pt(675, 440).toArray().filter((_, i) => i !== 1), 15], [...C('SP', .06), 6, 'Main 40 ft road through the centre'], [...C('SP', .2), 3.6], [...C('SP', .4), 3.6, 'Street lights and trees on both sides'], [...C('SP', .58), 4.2], [...C('C1', .12), 5], [...C('C1', .5), 4, '30 ft road, plots 148 to 154'], [...C('E30', .04), 5], [...C('E30', .3), 4], [...C('E30', .62), 5, 'South block, plots 88 to 147'], [...C('E30', .97), 13], [...pt(420, 1610).toArray().filter((_, i) => i !== 1), 45], [...pt(250, 1400).toArray().filter((_, i) => i !== 1), 85, '178 plots inside one boundary wall'], [...pt(260, 1000).toArray().filter((_, i) => i !== 1), 130], [-240, -20, 190]];
+  const way = [[...gl(18, 74).toArray().filter((_, i) => i !== 1), 16], [...gl(5, 50).toArray().filter((_, i) => i !== 1), 9], [...gl(0, 26).toArray().filter((_, i) => i !== 1), 3.6, 'Entrance gate'], [...gl(0, 8).toArray().filter((_, i) => i !== 1), 2.6], [...gl(0, -10).toArray().filter((_, i) => i !== 1), 2.8], [...C('AP', .8), 3.2, 'Welcome to Shree Shyam Sarover'], [...C('E40', .06), 3.6], [...C('E40', .2), 4, '40 ft wide road'], [...C('E40', .5), 4.5, 'Open, marked plots with number boards'], [...C('E40', .78), 4], [...C('E40', .92), 4.5, 'Children at play in the park, by the pond and temple'], [...pt(1052, 560).toArray().filter((_, i) => i !== 1), 15], [...pt(1000, 520).toArray().filter((_, i) => i !== 1), 30, 'North block, plots 01 to 51'], [...pt(800, 480).toArray().filter((_, i) => i !== 1), 27], [...pt(675, 440).toArray().filter((_, i) => i !== 1), 15], [...C('SP', .06), 6, 'Main 40 ft road through the centre'], [...C('SP', .2), 3.6], [...C('SP', .4), 3.6, 'Street lights and trees on both sides'], [...C('SP', .58), 4.2], [...C('C1', .12), 5], [...C('C1', .5), 4, '30 ft road, plots 148 to 154'], [...C('E30', .04), 5], [...C('E30', .3), 4], [...C('E30', .62), 5, 'South block, plots 88 to 147'], [...C('E30', .97), 13], [...pt(420, 1610).toArray().filter((_, i) => i !== 1), 45], [...pt(250, 1400).toArray().filter((_, i) => i !== 1), 85, '178 plots inside one boundary wall'], [...pt(260, 1000).toArray().filter((_, i) => i !== 1), 130], [-240, -20, 190]];
   const curve = new T.CatmullRomCurve3(way.map(w => V3(w[0], w[2], w[1])), false, 'centripetal'); curve.arcLengthDivisions = 1500; const total = curve.getLength(), wl = curve.getLengths(1500);
   const caps = way.map((w, i) => [wl[Math.round(i / (way.length - 1) * 1500)], w[3]]).filter(c => c[1]);
-  function startTour() { sheet(null); setMode('tour'); tour = { d: 0, dir: null }; wake(1e9); }
+  function startTour() { sheet(null); setMode('tour'); tour = { d: 0, dir: null }; L1.enter(62); wake(1e9); }
   function endTour() { need = 0; const [p, t] = whole(); cam.getWorldDirection(look); orbit.target.copy(cam.position).addScaledVector(look, 150); setMode('air'); flyTo(p, t, 2600); }
   const ctr = V3(25, 0, 10);
   function stepTour(dt) { const g = gp.distanceTo(cam.position), h = cam.position.y, v = h > 60 ? 34 : h > 12 ? 19 : g < 24 ? 6.5 : 11, wait = tour.d < 90 && g < 13 && open < .9 && gate.worldToLocal(gl2.copy(cam.position)).z > 0; tour.v = (tour.v ?? 11) + ((wait ? 0 : v) - (tour.v ?? 11)) * Math.min(1, dt * 2.6); tour.d += tour.v * dt; if (tour.d >= total) return endTour(); const u = tour.d / total; curve.getPointAt(u, cam.position); const a = curve.getPointAt(Math.min(1, (tour.d + 11 + h * .6) / total)); const n = a.sub(cam.position); n.y = Math.min(n.y, 0) - h * .28 + (g < 45 && tour.d < 90 ? 1.6 : 0); n.normalize(); const k = T.MathUtils.smoothstep(h, 35, 80); if (k > 0) n.lerp(ctr.clone().sub(cam.position).normalize(), k).normalize(); tour.dir ? tour.dir.lerp(n, 1 - Math.exp(-2.6 * dt)).normalize() : tour.dir = n.clone(); cam.lookAt(look.copy(cam.position).add(tour.dir)); let c = null; for (const [d, s] of caps) if (tour.d > d - 14 && tour.d < d + 34) c = s; $('cap').hidden = !c; if (c && $('cap').textContent !== c) $('cap').textContent = c; }
@@ -276,7 +278,7 @@ async function main() {
 
   // ---------------------------------------------------------------- frame loop: draws only while something moves
   const size = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; near_(mode); wake(); }; addEventListener('resize', size);
-  let last = performance.now(), slow = 0, fr = 0; calmAt = last + 2500;
+  let last = performance.now(), slow = 0, fr = 0, drawn = 0, lag = 30, gap = 30; calmAt = last + 2500;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000), raw = now - last; last = now;
     if (fly) { const k = Math.min(1, (now - fly.s) / fly.ms); const f = fly; f.f(k); if (k === 1) { fly = null; f.end(); } wake(200); } else if (mode === 'air') orbit.update();
@@ -286,18 +288,20 @@ async function main() {
       let f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0) - sv.y, s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + sv.x * .55, sp = (keys.s ? 9 : 4.6); const tu = (keys.l ? 1 : 0) - (keys.r ? 1 : 0) - sv.x * .55; if (coarse) sp = 6.5; yaw += tu * 1.5 * dt;
       let dx = -Math.sin(yaw) * f + Math.cos(yaw) * s, dz = -Math.cos(yaw) * f - Math.sin(yaw) * s;
       if (goal) { const gx = goal.x - pos.x, gz = goal.z - pos.z, d = Math.hypot(gx, gz); if (d < .4) goal = null; else { dx = gx / d; dz = gz / d; sp = Math.min(16, 5 + d * .4); } }
-      const l = Math.hypot(dx, dz); if (l > .02) { const k = sp * dt * (l > 1 ? 1 / l : 1), nx = pos.x + dx * k, nz = pos.z + dz * k; if (free(nx, nz)) { pos.x = nx; pos.z = nz; } else if (free(nx, pos.z)) { pos.x = nx; goal = null; } else if (free(pos.x, nz)) { pos.z = nz; goal = null; } else goal = null; wake(); } else if (tu) wake();
+      const l = Math.hypot(dx, dz); if (l > .02) { const k = sp * dt * (l > 1 ? 1 / l : 1), nx = pos.x + dx * k, nz = pos.z + dz * k; const stuck = L1.hits(pos.x, pos.z), ok = (x, z) => free(x, z) && (stuck || !L1.hits(x, z)); if (ok(nx, nz)) { pos.x = nx; pos.z = nz; } else if (ok(nx, pos.z)) { pos.x = nx; goal = null; } else if (ok(pos.x, nz)) { pos.z = nz; goal = null; } else goal = null; wake(); } else if (tu) wake();
       cam.position.copy(pos); cam.rotation.set(pitch, yaw, 0, 'YXZ');
     }
     if (tour) stepTour(dt);
-    const want = mode !== 'air' && gp.distanceTo(cam.position) < 19 ? 1 : 0; if (Math.abs(want - open) > .001) { open += Math.sign(want - open) * Math.min(dt * .36, Math.abs(want - open)); const e = open * open * (3 - 2 * open) * 1.5; lA.rotation.y = -e; lB.rotation.y = e; if (want !== open) wake(200); if (now % 3 < 1) shadowAt = null; }
-    if (now > need) { slow = fr = 0; return; }
+    const alive = !document.hidden && L1.tick(dt, cam, mode === 'walk' ? pos : null, open);
+    const want = (mode !== 'air' && gp.distanceTo(cam.position) < 19) || L1.nearGate() ? 1 : 0; if (Math.abs(want - open) > .001) { open += Math.sign(want - open) * Math.min(dt * .36, Math.abs(want - open)); const e = open * open * (3 - 2 * open) * 1.5; lA.rotation.y = -e; lB.rotation.y = e; if (want !== open) wake(200); if (now % 3 < 1) shadowAt = null; }
+    const idle = now > need; if (idle) { slow = fr = 0; if (!alive || now - drawn < gap) return; } // nothing but the people and cars is moving: draw at a gentler rate
+    if (now - drawn < 400) lag += ((now - drawn) - lag) * .1; gap = lag > 70 ? 110 : lite ? 40 : 30; drawn = now;
     const h = cam.position.y; if (mode === 'air' && h > 40) shadows(mid, 262); else { cam.getWorldDirection(look); look.y = 0; const b = h > 12 ? 110 : lite ? 42 : 60; shadows(V3(cam.position.x, 0, cam.position.z).addScaledVector(look.normalize(), b * .6), b); }
     const low = h < 14; for (const [m, b, d] of far) m.visible = !low || b.center.distanceTo(cam.position) - b.radius < d;
     halos.material.size = Math.max(3.4, h * .032); R.render(scene, cam); if (!$('map').hidden) drawMap();
     fr++; if (now < calmAt || raw > 200) slow = fr = 0; else slow += raw; if (fr >= 45) { if (slow / fr > 38 && dpr > .8) { dpr = Math.max(.8, dpr * .82); R.setPixelRatio(dpr); size(); } slow = fr = 0; }
   }
-  await light(false); size(); { const [p, t] = home(); cam.position.copy(p); orbit.target.copy(t); } setMode('air'); orbit.update();
+  await light(false); L1.tick(.01, cam, null, 0, true); size(); { const [p, t] = home(); cam.position.copy(p); orbit.target.copy(t); } setMode('air'); orbit.update();
   shadows(mid, 262); R.render(scene, cam); requestAnimationFrame(frame); if (!hash()) enter(); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 700); wake(1500);
-  self.viewer = { R, cam, scene, D, free, pos, get mode() { return mode; }, get open() { return open; }, get entry() { return entry && entry.z; }, get dpr() { return dpr; }, standOn, show, light, tourTo(d) { startTour(); tour.d = d; }, stop() { need = 0; setMode('air'); }, view(p, t) { need = 0; if (mode !== 'air') setMode('air'); fly = null; cam.position.set(...p); orbit.target.set(...t); orbit.enabled = true; orbit.update(); wake(500); }, walkAt(x, z, a) { stand(x, z, a); } };
+  self.viewer = { life: L1, R, cam, scene, D, free, pos, get mode() { return mode; }, get open() { return open; }, get entry() { return entry && entry.z; }, get dpr() { return dpr; }, standOn, show, light, tourTo(d) { startTour(); tour.d = d; }, stop() { need = 0; setMode('air'); }, view(p, t) { need = 0; if (mode !== 'air') setMode('air'); fly = null; cam.position.set(...p); orbit.target.set(...t); orbit.enabled = true; orbit.update(); wake(500); }, walkAt(x, z, a) { stand(x, z, a); } };
 }
