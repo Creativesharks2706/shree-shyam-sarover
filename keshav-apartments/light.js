@@ -9,7 +9,7 @@ const envPars = C.envmap_physical_pars_fragment.replace('reflectVec = inverseTra
   { vec3 a = ( uBoxA - vWP ) / reflectVec, b = ( uBoxB - vWP ) / reflectVec; vec3 m = max( a, b ); float d = min( min( m.x, m.y ), m.z ); reflectVec = normalize( vWP + reflectVec * max( d, 0. ) - uBoxC ); }`);
 const maps = C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '');
 
-import {PALETTE} from './facade.js';
+import {PALETTE} from './facade.js?v=2';
 export function interiorMaterial(src, mk, room, light, set = {D: shared.lmD, N: shared.lmN}) {
   const m = new THREE.MeshStandardMaterial();
   for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap']) m[k] = src[k] || null;

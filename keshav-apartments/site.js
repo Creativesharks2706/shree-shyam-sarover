@@ -1,7 +1,7 @@
 // Everything outside the flats: grounds, park, lake, road, neighbours, skyline, sky.
 import * as THREE from 'three';
-import {buildFacade} from './facade.js';
-import {buildGrounds, keepOut} from './grounds.js';
+import {buildFacade} from './facade.js?v=2';
+import {buildGrounds, keepOut} from './grounds.js?v=2';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
@@ -9,14 +9,14 @@ const SUN = new THREE.Vector3(-.447 * .79, .613, .894 * .79).normalize();
 
 export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, touch, shared, pmrem}) {
   const T = {}; await Promise.all(['sky', 'grass', 'asphalt', 'paver', 'fac_own', 'fac_a', 'fac_b', 'fac_c', 'stone', 'deck'].map(async n => T[n] = await tex(n + '.jpg')));
-  T.crown = await tex('crown.webp');
+  T.crown = await tex('crown.webp'); const skyE = touch ? await tex('sky_env.jpg') : null; if (skyE) skyE.mapping = THREE.EquirectangularReflectionMapping;
   /* sky and light */
   const sky = T.sky; sky.mapping = THREE.EquirectangularReflectionMapping; sky.wrapT = THREE.ClampToEdgeWrapping; sky.anisotropy = 1;
-  const nightSky = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 1024);
+  const NS = touch ? .5 : 1, nightSky = (() => { const c = document.createElement('canvas'); c.width = 2048 * NS; c.height = 1024 * NS; const x = c.getContext('2d'); x.scale(NS, NS); const g = x.createLinearGradient(0, 0, 0, 1024);
     g.addColorStop(0, '#050a18'); g.addColorStop(.36, '#0b1730'); g.addColorStop(.47, '#2a3350'); g.addColorStop(.505, '#5b4b52'); g.addColorStop(.52, '#1a1d26'); g.addColorStop(1, '#0b0d12'); x.fillStyle = g; x.fillRect(0, 0, 2048, 1024);
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(255,250,235,${R(.15, .8)})`; const s = R(.5, 1.5); x.fillRect(R(0, 2048), R(0, 440), s, s); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; return t; })();
-  const envDay = pmrem.fromEquirectangular(sky).texture, envNight = pmrem.fromEquirectangular(nightSky).texture;
+  const envDay = pmrem.fromEquirectangular(skyE || sky).texture, envNight = pmrem.fromEquirectangular(nightSky).texture; skyE?.dispose();
   shared.skyEnv = envDay; scene.environment = envDay; scene.environmentIntensity = .95;
   // sky dome drawn untouched by tone mapping. Same rotation as the light bake so the sun sits where the shadows say.
   const domeM = new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, toneMapped: false, uniforms: {t: {value: sky}, g: shared.sky},

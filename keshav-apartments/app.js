@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildSite} from './site.js';
-import {buildCars, CAR} from './cars.js';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js';
-import {buildLawn} from './lawn.js';
-import {interiorMaterial, shared, glassMaterial} from './light.js';
+import {buildSite} from './site.js?v=2';
+import {buildCars, CAR} from './cars.js?v=2';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=2';
+import {buildLawn} from './lawn.js?v=2';
+import {interiorMaterial, shared, glassMaterial} from './light.js?v=2';
 
 /* ---------- basics ---------- */
 const $ = id => document.getElementById(id);
@@ -17,8 +17,10 @@ const ROOM = {bed3: 'Bedroom 3', bed4: 'Bedroom 4', master: 'Master bedroom', be
 const touch = matchMedia('(pointer:coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75));
+const strain = touch ? +(sessionStorage.getItem('ks-lost') || 0) : 0; // how often this phone ran out of graphics memory just now
+const PR = strain ? 1 : touch ? 1.5 : 1.75;
+const renderer = new THREE.WebGLRenderer({canvas, antialias: !strain, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, PR));
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
@@ -30,10 +32,10 @@ const maxAniso = Math.min(touch ? 4 : 8, renderer.capabilities.getMaxAnisotropy(
 /* ---------- loading with real progress ---------- */
 const FILES = {shell: 0, furn: 0, people: 0}; // byte sizes come from assets/sizes.json
 let got = 0, need = 1;
-const LIGHT = touch && 'DecompressionStream' in window;
+const LIGHT = touch, GZ = 'DecompressionStream' in window; // phones load their own small set of models and pictures from assets/p/
 async function bytes(url, count = true) {
-  const light = LIGHT && url.endsWith('.glb'); if (light) url = url.replace(/^assets\/(.+)\.glb$/, 'assets/m/$1.bin'); // phones get lighter, gzipped copies of the same models
-  const open = b => light ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
+  const light = LIGHT && url.endsWith('.glb'); if (light) url = url.replace(/^assets\/(.+)\.glb$/, GZ ? 'assets/p/$1.bin' : 'assets/p/$1.glb');
+  const open = b => light && GZ ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
   const r = await fetch(url);
   if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!count || !r.body) return open(await r.arrayBuffer());
@@ -50,7 +52,8 @@ async function bytes(url, count = true) {
   return open(out.buffer);
 }
 const texLoader = new THREE.TextureLoader();
-export const tex = (name, srgb = true) => new Promise((ok, no) => texLoader.load('assets/' + name, t => {
+const SMALL = new Set(['sky.jpg', 'sky_env.jpg', 'light_day.webp', 'light_night.webp', 'grass.jpg', 'paver.jpg']);
+export const tex = (name, srgb = true) => new Promise((ok, no) => texLoader.load('assets/' + (touch && SMALL.has(name) ? 'p/' : '') + name, t => {
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso; ok(t);
 }, undefined, no));
 const gltf = new GLTFLoader();
@@ -148,7 +151,7 @@ function placeFloors() {
     for (let i = 1; i <= FLOORS; i++) if (i !== floor && (mode !== 'in' || Math.abs(i - floor) < 2) && !(mode === 'ground' && im.userData.soft && i > 4)) im.setMatrixAt(k++, m.makeTranslation(0, floorY(i), 0));
     im.count = k; im.instanceMatrix.needsUpdate = true;
   }
-  flat.visible = floor > 0; flat.position.y = floor ? floorY(floor) : 0; shared.y.value = flat.position.y; shared.boxes.forEach(f => f());
+  if (touch && am) { am.g.visible = mode !== 'in'; for (const o of am.g.children) if (o.userData.kind === 'I' || o.isGroup) o.visible = mode === 'ground'; } flat.visible = floor > 0; flat.position.y = floor ? floorY(floor) : 0; shared.y.value = flat.position.y; shared.boxes.forEach(f => f());
   flat.updateMatrixWorld(true);
 }
 function addFurniture(root) {
@@ -195,7 +198,7 @@ const blobM = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(blobC), 
 /* ---------- reflection probes, one per room ---------- */
 let probeQueue = [];
 const pmrem = new THREE.PMREMGenerator(renderer);
-const cubeRT = new THREE.WebGLCubeRenderTarget(touch ? 128 : 256, {type: THREE.HalfFloatType, generateMipmaps: false});
+const cubeRT = new THREE.WebGLCubeRenderTarget(touch ? 64 : 256, {type: THREE.HalfFloatType, generateMipmaps: false});
 const cubeCam = new THREE.CubeCamera(.05, 3000, cubeRT); scene.add(cubeCam);
 function probe(name) {
   const r = rooms[name], b = r.box, own = b.length > 4 ? am.g : flat;
@@ -207,10 +210,12 @@ function probe(name) {
   shared.sky.value = ex; renderer.toneMapping = tm;
   hid.forEach(o => o.visible = true);
   const old = r.rt; r.rt = pmrem.fromCubemap(cubeRT.texture);
-  for (const m of r.mats) { m.envMap = r.rt.texture; m.needsUpdate = !old; }
+  const set = m => { const had = m.envMap; m.envMap = r.rt.texture; if (!had) m.needsUpdate = true; };
+  if (touch && b.length === 4) for (const k in rooms) if (k !== 'ext' && k !== name && rooms[k].box?.length === 4 && !rooms[k].rt) rooms[k].mats.forEach(set); // phones: rooms not visited yet borrow this one
+  r.mats.forEach(set);
   old?.dispose();
 }
-function queueProbes() { probeQueue = (mode === 'ground' ? ['lob', 'gym', 'games', 'park'].filter(k => rooms[k]) : Object.keys(rooms).filter(k => k !== 'ext' && plan.rooms[k])); const c = here && probeQueue.indexOf(here); if (c > 0) probeQueue.unshift(...probeQueue.splice(c, 1)); }
+function queueProbes() { probeQueue = (mode === 'ground' ? ['lob', 'gym', 'games', 'park'].filter(k => rooms[k]) : touch ? [here || roomAt(pos.x, pos.z) || 'hall'] : Object.keys(rooms).filter(k => k !== 'ext' && plan.rooms[k])); const c = here && probeQueue.indexOf(here); if (c > 0) probeQueue.unshift(...probeQueue.splice(c, 1)); }
 
 /* ---------- mirrors: a true reflection for the room you are in ---------- */
 function addMirrors() {
@@ -501,7 +506,7 @@ function walk(dt) {
   cam.position.set(pos.x, (gnd ? Y0 : flat.position.y) + eye + (calm ? 0 : Math.sin(bob) * .012), pos.z); cam.rotation.set(pitch, yaw, 0, 'YXZ');
   if (gnd) { const n = areaName(pos.x, pos.z); if (n !== here) { here = n; $('wroom').textContent = n; } am.mirror.visible = areaAt(pos.x, pos.z) === 'gym'; mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawSite(); } return; }
   const r = roomAt(pos.x, pos.z);
-  if (r && r !== here) { here = r; $('wroom').textContent = ROOM[r] || ''; }
+  if (r && r !== here) { here = r; if (touch && rooms[r] && !rooms[r].rt && needProbe <= 0 && !probeQueue.length && plan.rooms[r]) probeQueue.push(r); $('wroom').textContent = ROOM[r] || ''; }
   for (const m of mirrors) m.visible = m.userData.room === here || (here === 'passW' || here === 'passE' ? false : Math.hypot(m.position.x - pos.x, m.position.z - pos.z) < 2.2 && m.userData.room === here);
   mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawMap(); }
 }
@@ -520,7 +525,7 @@ function frame() {
     cam.position.set(14.9, 2.1, 46.5); look.lerp(cars.at, 1 - Math.exp(-dt * 4)); cam.lookAt(look.x, 1.6, look.z); if (cars.time > cars.drive.stop + 4) stopWatch(); }
   if (probeQueue.length && isWalk()) probe(probeQueue.shift());
   // keep it smooth on slower graphics: step the resolution down when frames run long
-  slow = damp(slow, raw, 1.2, raw); if (frames > 90 && slow > 1 / 27 && quality > (touch ? .5 : .7) && !probeQueue.length && performance.now() - qAt > 2500) { quality -= .15; qAt = performance.now(); renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75) * quality); size(); }
+  slow = damp(slow, raw, 1.2, raw); if (frames > 90 && slow > 1 / 27 && quality > (touch ? .5 : .7) && !probeQueue.length && performance.now() - qAt > 2500) { quality -= .15; qAt = performance.now(); renderer.setPixelRatio(Math.min(devicePixelRatio, PR) * quality); size(); }
   const nr = mode === 'out' && !fly ? .4 : .08; if (cam.near !== nr) { cam.near = nr; cam.updateProjectionMatrix(); }
   renderer.render(scene, cam);
   frames++;
@@ -533,7 +538,8 @@ addEventListener('resize', size);
 if (touch) document.querySelector('.ck').textContent = 'Tap';
 if (touch) { // keep the phone awake while the tour is open, and recover if the phone takes the graphics memory back
   const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); }; awake(); document.addEventListener('visibilitychange', awake); addEventListener('pointerup', awake, {once: true});
-  let lost = false; $('view').addEventListener('webglcontextlost', () => { lost = true; if (!document.hidden) location.reload(); }); document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) location.reload(); });
+  let lost = false; const again = () => { if (strain > 1) { say('This phone is low on memory. Close other apps and tabs, then open the page again', 60000); return; } sessionStorage.setItem('ks-lost', strain + 1); location.reload(); }; // one or two lighter tries, never an endless reload
+  $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (!document.hidden) again(); }); document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) again(); }); setTimeout(() => { if (!lost) sessionStorage.removeItem('ks-lost'); }, 90000);
 }
 
 /* ---------- start ---------- */
@@ -541,7 +547,7 @@ let pending = 0;
 (async () => {
   try {
     const sizes = await (await fetch('assets/sizes.json')).json();
-    need = LIGHT ? sizes.shell_m : sizes.shell; plan = await (await fetch('assets/plan.json')).json();
+    need = LIGHT ? sizes.shell_p : sizes.shell; plan = await (await fetch('assets/plan.json')).json();
     for (const k of [...Object.keys(plan.rooms), 'ext']) rooms[k] = {mats: [], rt: null, box: plan.rooms[k]};
     shared.rng.value.set(plan.rng, plan.rngn);
     const [gb, lmd, lmn, sh] = await Promise.all([bytes('assets/grid.bin', false), tex('light_day.webp'), tex('light_night.webp'), bytes('assets/shell.glb')]);
@@ -554,10 +560,11 @@ let pending = 0;
     renderer.setAnimationLoop(frame);
     const pl = PLACES.find(p => '#' + p.id === location.hash); if (pl) pendingPlace = pl; const m = location.hash.match(/^#floor-(\d+)$/); if (m && m[1] >= 1 && m[1] <= FLOORS) pending = +m[1];
     await wait(60); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 650);
-    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch, tvMats}); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch}); setTV('gym', true); setTV('games', true); try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => o.isMesh && (o.castShadow = true)); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
+    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch, tvMats}); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch}); placeFloors(); setTV('gym', true); setTV('games', true); try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => o.isMesh && (o.castShadow = true)); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
       await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games']].map(async c => { try { addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
     // furniture and people follow while the visitor looks at the building
     const fb = await bytes('assets/furn.glb', false); addFurniture((await parse(fb)).scene); setTV('hall', true);
+    if (touch) { ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p); } }
     await Promise.all(CAST.map(async c => { try { addPerson(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } }));
     await Promise.all(site.kids.map(async ([n, x, y, z, a]) => { try { // sunlit people on the grounds
       const g = await parse(await bytes('assets/' + n + '.glb', false)), w = new THREE.Group(); w.add(g.scene); w.position.set(x, y, z); w.rotation.y = a * Math.PI / 180;
