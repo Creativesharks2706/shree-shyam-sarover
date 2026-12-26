@@ -243,7 +243,7 @@ async function main() {
   vw.addEventListener('pointerup', e => { const d = dn; dn = null; if (!d || d.m > 7 || performance.now() - d.t > 500 || mode === 'tour' || fly) return;
     ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); if (!ray.ray.intersectPlane(pl0, hit)) return;
     const i = D.plots.findIndex(p => inPoly(hit.x, hit.z, p.p)); if (i >= 0 && hit.distanceTo(cam.position) < 700) return show(i, false); if (mode === 'walk' && free(hit.x, hit.z) && hit.distanceTo(cam.position) < 140) { take(); goal = hit.clone(); wake(); } else if ($('find').hidden) sheet(null); });
-  vw.addEventListener('wheel', e => { if (mode === 'walk') { cam.fov = Math.max(28, Math.min(70, cam.fov + e.deltaY * .02)); cam.updateProjectionMatrix(); wake(); } }, { passive: true });
+  vw.addEventListener('wheel', e => { if (mode === 'walk') { e.preventDefault(); cam.fov = Math.max(28, Math.min(70, cam.fov + e.deltaY * .02)); cam.updateProjectionMatrix(); wake(); } }, { passive: false });
 
   // ---------------------------------------------------------------- guided tour
   const C = (n, t) => { const [a, b] = D.cl[n]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
