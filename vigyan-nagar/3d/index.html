@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vigyan Nagar 3D walkthrough</title>
+<meta name="description" content="Walk through Vigyan Nagar in 3D: 350 plots and 27 shops in Blocks A, B and C at Chandsen, Malpura, Tonk.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161c29">
+<link rel="icon" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the township"></canvas>
+<header id="intro"><img src="assets/logo.svg" alt="" width="64" height="64"><div><h1>Vigyan Nagar</h1><p>Blocks A, B and C<br>Chandsen, Malpura, Tonk</p></div></header>
+<div id="cap" role="status" hidden></div>
+<canvas id="map" width="300" height="600" hidden aria-label="Site plan with your position. Tap to go there."></canvas>
+<nav id="bar" aria-label="Views">
+  <button id="b-tour" type="button"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span>Tour</span></button>
+  <button id="b-walk" type="button"><svg viewBox="0 0 24 24"><path d="M13 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9L7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2c-1.900 0-3.500-1-4.300-2.400l-1-1.600a2 2 0 0 0-2.600-.8L6 8.300V13h2V9.600z"/></svg><span>Walk</span></button>
+  <button id="b-top" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l10 6-10 6L2 8zM4.200 11.700L12 16.400l7.800-4.700L22 13l-10 6-10-6z"/></svg><span>From above</span></button>
+  <button id="b-find" type="button"><svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1-4.300 12.500A7 7 0 0 1 10 3zm0 2.200a4.800 4.800 0 1 0 0 9.600 4.800 4.800 0 0 0 0-9.600zM15.500 14l5.500 5.500-1.600 1.600-5.500-5.500z"/></svg><span>Find a plot</span></button>
+</nav>
+<nav id="tog" aria-label="Options">
+  <button id="b-home" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9.500 8H19v9h-5v-6h-4v6H5v-9H2.500z"/></svg><span>See it built</span></button>
+  <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><span>Evening</span></button>
+  <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
+</nav>
+<section id="card" class="sheet" hidden aria-label="Plot details">
+  <div class="top"><div><p id="c-k"></p><h2 id="c-n"></h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
+  <p id="c-a"></p><p id="c-b"></p><div id="c-s"></div>
+  <div class="row"><button id="c-go" type="button" class="main">Walk to it</button><button id="c-top" type="button">See from above</button></div>
+  <div class="row"><button id="c-prev" type="button">‹ Previous</button><button id="c-next" type="button">Next ›</button></div>
+</section>
+<section id="find" class="sheet" hidden aria-label="Find a plot">
+  <div class="top"><h2>Find a plot</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <label for="q">Plot number</label><input id="q" type="text" inputmode="text" autocomplete="off" placeholder="A-12, B-16A, 105">
+  <div id="blocks" class="chips" role="group" aria-label="Block"></div><div id="sizes" class="chips" role="group" aria-label="Size in square yards"></div>
+  <p id="q-n" role="status"></p><div id="list"></div>
+</section>
+<section id="info" class="sheet" hidden aria-label="Details">
+  <div class="top"><h2>The layout</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <dl><dt>Plots</dt><dd>350</dd><dt>Block A</dt><dd>80 plots, 27 shops</dd><dt>Block B</dt><dd>124 plots</dd><dt>Block C</dt><dd>146 plots</dd><dt>Plot sizes</dt><dd>50 to 421.66 sq yd</dd><dt>Shops</dt><dd>66.66 and 88.88 sq yd</dd><dt>Park</dt><dd>1,875 sq yd</dd><dt>Facility area</dt><dd>10,875 sq yd</dd><dt>Roads inside</dt><dd>60, 40 and 30 ft</dd><dt>In front</dt><dd>60 ft road</dd><dt>Nearby</dt><dd>Jaipur to Bhilwara Road, 300 ft</dd><dt>RERA No.</dt><dd>RAJ/P/2026/5329</dd></dl>
+  <h3>How to move</h3>
+  <p class="desk">Walk with the arrow keys or the arrow buttons: up and down to move, left and right to turn. Hold Shift to go faster and drag to look around. Click a road to walk there, or a plot to see its size. From above, drag to turn, right-drag to slide and scroll to zoom.</p>
+  <p class="touch">Walk with the round stick and drag anywhere else to look around. Tap a road to walk there, or a plot to see its size. From above, use one finger to turn and two to slide or zoom.</p>
+  <h3>About this model</h3>
+  <p>Plots and roads are traced from the layout plan of Blocks A, B and C. The gate, wall, lights, trees, park design, side gates and sample homes are design suggestions. The cars and people are there to show how the place could feel.</p>
+  <h3>Credits</h3>
+  <p class="cr">Cars, from Sketchfab, CC BY 4.0, simplified: <a href="https://sketchfab.com/3d-models/1b9a4e0b06b546449a32c0b33d52b4ff">BMW M4 Competition</a> by samsidparty, <a href="https://sketchfab.com/3d-models/8a045bc6d5744992828026d7ff78c735">Audi A7</a> by daelus, <a href="https://sketchfab.com/3d-models/119c5e10733142b197aa53b86f6aeb04">Mercedes E Class</a> by Peter_D, <a href="https://sketchfab.com/3d-models/1f1dfa0adfc943039d3870a5b958f069">Mercedes EQE</a> by Casacade Models, <a href="https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c">Mercedes G-class</a> by Lexyc16, <a href="https://sketchfab.com/3d-models/d0820434bec045a2b141a4e1f71d192e">Range Rover Sport</a> by Weitstern. Car names belong to their makers, who are not connected with this project. People: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © Microsoft, MIT, recoloured.</p>
+</section>
+<div id="pad" role="group" aria-label="Walk" hidden>
+  <button type="button" data-k="f" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 4l8 13H4z"/></svg></button><button type="button" data-k="l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 12l13-8v16z"/></svg></button><button type="button" data-k="b" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M12 20L4 7h16z"/></svg></button><button type="button" data-k="r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 12L7 20V4z"/></svg></button>
+</div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
