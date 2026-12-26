@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shree Shyam Sarover</title>
+<meta name="claude:search" content="Shree Shyam Sarover: a walkable 3D plan of a plotted township near Ajitgarh, Sikar, with 178 open plots, 40 ft and 30 ft roads, a boundary wall, a Rajasthani entrance gate, street lights and a park. It opens at the entrance gate, which swings open as you walk in. Watch the guided tour, walk the roads, look from above, or find a plot by number or size to see its area in square yards (gaj) and square feet, its sides and facing. Day and evening light. Also called a 3D site plan, plot layout walkthrough or township map.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3b46">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Rozha+One&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the township"></canvas>
+
+<header id="intro">
+  <img src="assets/logo.svg" alt="" width="84" height="84">
+  <div><h1><span lang="hi">श्री श्याम सरोवर</span></h1><p><b>Shree Shyam Sarover</b><br>Ring Road, near S.R. College, Ajitgarh, Sikar</p></div>
+</header>
+
+<div id="cap" role="status" hidden></div>
+<canvas id="map" width="300" height="520" hidden aria-label="Site plan with your position. Tap to go there."></canvas>
+
+<nav id="bar">
+  <button id="b-tour" type="button"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span>Tour</span></button>
+  <button id="b-walk" type="button"><svg viewBox="0 0 24 24"><path d="M13 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6a2 2 0 0 0-2.6-.8L6 8.300V13h2V9.600z"/></svg><span>Walk</span></button>
+  <button id="b-top" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l10 6-10 6L2 8zM4.200 11.700L12 16.400l7.800-4.700L22 13l-10 6-10-6z"/></svg><span>From above</span></button>
+  <button id="b-find" type="button"><svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1-4.300 12.500A7 7 0 0 1 10 3zm0 2.200a4.800 4.800 0 1 0 0 9.600 4.800 4.800 0 0 0 0-9.600zM15.500 14l5.500 5.500-1.600 1.600-5.500-5.500z"/></svg><span>Find a plot</span></button>
+  <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.700V17h8v-2.300A7 7 0 0 0 12 2zM8.500 18.500h7V20h-7zM10 21.300h4V22.500h-4z"/></svg><span>Evening lights</span></button>
+  <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
+</nav>
+
+<section id="card" class="sheet" hidden aria-label="Plot details">
+  <div class="top"><h2 id="c-n"></h2><button class="x" type="button" data-x="card" aria-label="Close">✕</button></div>
+  <p id="c-a"></p>
+  <p id="c-b"></p>
+  <div id="c-s"></div>
+  <div class="row"><button id="c-go" type="button" class="main">Walk to this plot</button><button id="c-top" type="button">See from above</button></div>
+  <div class="row"><button id="c-prev" type="button">‹ Previous</button><button id="c-next" type="button">Next ›</button></div>
+</section>
+
+<section id="find" class="sheet" hidden aria-label="Find a plot">
+  <div class="top"><h2>Find a plot</h2><button class="x" type="button" data-x="find" aria-label="Close">✕</button></div>
+  <label for="q">Plot number</label>
+  <input id="q" type="text" inputmode="text" autocomplete="off" placeholder="64, 88A, 120">
+  <div id="sizes" role="group" aria-label="Plot size in square yards"></div>
+  <p id="q-n" role="status"></p>
+  <div id="list"></div>
+</section>
+
+<section id="info" class="sheet" hidden aria-label="Details">
+  <div class="top"><h2>The layout</h2><button class="x" type="button" data-x="info" aria-label="Close">✕</button></div>
+  <dl>
+    <dt>Plots</dt><dd>178, from 50 to 721 sq yd</dd>
+    <dt>Plot area</dt><dd>30,062.01 sq yd</dd>
+    <dt>Road area</dt><dd>12,892.73 sq yd</dd>
+    <dt>Park area</dt><dd>407.44 sq yd</dd>
+    <dt>Total area</dt><dd>43,362.18 sq yd</dd>
+    <dt>Roads inside</dt><dd>40 ft and 30 ft wide</dd>
+    <dt>Main road</dt><dd>Ring Road to Shahpura, 200 ft wide</dd>
+  </dl>
+  <p>Under Bhavyaraj Housing Multistate Cooperative Society Ltd., Reg. No. MSCS/CR/1234/2015.</p>
+  <h3>How to move</h3>
+  <p class="desk">Walk with the arrow keys or the arrow buttons on screen: up and down to move, left and right to turn. A and D step sideways. Hold Shift to go faster, and drag to look around. Click a road to walk there, or a plot to see its size. From above, drag to turn, right-drag to slide and scroll to zoom.</p>
+  <p class="touch">Walk with the round stick and drag anywhere else to look around. Tap a road to walk there, or a plot to see its size. From above, use one finger to turn and two to slide or zoom.</p>
+  <h3>About this model</h3>
+  <p>Plot shapes and roads are traced from the layout plan dated 4-12-2025. Side lengths are measured from that drawing, to about an inch. The gate, wall, lights, trees, pond and temple are design suggestions.</p>
+</section>
+
+<div id="pad" role="group" aria-label="Walk" hidden>
+  <button type="button" data-k="f" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 4l8 13H4z"/></svg></button>
+  <button type="button" data-k="l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 12l13-8v16z"/></svg></button>
+  <button type="button" data-k="b" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M12 20L4 7h16z"/></svg></button>
+  <button type="button" data-k="r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 12L7 20V4z"/></svg></button>
+</div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="load"><img src="assets/logo.svg" alt="" width="132" height="132"><p id="l-t">Shree Shyam Sarover</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
