@@ -1,7 +1,7 @@
 // Everything outside the flats: grounds, park, lake, road, neighbours, skyline, sky.
 import * as THREE from 'three';
-import {buildFacade} from './facade.js?v=2';
-import {buildGrounds, keepOut} from './grounds.js?v=2';
+import {buildFacade} from './facade.js?v=3';
+import {buildGrounds, keepOut} from './grounds.js?v=3';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
@@ -22,7 +22,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   const domeM = new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, toneMapped: false, uniforms: {t: {value: sky}, g: shared.sky},
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
     fragmentShader: 'uniform sampler2D t; uniform float g; varying vec3 d; void main(){ vec3 n = normalize( d ); float u = atan( n.z, n.x ) * .15915494 + .5; vec2 uv = vec2( u, asin( clamp( n.y, -1., 1. ) ) * .31830989 + .5 ); vec3 c = textureGrad( t, uv, vec2( .0004, 0. ), vec2( 0., .0008 ) ).rgb; gl_FragColor = vec4( c * g, 1. ); \n#include <colorspace_fragment>\n }'});
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(3400, 48, 24), domeM); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(3400, 48, 24), domeM); dome.renderOrder = touch ? 9 : -10; dome.frustumCulled = false; scene.add(dome);
   // rotate so the photographed sun lines up with SUN
   const sunU = .5996, skyAz = (sunU - .5) * 2 * Math.PI, wantAz = Math.atan2(SUN.z, SUN.x); dome.rotation.y = skyAz - wantAz;
   scene.environmentRotation.y = 0;
@@ -33,7 +33,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   const all = new THREE.Group(); scene.add(all);
   const std = (o) => new THREE.MeshStandardMaterial({roughness: .9, ...o});
   const rep = (t, w, h, m) => { const c = t.clone(); c.repeat.set(w / m, h / m); c.needsUpdate = true; return c; };
-  const plane = (x0, x1, z0, z1, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil((x1 - x0) / 40), Math.ceil((z1 - z0) / 40)).rotateX(-Math.PI / 2), mat); m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; all.add(m); return m; };
+  const plane = (x0, x1, z0, z1, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil((x1 - x0) / 40), Math.ceil((z1 - z0) / 40)).rotateX(-Math.PI / 2), mat); m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; if (touch) m.renderOrder = 7; all.add(m); return m; };
   const box = (x0, x1, y0, y1, z0, z1, mat, cast = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = cast; m.receiveShadow = true; all.add(m); return m; };
 
   /* ground */
@@ -45,7 +45,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
     for (const z of L) for (const x of L) { P.push(x, 0, z); Nn.push(0, 1, 0); U.push((x + 2500) / 5000, (2500 - z) / 5000); }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const q = j * n + i; I.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    grassM.polygonOffset = true; grassM.polygonOffsetFactor = 1; grassM.polygonOffsetUnits = 8; const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; all.add(m); }
+    grassM.polygonOffset = true; grassM.polygonOffsetFactor = 1; grassM.polygonOffsetUnits = 8; const m = new THREE.Mesh(g, grassM); m.receiveShadow = true; if (touch) m.renderOrder = 8; all.add(m); }
   const paver = (w, h) => std({map: rep(T.paver, w, h, 3), color: 0xd8cfc0, roughness: .85}), asph = (w, h) => std({map: rep(T.asphalt, w, h, 5), color: 0x8996a8, roughness: .95});
   plane(-9, 31, -8, 26, .05, paver(40, 34));                         // plaza round the tower
   const roads = [[-1600, 1600, 66, 78], [-74, -64, -900, 66], [86, 96, -900, 66], [-1600, 1600, -92, -80]];

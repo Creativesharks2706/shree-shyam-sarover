@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildSite} from './site.js?v=2';
-import {buildCars, CAR} from './cars.js?v=2';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=2';
-import {buildLawn} from './lawn.js?v=2';
-import {interiorMaterial, shared, glassMaterial} from './light.js?v=2';
+import {buildSite} from './site.js?v=3';
+import {buildCars, CAR} from './cars.js?v=3';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=3';
+import {buildLawn} from './lawn.js?v=3';
+import {interiorMaterial, shared, glassMaterial} from './light.js?v=3';
 
 /* ---------- basics ---------- */
 const $ = id => document.getElementById(id);
@@ -24,7 +24,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, PR));
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(50, 1, .08, 4000);
 const maxAniso = Math.min(touch ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
@@ -152,8 +152,10 @@ function placeFloors() {
     im.count = k; im.instanceMatrix.needsUpdate = true;
   }
   if (touch && am) { am.g.visible = mode !== 'in'; for (const o of am.g.children) if (o.userData.kind === 'I' || o.isGroup) o.visible = mode === 'ground'; } flat.visible = floor > 0; flat.position.y = floor ? floorY(floor) : 0; shared.y.value = flat.position.y; shared.boxes.forEach(f => f());
-  flat.updateMatrixWorld(true);
+  flat.updateMatrixWorld(true); nearFirst();
 }
+// phones: draw what is close first, so that walls hide the grounds and the sky before those cost anything
+function nearFirst() { if (!touch) return; const put = (r, n) => r.traverse(o => { if (o.isMesh && !o.renderOrder && !o.material.transparent && !o.isReflector) o.renderOrder = n; }); put(flat, -6); for (const o of others) if (!o.renderOrder) o.renderOrder = -5; if (am) put(am.g, -4); }
 function addFurniture(root) {
   root.updateMatrixWorld(true);
   const list = []; root.traverse(o => o.isMesh && list.push(o));
@@ -511,7 +513,7 @@ function walk(dt) {
   mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawMap(); }
 }
 function frame() {
-  const raw = Math.min(.25, clock.getDelta()), dt = Math.min(.05, raw);
+  const raw = Math.min(.25, clock.getDelta()), dt = Math.min(.2, raw); // real time, so a slow phone still walks at full speed
   shared.sun.value = damp(shared.sun.value, lt.sun, 4, dt); shared.lamp.value = damp(shared.lamp.value, lt.lamp, 6, dt);
   if (needProbe > 0 && isWalk() && (needProbe -= dt) <= 0) queueProbes();
   if (isWalk()) walk(dt); else if (!fly) { if (keys.ArrowLeft) orbit.ta -= dt; if (keys.ArrowRight) orbit.ta += dt; if (keys.ArrowUp) orbit.te = Math.min(1.1, orbit.te + dt * .6); if (keys.ArrowDown) orbit.te = Math.max(-.28, orbit.te - dt * .6); if (!calm && !ptr.size && !hl.visible && $('lift').hidden && $('places').hidden && !Object.values(keys).some(Boolean)) orbit.ta += dt * .012; placeOrbit(dt); }
@@ -525,7 +527,7 @@ function frame() {
     cam.position.set(14.9, 2.1, 46.5); look.lerp(cars.at, 1 - Math.exp(-dt * 4)); cam.lookAt(look.x, 1.6, look.z); if (cars.time > cars.drive.stop + 4) stopWatch(); }
   if (probeQueue.length && isWalk()) probe(probeQueue.shift());
   // keep it smooth on slower graphics: step the resolution down when frames run long
-  slow = damp(slow, raw, 1.2, raw); if (frames > 90 && slow > 1 / 27 && quality > (touch ? .5 : .7) && !probeQueue.length && performance.now() - qAt > 2500) { quality -= .15; qAt = performance.now(); renderer.setPixelRatio(Math.min(devicePixelRatio, PR) * quality); size(); }
+  slow = damp(slow, raw, 1.2, raw); if (frames > 90 && slow > 1 / 27 && quality > (touch ? .6 : .7) && !probeQueue.length && performance.now() - qAt > (touch ? 1300 : 2500)) { quality = Math.max(touch ? .6 : .55, quality - (touch ? .2 : .15)); qAt = performance.now(); renderer.setPixelRatio(Math.min(devicePixelRatio, PR) * quality); size(); }
   const nr = mode === 'out' && !fly ? .4 : .08; if (cam.near !== nr) { cam.near = nr; cam.updateProjectionMatrix(); }
   renderer.render(scene, cam);
   frames++;
@@ -563,7 +565,7 @@ let pending = 0;
     const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch, tvMats}); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch}); placeFloors(); setTV('gym', true); setTV('games', true); try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => o.isMesh && (o.castShadow = true)); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
       await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games']].map(async c => { try { addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
     // furniture and people follow while the visitor looks at the building
-    const fb = await bytes('assets/furn.glb', false); addFurniture((await parse(fb)).scene); setTV('hall', true);
+    const fb = await bytes('assets/furn.glb', false); addFurniture((await parse(fb)).scene); setTV('hall', true); nearFirst();
     if (touch) { ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p); } }
     await Promise.all(CAST.map(async c => { try { addPerson(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } }));
     await Promise.all(site.kids.map(async ([n, x, y, z, a]) => { try { // sunlit people on the grounds
