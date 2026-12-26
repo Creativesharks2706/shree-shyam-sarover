@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=5">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -32,7 +32,7 @@
   <div class="top"><div><p id="c-k"></p><h2 id="c-n"></h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
   <p id="c-a"></p><p id="c-b"></p>
   <div id="ideas"><h3 id="i-t">Home ideas for this plot</h3><p class="hint">Pick one to see it built here, with its rooms.</p><div id="i-l"></div></div>
-  <div id="made" hidden><h3 id="m-n"></h3><p><b id="m-a"></b><br><span id="m-b"></span></p><div id="m-t" class="chips" role="group" aria-label="What to show"></div><div class="row"><button id="m-o" type="button" class="main">Next design</button><button id="m-x" type="button">All designs</button></div><div id="m-p"></div><p class="hint">An idea only. An architect should check the plan, structure and local building rules before you build.</p></div>
+  <div id="made" hidden><h3 id="m-n"></h3><p><b id="m-a"></b><br><span id="m-b"></span></p><div id="m-t" class="chips" role="group" aria-label="What to show"></div><div class="row"><button id="m-o" type="button" class="main">Next design</button><button id="m-x" type="button">All designs</button></div><div class="row"><button id="m-r" type="button" class="del">Remove home</button><button id="m-ra" type="button" class="del" hidden>Remove all</button></div><div id="m-p"></div><p class="hint">An idea only. An architect should check the plan, structure and local building rules before you build.</p></div>
   <div id="c-s"></div>
   <div class="row"><button id="c-go" type="button" class="main">Walk to it</button><button id="c-top" type="button">See from above</button></div>
   <div class="row"><button id="c-prev" type="button">‹ Previous</button><button id="c-next" type="button">Next ›</button></div>
@@ -52,13 +52,13 @@
   <h3>About this model</h3>
   <p>Plots and roads are traced from the layout plan of Blocks A, B and C. The gate, wall, lights, trees, park design, side gates and sample homes are design suggestions. The colony, village houses, fields, ponds and tracks around the site follow satellite views; the look and height of those houses are approximate. The cars and people are there to show how the place could feel.</p>
   <h3>Credits</h3>
-  <p class="cr">Cars, from Sketchfab, CC BY 4.0, simplified: <a href="https://sketchfab.com/3d-models/1b9a4e0b06b546449a32c0b33d52b4ff">BMW M4 Competition</a> by samsidparty, <a href="https://sketchfab.com/3d-models/8a045bc6d5744992828026d7ff78c735">Audi A7</a> by daelus, <a href="https://sketchfab.com/3d-models/119c5e10733142b197aa53b86f6aeb04">Mercedes E Class</a> by Peter_D, <a href="https://sketchfab.com/3d-models/1f1dfa0adfc943039d3870a5b958f069">Mercedes EQE</a> by Casacade Models, <a href="https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c">Mercedes G-class</a> by Lexyc16, <a href="https://sketchfab.com/3d-models/d0820434bec045a2b141a4e1f71d192e">Range Rover Sport</a> by Weitstern. Car names belong to their makers, who are not connected with this project. People: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © Microsoft, MIT, recoloured.</p>
+  <p class="cr">Cars, from Sketchfab, CC BY 4.0, simplified, some recoloured: <a href="https://sketchfab.com/3d-models/1b9a4e0b06b546449a32c0b33d52b4ff">BMW M4 Competition</a> by samsidparty, <a href="https://sketchfab.com/3d-models/1f1dfa0adfc943039d3870a5b958f069">Mercedes EQE</a> by Casacade Models, <a href="https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c">Mercedes G-class</a> by Lexyc16, <a href="https://sketchfab.com/3d-models/d0820434bec045a2b141a4e1f71d192e">Range Rover Sport</a> by Weitstern. Car names belong to their makers, who are not connected with this project. People: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © Microsoft, MIT, recoloured.</p>
 </section>
 <div id="pad" role="group" aria-label="Walk" hidden>
   <button type="button" data-k="f" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 4l8 13H4z"/></svg></button><button type="button" data-k="l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 12l13-8v16z"/></svg></button><button type="button" data-k="b" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M12 20L4 7h16z"/></svg></button><button type="button" data-k="r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 12L7 20V4z"/></svg></button>
 </div>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
