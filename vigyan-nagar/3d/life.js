@@ -6,7 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const V3 = (x, y, z) => new T.Vector3(x, y, z), { sin, cos, PI, min, max, abs, hypot, floor, sqrt, atan2 } = Math, UP = V3(0, 1, 0);
 const ss = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, wrap = a => atan2(sin(a), cos(a));
 
-export function life({ scene, D, lite, calm, seg, park }) {
+export function life({ scene, D, lite, seg, park, link }) {
   const root = new T.Group(); root.name = 'life'; scene.add(root);
   // ---------------------------------------------------------------- roads as smooth lanes. Everyone keeps left
   // stops: [x, z, how far left of the centre line the next stretch runs]
@@ -22,14 +22,14 @@ export function life({ scene, D, lite, calm, seg, park }) {
   }
   function limits(l, top) { const q = l.p, N = l.N, lim = q.map((_, i) => { const a = q[max(0, i - 4)], b = q[i], c = q[min(N - 1, i + 4)], d = abs(wrap(atan2(c[0] - b[0], c[1] - b[1]) - atan2(b[0] - a[0], b[1] - a[1]))); return min(top, sqrt(1.9 * 2 / max(d, .015))); }); for (let i = N - 2; i >= 0; i--) lim[i] = min(lim[i], sqrt(lim[i + 1] ** 2 + 2 * 1.7 * l.ST)); l.lim = lim; return l; }
   const cl = D.cl, X = cl.M60[0][0], F = D.front[0], x1 = D.front[2], cross = (a, b) => { const [p, q] = cl[a], [r, s] = cl[b], dx = q[0] - p[0], dz = q[1] - p[1], ex = s[0] - r[0], ez = s[1] - r[1], t = ((r[0] - p[0]) * ez - (r[1] - p[1]) * ex) / (dx * ez - dz * ex); return [p[0] + dx * t, p[1] + dz * t]; };
-  const O6 = 4.25, O4 = 2.05, O3 = 1.75, g = D.gate.c[1], add = (p, o) => [...p, o];
+  const WX = link[0][0], O6 = 4.25, IN = [...link.slice(1)].reverse().map(p => [p[0], p[1], 1.9]).concat([[WX, F, O6]]), OUT = [[WX, F, 1.9], ...link.slice(1).map(p => [p[0], p[1], 1.9])], O4 = 2.05, O3 = 1.75, g = D.gate.c[1], add = (p, o) => [...p, o];
   // the long way: up the main road, round Block C and back. The short way: round Blocks A and B
-  const long = limits(lane([[x1 - 40, F, O6], [X, F, O6], add(cross('M60', 'C1'), O4), add(cross('C1', 'C2'), O4), add(cross('C2', 'C4'), O3), add(cross('C4', 'C3'), O3), add(cross('C3', 'C5'), O4), add(cross('C5', 'C2'), O4), add(cross('C2', 'C1'), O4), add(cross('C1', 'M60'), O6), [X, F, O6], [-330, F]], 7.5), 9);
-  const short = limits(lane([[-330, F, O6], [X, F, O6], add(cross('M60', 'H2'), O3), add(cross('H2', 'A5'), O3), add(cross('A5', 'H1'), O3), add(cross('H1', 'M60'), O6), [X, F, O6], [x1 - 40, F]], 6), 8);
-  const west = limits(lane([[-330, F, O6], [X, F, O6], add(cross('M60', 'H1'), O3), add(cross('H1', 'A2'), O3), add(cross('A2', 'H2'), O3), add(cross('H2', 'M60'), O6), [X, F, O6], [-330, F]], 6), 8);
+  const long = limits(lane([[x1 - 40, F, O6], [X, F, O6], add(cross('M60', 'C1'), O4), add(cross('C1', 'C2'), O4), add(cross('C2', 'C4'), O3), add(cross('C4', 'C3'), O3), add(cross('C3', 'C5'), O4), add(cross('C5', 'C2'), O4), add(cross('C2', 'C1'), O4), add(cross('C1', 'M60'), O6), [X, F, O6], ...OUT], 7.5), 9);
+  const short = limits(lane([...IN, [X, F, O6], add(cross('M60', 'H2'), O3), add(cross('H2', 'A5'), O3), add(cross('A5', 'H1'), O3), add(cross('H1', 'M60'), O6), [X, F, O6], [x1 - 40, F]], 6), 8);
+  const west = limits(lane([...IN, [X, F, O6], add(cross('M60', 'H1'), O3), add(cross('H1', 'A2'), O3), add(cross('A2', 'H2'), O3), add(cross('H2', 'M60'), O6), [X, F, O6], ...OUT], 6), 8);
   for (const r of [long, short, west]) { const near = (a, b, z) => { let k = 0, d = 1e9; for (let i = a; i < b; i++) { const e = hypot(r.p[i][0] - X, r.p[i][1] - z); if (e < d) { d = e; k = i; } } return k * r.ST; }; r.in = near(0, floor(r.N / 2), g + 9); r.inner = near(0, floor(r.N / 2), g - 6); r.out = near(floor(r.N / 2), r.N, g - 9); r.outer = near(floor(r.N / 2), r.N, g + 6); r.near = near; }
-  const hwL = side => { const q = D.hw.filter(p => abs(p[0]) < 900 && abs(p[1]) < 760).map(p => [p[0], p[1]]); if (side < 0) q.reverse(); return [6.6, 10.4].map(o => limits(lane(q.map(p => [...p, o]), 26, 1), 24)); }, hw = [...hwL(1), ...hwL(-1)];
-  const front = [limits(lane([[x1 - 40, F, O6], [-500, F]]), 13), limits(lane([[-500, F, O6], [x1 - 40, F]]), 13)];
+  const hwL = side => { const q = D.hw.filter(p => abs(p[0]) < 1200).map(p => [p[0], p[1]]); if (side < 0) q.reverse(); return [2.6].map(o => limits(lane(q.map(p => [...p, o]), 26, 1), 18)); }, hw = [...hwL(1), ...hwL(-1)];
+  const front = [limits(lane([[x1 - 40, F, O6], ...OUT]), 13), limits(lane([...IN, [x1 - 40, F]]), 13)];
 
   // ---------------------------------------------------------------- cars: one draw per model, colour travels per vertex
   const kinds = {}, order = ['range_rover', 'mercedes_g', 'audi_a7', 'mercedes_eqe', 'bmw_m4', 'mercedes_e'], use = lite ? order.slice(0, 4) : order, MAXN = 14;
@@ -38,8 +38,8 @@ export function life({ scene, D, lite, calm, seg, park }) {
     s.fragmentShader = 'uniform float uN;varying vec3 vC;varying vec2 vRM;varying vec3 vP;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vC;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(vRM.x,.09);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y*.8;'); };
   const cars = [], M = new T.Matrix4(), W = new T.Matrix4(), Lm = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = V3(), ONE = V3(1, 1, 1);
   const addCar = (r, s, k, top = 1) => cars.push({ r, s, v: 6, k: use[k % use.length], a: 0, x: r.at(s)[0], z: r.at(s)[1], roll: 0, top, kind: r === long || r === short || r === west ? 'in' : 'road' });
-  addCar(long, long.in, 0); addCar(short, short.L * .55, 2); addCar(long, long.L * .47, 1); if (!lite) { addCar(west, west.L * .3, 4); addCar(long, long.L * .72, 3); addCar(short, short.L * .05, 5); }
-  hw.forEach((r, i) => { const n = lite ? 2 : 4; for (let k = 0; k < n; k++) addCar(r, r.L * (k + .37 * i % 1) / n, i + k * 3, .82 + (i * 7 + k * 5) % 9 / 30); }); front.forEach((r, i) => { for (let k = 0; k < (lite ? 1 : 3); k++) addCar(r, r.L * (k + .4 + i * .3) / 3, k + i * 2 + 1, .9); });
+  addCar(long, long.in, 0); addCar(short, short.L * .55, 2); addCar(long, long.L * .47, 1); addCar(west, west.L * .3, 4); addCar(long, long.L * .72, 3); if (!lite) addCar(short, short.L * .05, 5);
+  hw.forEach((r, i) => { const n = lite ? 5 : 8; for (let k = 0; k < n; k++) addCar(r, r.L * (k + .37 * i % 1) / n, i + k * 3, .82 + (i * 7 + k * 5) % 9 / 30); }); front.forEach((r, i) => { for (let k = 0; k < (lite ? 2 : 4); k++) addCar(r, r.L * (k + .4 + i * .3) / (lite ? 2 : 4), k + i * 2 + 1, .9); });
   // a few cars stand on the open shop plots; they make way when the sample shops are shown
   const parked = [3, 9, 15, 22].filter((_, i) => !lite || i % 3).map((n, i) => { const p = D.plots.find(p => p.n === 'Shop ' + n), [fx, fz, ox, oz] = p.f; return { x: fx - ox * 5.2, z: fz - oz * 5.2, a: atan2(ox, oz) + (i % 2 ? PI : 0), k: use[(i * 2 + 1) % use.length], still: 1 }; });
   async function loadCar(k, info) {
@@ -93,7 +93,7 @@ export function life({ scene, D, lite, calm, seg, park }) {
   let hidePark = false, open = 0, night = false, T0 = 0;
   function drive(c, dt, me) {
     const r = c.r; let v = r.lim[max(0, min(r.N - 1, floor(c.s / r.ST)))] * c.top; const ahead = d => { v = min(v, sqrt(2 * 2.6 * max(0, d))); };
-    if (c.kind === 'in' && open < .9) { if (c.s < r.in + .5) ahead(r.in - c.s); if (c.s > r.out - 60 && c.s < r.out + .5) ahead(r.out - c.s); }
+    if (c.kind === 'in' && open < .97) { if (c.s < r.in + .5) ahead(r.in - c.s); if (c.s > r.out - 60 && c.s < r.out + .5) ahead(r.out - c.s); }
     const fx = sin(c.a), fz = cos(c.a), see = (x, z, w, gap, reach = 17) => { const dx = x - c.x, dz = z - c.z, f = dx * fx + dz * fz, s = dx * fz - dz * fx; if (f > 1 && f < reach && abs(s) < w) ahead(f - gap); };
     if (me) see(me.x, me.z, 1.4, 4.2); if (c.kind === 'in') for (const u of folk) if (u.type === 'walk') see(u.m.position.x, u.m.position.z, 1.2, 3.8);
     for (const o of cars) if (o !== c && cos(o.a - c.a) > .3) see(o.x, o.z, 1.5, 7.5, c.v * 2 + 12);
@@ -101,23 +101,23 @@ export function life({ scene, D, lite, calm, seg, park }) {
     const f = r.at(c.s + 1.4), b = r.at(c.s - 1.4); c.a = atan2(f[0] - b[0], f[1] - b[1]); c.x = (f[0] + b[0]) / 2; c.z = (f[1] + b[1]) / 2; }
   function walk(u, dt, me) { const p = u.m.position; if (u.turn > 0) { u.turn -= dt; const e = ss(1.1, 0, u.turn); u.m.rotation.y = u.a0 + (u.dir > 0 ? PI : 0) + e * PI * (u.off > 0 ? 1 : -1); if (u.turn <= 0) u.m.rotation.y = u.a0 + (u.dir > 0 ? 0 : PI); } else { const d = me ? hypot(me.x - p.x, me.z - p.z) : 9, a = u.m.rotation.y, stop = d < 1.5 && (me.x - p.x) * sin(a) + (me.z - p.z) * cos(a) > 0; u.q = (u.q ?? 1) + ((stop ? 0 : 1) - (u.q ?? 1)) * min(1, dt * 5); u.act[u.cur].timeScale = u.v / SP[u.c] / u.k * u.q; u.s += u.v * u.dir * u.q * dt; if (!u.on0) { u.on0 = 1; u.m.rotation.y = u.a0; } if (u.s > u.L || u.s < 0) { u.s = max(0, min(u.L, u.s)); u.dir *= -1; u.turn = 1.1; } } const t = u.s / u.L; p.set(u.A[0] + (u.B[0] - u.A[0]) * t, u.y0, u.A[1] + (u.B[1] - u.A[1]) * t); }
 
-  const fr = new T.Frustum(), pm = new T.Matrix4(), sp = new T.Sphere(), cam3 = V3(), FAR = lite ? 75 : 120, CFAR = lite ? 260 : 700;
+  const fr = new T.Frustum(), pm = new T.Matrix4(), sp = new T.Sphere(), cam3 = V3(), FAR = lite ? 75 : 120, CFAR = lite ? 480 : 800;
   function tick(dt, cam, me, gateOpen) { // moves everyone on; true when something that moves is in view
-    if (calm) dt = 0; open = gateOpen; T0 += dt; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); cam.getWorldPosition(cam3); let on = false, nb = 0, nl = 0; ns = 0; for (const k in kinds) kinds[k].n = 0;
+    open = gateOpen; T0 += dt; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); cam.getWorldPosition(cam3); let on = false, nb = 0, nl = 0; ns = 0; for (const k in kinds) kinds[k].n = 0;
     const seen = (x, z, r, far) => { sp.center.set(x, 1, z); sp.radius = r; return sp.center.distanceTo(cam3) - r < far && fr.intersectsSphere(sp); };
-    for (const c of cars) drive(c, dt, me);
+    for (let n = Math.ceil(dt / .05), i = 0; i < n; i++) for (const c of cars) drive(c, dt / n, me); dt = min(dt, .12);
     for (const c of hidePark ? cars : [...cars, ...parked]) { if (!seen(c.x, c.z, 3, CFAR) || !draw(c)) continue; if (!c.still) on = true; shade(c.x, .03, c.z, 2.5, 5.3, c.a); if (!night) shade(c.x + .34, .032, c.z - .42, 2.6, 5, c.a);
       if (night && !c.still && nb < 40) { const s = sin(c.a), k = cos(c.a); beams.setMatrixAt(nb++, M.compose(P.set(c.x + s * 8, .07, c.z + k * 8), Q.setFromAxisAngle(UP, c.a), S3.set(5, 1, 12))); for (const [f, w, col] of [[2.25, .62, [1, .92, .75]], [2.25, -.62, [1, .92, .75]], [-2.3, .66, [1, .08, .05]], [-2.3, -.66, [1, .08, .05]]]) { lp.set([c.x + s * f + k * w, .72, c.z + k * f - s * w], nl * 3); lc.set(col, nl * 3); nl++; } } }
     for (const k in kinds) { const q = kinds[k]; q.b.count = q.n; q.w.count = q.n * 4; q.b.instanceMatrix.needsUpdate = q.w.instanceMatrix.needsUpdate = true; } beams.count = nb; beams.instanceMatrix.needsUpdate = true; lg.setDrawRange(0, nl); lg.attributes.position.needsUpdate = lg.attributes.color.needsUpdate = true;
     for (const t of teams) { t.on = seen(t.c[0], t.c[1], t.r + 3, FAR + 20); if (t.on) play(t, dt); t.ball.visible = t.on && t.men.length > 0; if (t.ball.visible) shade(t.b.x, .19, t.b.z, .34, .34, 0); }
     for (const u of folk) { const p = u.m.position; if (u.type === 'walk') walk(u, dt, me); if (u.type === 'chase') { const a = -T0 * .33 + u.th + sin(T0 * .5 + u.th) * .1, q = pt(cos(a) * 13.3, sin(a) * 13.7), n = pt(cos(a - .04) * 13.3, sin(a - .04) * 13.7), v = 13.5 * .33; p.set(q[0], u.y0, q[1]); u.m.rotation.y = atan2(n[0] - q[0], n[1] - q[1]); u.act[u.cur].timeScale = v / SP[u.cur] / u.k * .72; }
       const v = u.type === 'team' ? u.t.on : seen(p.x, p.z, 2, FAR); u.m.visible = v; if (!v) continue; on = true; const d = p.distanceTo(cam3); u.skip = (u.skip || 0) + dt; if (d < 35 || u.skip > .06) { u.mx.update(u.skip); u.skip = 0; } const y = u.y0 + .02; shade(p.x, y, p.z, .62, .62, 0); if (!night) shade(p.x + .5 * u.h * .55, y + .002, p.z - .62 * u.h * .55, .5 * u.h / 1.7 + .06, 1.35 * u.h, sunA); }
-    shad.count = ns; shad.instanceMatrix.needsUpdate = true; return on && !calm;
+    shad.count = ns; shad.instanceMatrix.needsUpdate = true; return on;
   }
   // models arrive one by one, the ones nearest the gate first
   async function load(each) { const info = await (await fetch('assets/cars/cars.json')).json(); await loadCar(use[0], info).catch(console.warn); each(); clips = await (await fetch(PATH + 'clips.json')).json();
     for (let i = 0; i < max(cast.length, use.length); i++) { await Promise.all([cast[i] && loadPerson(cast[i]).then(() => cast2(cast[i])).catch(e => console.warn(cast[i], e)), i && use[i] && loadCar(use[i], info).catch(console.warn)]); each(); } }
   return { built(b) { hidePark = b; }, load, tick, cars, folk, teams, root, roads: { long, short, west }, light(n) { night = n; nightU.value = n ? 1 : 0; beams.visible = lampsP.visible = n; shM.opacity = n ? .5 : .55; },
-    nearGate: () => cars.some(c => c.kind === 'in' && hypot(c.x - X, c.z - g) < 21), enter(z = 18) { const c = cars[0]; c.s = long.near(0, floor(long.N / 2), g + z); c.v = 5; for (const o of cars) if (o !== c && o.kind === 'in' && hypot(o.x - X, o.z - g) < 45) { o.s = o.r.L * .4; } },
+    nearGate: () => cars.some(c => c.kind === 'in' && hypot(c.x - X, c.z - g) < 30), enter(z = 18) { const c = cars[0]; c.s = long.near(0, floor(long.N / 2), g + z); c.v = 5; for (const o of cars) if (o !== c && o.kind === 'in' && hypot(o.x - X, o.z - g) < 45) { o.s = o.r.L * .4; } },
     hits: (x, z) => [...cars, ...parked].some(c => { const dx = x - c.x, dz = z - c.z; return abs(dx * sin(c.a) + dz * cos(c.a)) < 2.5 && abs(dx * cos(c.a) - dz * sin(c.a)) < 1.2; }) };
 }

@@ -2,15 +2,16 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { life } from './life.js';
+import { life } from './life.js?v=2';
+import { around } from './around.js?v=2';
 const $ = i => document.getElementById(i), V3 = (x, y, z) => new T.Vector3(x, y, z);
 const coarse = matchMedia('(pointer:coarse)').matches, lite = coarse || innerWidth < 760 || (navigator.deviceMemory || 8) <= 4, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------------------------------------------------------------- loading
-const files = ['site.json', 'site.glb', 'gate.glb', 'props2.glb', 'props.model.json', 'grass.jpg', 'soil.jpg', 'asphalt.jpg', 'paver.jpg', 'stone.jpg', 'leaf.webp', 'sky_day.jpg', 'ao_gate.jpg', 'ao_h0.jpg', 'ao_h1.jpg', 'ao_h2.jpg'];
+const files = ['site.json', 'site.glb', 'gate.glb', 'props2.glb', 'props.model.json', 'grass.jpg', 'soil.jpg', 'asphalt.jpg', 'paver.jpg', 'stone.jpg', 'leaf.webp', 'sky_day.jpg', 'ao_gate.jpg', 'ao_h0.jpg', 'ao_h1.jpg', 'ao_h2.jpg', 'around.json', 'ground.webp'];
 let got = 0, done = 0;
 const tick = () => { if (!$('load')) return; document.querySelector('#l-b i').style.width = done / files.length * 100 + '%'; $('l-n').textContent = (got / 1048576).toFixed(1) + ' MB loaded'; };
-async function bytes(f) { const r = await fetch('assets/' + f); if (!r.ok) throw Error(f + ' ' + r.status); const b = await r.arrayBuffer(); got += b.byteLength; done++; tick(); return b; }
+async function bytes(f) { const r = await fetch('assets/' + f + '?v=2'); if (!r.ok) throw Error(f + ' ' + r.status); const b = await r.arrayBuffer(); got += b.byteLength; done++; tick(); return b; }
 const loader = new GLTFLoader(), glb = async f => (await loader.parseAsync(await bytes(f), '')).scene;
 const glb64 = async f => { const s = atob(JSON.parse(new TextDecoder().decode(await bytes(f))).glb), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return (await loader.parseAsync(u.buffer, '')).scene; };
 async function tex(f, rep, srgb = true) {
@@ -22,8 +23,8 @@ const wake = (ms = 400) => { need = Math.max(need, performance.now() + ms); };
 main().catch(e => { console.error(e); if ($('l-n')) $('l-n').textContent = 'The 3D model could not load. Check the connection and reload the page.'; });
 
 async function main() {
-  const [sj, site, gateS, props2, props, grass, soil, asphalt, paver, stone, leafT, skyD, aoG, ...aoH] = await Promise.all([bytes('site.json').then(b => JSON.parse(new TextDecoder().decode(b))), glb('site.glb'), glb('gate.glb'), glb('props2.glb'), glb64('props.model.json'),
-    tex('grass.jpg', 6), tex('soil.jpg', 5), tex('asphalt.jpg', 4), tex('paver.jpg', 2), tex('stone.jpg', 2.4), tex('leaf.webp'), tex('sky_day.jpg'), tex('ao_gate.jpg', 0, false), tex('ao_h0.jpg', 0, false), tex('ao_h1.jpg', 0, false), tex('ao_h2.jpg', 0, false)]);
+  const [sj, site, gateS, props2, props, grass, soil, asphalt, paver, stone, leafT, skyD, aoG, aoH0, aoH1, aoH2, AR, groundT] = await Promise.all([bytes('site.json').then(b => JSON.parse(new TextDecoder().decode(b))), glb('site.glb'), glb('gate.glb'), glb('props2.glb'), glb64('props.model.json'),
+    tex('grass.jpg', 6), tex('soil.jpg', 5), tex('asphalt.jpg', 4), tex('paver.jpg', 2), tex('stone.jpg', 2.4), tex('leaf.webp'), tex('sky_day.jpg'), tex('ao_gate.jpg', 0, false), tex('ao_h0.jpg', 0, false), tex('ao_h1.jpg', 0, false), tex('ao_h2.jpg', 0, false), bytes('around.json').then(b => JSON.parse(new TextDecoder().decode(b))), tex('ground.webp', 0, false)]), aoH = [aoH0, aoH1, aoH2];
   await Promise.race([Promise.all([document.fonts.load('700 40px Sora'), document.fonts.load('600 40px Sora')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
   D = sj;
   R = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -62,7 +63,7 @@ async function main() {
 
   // ---------------------------------------------------------------- gate
   const G = D.gate, gp = V3(G.c[0], 0, G.c[1]), gout = V3(0, 0, 1), gate = new T.Group(); gate.position.copy(gp); scene.add(gate); dress(gateS, aoG, 'g'); gate.add(gateS); gate.updateMatrixWorld(true);
-  const pick = (r, n) => r.getObjectByName(n), lA = pick(gateS, 'leafA'), lB = pick(gateS, 'leafB'), atom = pick(gateS, 'atom'); let open = 0; const gl = (x, z) => gate.localToWorld(V3(x, 0, z));
+  const pick = (r, n) => r.getObjectByName(n), lA = pick(gateS, 'leafA'), lB = pick(gateS, 'leafB'), atom = pick(gateS, 'atom'), hinge = (l, x) => { const h = new T.Group(); h.position.set(x, 0, -.6); gate.add(h); h.updateMatrixWorld(true); h.attach(l); return h; }, hA = hinge(lA, -6.85), hB = hinge(lB, 6.85); let open = 0; const gl = (x, z) => gate.localToWorld(V3(x, 0, z));
   const seg = (n, t, off = 0) => { const [a, b] = D.cl[n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [a[0] + dx * t + dz / l * off, a[1] + dz * t - dx / l * off]; };
   const PK = D.park[0].o, pc = [0, 1].map(i => PK.reduce((s, p) => s + p[i], 0) / 4), c4 = D.cl.C4, pu = [c4[1][0] - c4[0][0], c4[1][1] - c4[0][1]].map((v, _, a) => v / Math.hypot(...a)), park = (u, v) => [pc[0] + pu[0] * u + pu[1] * v, pc[1] + pu[1] * u - pu[0] * v];
 
@@ -77,22 +78,22 @@ async function main() {
   const F = D.front[0], YF = D.front[1], x1 = D.front[2];
   inst(props2, 'lamp', D.lamps.map(l => [l[0], l[1], Math.atan2(-l[3], l[2]), 1])); inst(props2, 'lamp2', D.med.map(l => [l[0], l[1], Math.atan2(-l[3], l[2]), 1]));
   const tr = [[], [], [], []]; D.trees.forEach(t => tr[t[2]].push([t[0], t[1], t[4], t[3]]));
-  for (let i = 0; i < (lite ? 90 : 230); i++) { const x = -430 + rnd() * 900, z = -470 + rnd() * 1000; if (inPoly(x, z, D.site) || lineD(x, z, D.site, 1) < 7 || Math.abs(z - F) < 14 || lineD(x, z, D.hw) < 26) continue; tr[0].push([x, z, rnd() * 6, .9 + rnd() * .8, -.25]); }
-  { const H = D.hw; let acc = 0; for (let i = 0; i < H.length - 1; i++) { const [a, b] = [H[i], H[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (; acc < l; acc += 15) for (const s of [-1, 1]) { const x = a[0] + u[0] * acc - u[1] * s * 21, z = a[1] + u[1] * acc + u[0] * s * 21; if (Math.abs(x) < 640 && Math.abs(z) < 640 && Math.abs(z - F) > 16) tr[(Math.round(acc / 15) + (s > 0)) % 3 ? 0 : 1].push([x, z, rnd() * 6, 1 + rnd() * .3, -.2]); } acc -= l; } }
   for (const [u, v, k] of [[-13, 15.5, 0], [-6, 17, 1], [2, 17.5, 0], [9.5, 16.5, 1], [15, 12, 0], [17, 4, 1], [16.5, -5, 0], [-17, 4, 1], [-16, -6, 0], [-12.5, -14, 1], [12, -14.5, 0], [-2.6, 9.3, 1], [4, 11.4, 3], [-4, 11.4, 3]]) { const p = park(u, v); if (inPoly(p[0], p[1], PK)) tr[k].push([...p, rnd() * 6, .85 + rnd() * .2, .1]); }
   inst(props, 'treeA', tr[0]); inst(props, 'treeB', tr[1]); inst(props, 'palm', tr[2]); inst(props2, 'ashoka', tr[3]);
-  const sh = []; for (let x = -390; x < x1 - 34; x += lite ? 5 : 2.8) if (Math.abs(x - G.c[0]) > 13) sh.push([x, F + (rnd() - .5) * .8, rnd() * 6, .7 + rnd() * .4, .18]); { const [a, b] = D.cl.M60; for (let z = b[1] + 4; z < a[1] - 12; z += lite ? 4.4 : 2.3) if (inPolys(a[0], z, D.median)) sh.push([a[0] + (rnd() - .5) * .6, z, rnd() * 6, .6 + rnd() * .35, .18]); }
+  const sh = []; const WE = D.front[3], CX = AR.roads.find(r => r.k === 'conc').p[0][0]; for (let x = WE + 18; x < x1 - 34; x += lite ? 5 : 2.8) if (Math.abs(x - G.c[0]) > 13 && Math.abs(x - CX) > 12) sh.push([x, F + (rnd() - .5) * .8, rnd() * 6, .7 + rnd() * .4, .18]); { const [a, b] = D.cl.M60; for (let z = b[1] + 4; z < a[1] - 12; z += lite ? 4.4 : 2.3) if (inPolys(a[0], z, D.median)) sh.push([a[0] + (rnd() - .5) * .6, z, rnd() * 6, .6 + rnd() * .35, .18]); }
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const p = gl(s * 8.1 + (i - 2) * .5, 2.7); sh.push([p.x, p.z, rnd() * 6, .7 + rnd() * .3, .05]); } inst(props, 'shrub', sh, 95);
 
   // ---------------------------------------------------------------- fields and hills
-  const land = new T.Mesh(new T.PlaneGeometry(4600, 4600).rotateX(-Math.PI / 2), ground(L({ map: grass }), `
-    vec2 r=mat2(.985,.174,-.174,.985)*vW;vec2 c=r/vec2(88.,132.);c.x+=floor(c.y)*.41;vec2 id=floor(c),f=fract(c);float h=h2(id+23.);
-    vec3 g=texture2D(map,vW*.12).rgb,s=texture2D(soilT,vW*.13).rgb*(.8+texture2D(soilT,vW*.021).g*.35);
-    float row=.5+.5*sin(r.x*3.4);float far=smoothstep(60.,240.,length(vViewPosition));row=mix(row,.5,far);
-    vec3 k=h<.36?s:h<.66?g*vec3(.95,1.05,.7)*(.8+.4*row):h<.8?mix(g,vec3(.62,.5,.06),.45+.3*n2(vW*.9)):s*vec3(.86,.8,.72)*(.85+.3*row);
-    float e=min(min(f.x,1.-f.x)*88.,min(f.y,1.-f.y)*132.);k=mix(s*.9,k,smoothstep(.8,2.6,e+n2(vW*.5)));diffuseColor.rgb*=k*mix(.82,1.12,n2(vW*.03));`)); land.position.y = -.28; land.receiveShadow = true; scene.add(land);
+  const [bx0, bz0, bx1, bz1] = AR.box, lm = ground(L({ map: grass }), `
+    vec2 gt=(vW-vec2(${bx0.toFixed(1)},${bz0.toFixed(1)}))/vec2(${(bx1 - bx0).toFixed(1)},${(bz1 - bz0).toFixed(1)});vec3 k=texture2D(groundT,gt).rgb;vec2 ed=min(gt,1.-gt);float inn=smoothstep(0.,.05,min(ed.x,ed.y)+(n2(vW*.02)-.5)*.03);
+    vec2 r=mat2(.985,.174,-.174,.985)*vW;vec2 c=r/vec2(92.,128.);c.x+=floor(c.y)*.41;vec2 id=floor(c),f=fract(c);float h=h2(id+23.),e=min(min(f.x,1.-f.x)*92.,min(f.y,1.-f.y)*128.);
+    k=mix(vec3(step(h,.42)*.8*smoothstep(.5,3.,e),.03,.42+.3*h2(id+5.)-.15*(1.-smoothstep(.5,3.,e))),k,inn);
+    vec3 g=texture2D(map,vW*.12).rgb,s=texture2D(soilT,vW*.13).rgb*(.8+texture2D(soilT,vW*.021).g*.35);float d=length(vViewPosition),row=mix(.5+.5*sin(r.x*4.2),.5,smoothstep(50.,200.,d));
+    float t=mix(.62,1.42,k.b);vec3 dry=s*t*vec3(1.02,.96,.86),crop=mix(vec3(dot(g,vec3(.33))),g,.72)*vec3(.92,1.,.66)*(.7+.42*row)*mix(.75,1.3,k.b),sa=vec3(dot(s,vec3(.33)))*vec3(1.95,1.68,1.3);
+    k.r=smoothstep(.12,.62,k.r+(n2(vW*.35)-.5)*.22);vec3 o=mix(mix(dry,crop,k.r),sa,smoothstep(.1,.7,k.g));diffuseColor.rgb*=o*mix(.86,1.1,n2(vW*.05));`), ob = lm.onBeforeCompile; lm.onBeforeCompile = q => { ob(q); q.uniforms.groundT = { value: groundT }; q.fragmentShader = q.fragmentShader.replace('uniform sampler2D soilT;', 'uniform sampler2D soilT;uniform sampler2D groundT;'); };
+  const land = new T.Mesh(new T.PlaneGeometry(4600, 4600).rotateX(-Math.PI / 2), lm); land.position.y = -.28; land.receiveShadow = true; scene.add(land);
   { const n = 150, pos = [], idx = [], hgt = a => 40 + 46 * Math.sin(a * 2 + 2) * Math.sin(a * 1.3 + .6) + 22 * Math.sin(a * 9 + 1) + 13 * Math.sin(a * 21) + 8 * Math.sin(a * 43);
-    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, h = Math.max(6, hgt(a)); for (const [r, y] of [[1350, -2], [1500, h * .62], [1640, h], [1950, -2]]) pos.push(Math.cos(a) * r, y + (y > 0 ? (Math.sin(a * 90 + r) * 4) : 0), Math.sin(a) * r); if (i < n) for (let k = 0; k < 3; k++) { const o = i * 4 + k; idx.push(o, o + 1, o + 4, o + 1, o + 5, o + 4); } }
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, h = Math.max(5, hgt(a) * (.32 + .8 * T.MathUtils.smoothstep(Math.cos(a - .25), .1, .85))); for (const [r, y] of [[1350, -2], [1500, h * .62], [1640, h], [1950, -2]]) pos.push(Math.cos(a) * r, y + (y > 0 ? (Math.sin(a * 90 + r) * 4) : 0), Math.sin(a) * r); if (i < n) for (let k = 0; k < 3; k++) { const o = i * 4 + k; idx.push(o, o + 1, o + 4, o + 1, o + 5, o + 4); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new T.Mesh(g, L({ color: 0x8c7f66, side: T.DoubleSide }))); }
 
   // ---------------------------------------------------------------- plot numbers: one sheet for the ground and the boards
@@ -109,10 +110,10 @@ async function main() {
   const numM = new T.MeshBasicMaterial({ map: atT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }), nums = mesh(Q1, numM); nums.renderOrder = 2; mesh(Q2, numM).renderOrder = 3; boards.castShadow = !lite; for (const b of [boards, strip, poles]) { b.frustumCulled = false; scene.add(b); }
 
   // names painted on the roads
-  const RN = ['60 FT ROAD', '40 FT ROAD', '30 FT ROAD', 'JAIPUR TO BHILWARA ROAD · 300 FT', 'PARK · 1,875 SQ YD', 'FACILITY AREA · 10,875 SQ YD'], rc = document.createElement('canvas'); rc.width = 1024; rc.height = 1024; const x3 = rc.getContext('2d'); x3.textAlign = 'center'; x3.fillStyle = '#fff'; x3.strokeStyle = '#141a24'; x3.lineWidth = 10; x3.lineJoin = 'round'; RN.forEach((s, i) => { x3.font = '700 76px Sora,sans-serif'; if (i > 3) x3.strokeText(s, 512, i * 128 + 92, 1000); x3.fillText(s, 512, i * 128 + 92, 1000); });
+  const RN = ['60 FT ROAD', '40 FT ROAD', '30 FT ROAD', 'JAIPUR TO BHILWARA ROAD', 'PARK · 1,875 SQ YD', 'FACILITY AREA · 10,875 SQ YD'], rc = document.createElement('canvas'); rc.width = 1024; rc.height = 1024; const x3 = rc.getContext('2d'); x3.textAlign = 'center'; x3.fillStyle = '#fff'; x3.strokeStyle = '#141a24'; x3.lineWidth = 10; x3.lineJoin = 'round'; RN.forEach((s, i) => { x3.font = '700 76px Sora,sans-serif'; if (i > 3) x3.strokeText(s, 512, i * 128 + 92, 1000); x3.fillText(s, 512, i * 128 + 92, 1000); });
   const rcT = new T.CanvasTexture(rc); rcT.colorSpace = T.SRGBColorSpace; rcT.anisotropy = 8; const Q3 = quads(), road = (c, dir, k, w) => { const d = dir.clone().normalize(); if (d.x < -.01 || Math.abs(d.x) <= .01 && d.z > 0) d.negate(); quad(Q3, c, d, V3(d.z, 0, -d.x), w, w * .125, [0, 1, 1 - k / 8, 1 - (k + 1) / 8]); };
   for (const [n, ts, o] of [['M60', [.13, .42, .66, .86], 4.2], ['A1', [.5], 0], ['A2', [.3, .75], 0], ['A4', [.35, .8], 0], ['A5', [.35, .8], 0], ['H1', [.2, .7], 0], ['H2', [.2, .7], 0], ['C1', [.3, .75], 2.1], ['C2', [.22, .5, .8], 2.1], ['C3', [.3, .7], 0], ['C4', [.5], 0], ['C5', [.35], 2.1], ['C6', [.5], 0], ['F60', [.2, .5, .87], 4.2]]) { const [a, b, w] = D.cl[n], d = V3(b[0] - a[0], 0, b[1] - a[1]); for (const t of ts) { const p = seg(n, t, o); road(V3(p[0], .03, p[1]), d, w === 60 ? 0 : w === 40 ? 1 : 2, w === 60 ? 13 : 11); } }
-  { const H = D.hw; for (const t of [.36, .5, .62]) { const i = Math.floor(t * (H.length - 1)), a = H[i], b = H[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = [(a[0] * 1.2 + b[0] * .8) / 2, (a[1] * 1.2 + b[1] * .8) / 2]; for (const s of [-1, 1]) road(V3(c[0] - (b[1] - a[1]) / l * s * 8.5, .03, c[1] + (b[0] - a[0]) / l * s * 8.5), V3(b[0] - a[0], 0, b[1] - a[1]), 3, 40); } }
+  { const H = D.hw; for (const t of [.22, .42, .6, .75]) { const i = Math.floor(t * (H.length - 1)), a = H[i], b = H[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = [(a[0] * 1.2 + b[0] * .8) / 2, (a[1] * 1.2 + b[1] * .8) / 2]; for (const s of [-1, 1]) road(V3(c[0] - (b[1] - a[1]) / l * s * 2.7, .03, c[1] + (b[0] - a[0]) / l * s * 2.7), V3(b[0] - a[0], 0, b[1] - a[1]), 3, 24); } }
   { const p = park(0, -18.6); road(V3(p[0] - pu[0] * 9, .22, p[1] - pu[1] * 9), V3(pu[0], 0, pu[1]), 4, 11); road(V3(-138, .2, -305), V3(pu[0], 0, pu[1]), 5, 26); }
   const roadM = new T.MeshBasicMaterial({ map: rcT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, opacity: .85, toneMapped: false }); mesh(Q3, roadM).renderOrder = 2;
 
@@ -132,7 +133,7 @@ async function main() {
   quad(Q4, gl(0, 0).setY(.22), X, Z, 28, 28, full0); { const p = park(0, 0); quad(Q4, V3(p[0], .24, p[1]), X, Z, 26, 26, full0); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + .26, q = park(15 * Math.cos(a), 15.4 * Math.sin(a)); heads.push(V3(q[0], .95, q[1])); quad(Q4, V3(q[0], .22, q[1]), X, Z, 7, 7, full0); } }
   const poolM = new T.MeshBasicMaterial({ map: radT, color: 0xffc184, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .58, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), pools = mesh(Q4, poolM), halos = new T.Points(new T.BufferGeometry().setFromPoints(heads), new T.PointsMaterial({ map: radT, color: 0xffc588, size: 5, transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, fog: false })); scene.add(halos); pools.visible = halos.visible = false; pools.renderOrder = 1;
   const pl = [gl(-4, 6).setY(5.2), ...(lite ? [] : [gl(4.4, 6).setY(5.2), gl(0, -7).setY(5)])].map(p => { const l = new T.PointLight(0xffbf80, 220, 32, 1.7); l.position.copy(p); l.visible = false; scene.add(l); return l; });
-  const L1 = life({ scene, D, lite, calm, seg, park });
+  const L1 = life({ scene, D, lite, seg, park, link: AR.roads[0].p }), AD = around({ scene, A: AR, F, lite, M, uNight, props, ground, soil, stone });
   const sdir = V3(), SKYR = -1.465; let eve = false, shadowAt = null, shadowH = 0;
   async function light(on) {
     if (on && !skies.eve) sky('eve', await tex('sky_eve.jpg'));
@@ -171,9 +172,9 @@ async function main() {
   function standOn(i) { const p = D.plots[i], [fx, fz, ox, oz] = p.f, bx = fx - ox * .7, bz = fz - oz * .7; let best = [-1]; for (const s of [0, 1.5, -1.5, 3, -3]) { const x = fx + ox * 3.6 + oz * s, z = fz + oz * 3.6 - ox * s; if (!free(x, z)) continue; let c = 9; for (const t of [...D.trees, ...D.lamps]) { const dx = bx - x, dz = bz - z, k = Math.max(0, Math.min(1, ((t[0] - x) * dx + (t[1] - z) * dz) / (dx * dx + dz * dz))); c = Math.min(c, Math.hypot(t[0] - x - dx * k, t[1] - z - dz * k)); } const v = Math.min(c, 1.3) - Math.abs(s) * .05; if (v > best[0]) best = [v, x, z]; } if (best[0] < 0) best = [0, fx + ox * 3.6, fz + oz * 3.6]; const [, x, z] = best; stand(x, z, face(bx - ox * 3 - x, bz - oz * 3 - z)); pitch = -.1; }
   const say = (t, ms) => { $('cap').textContent = t; $('cap').hidden = !t; clearTimeout(capT); if (ms) capT = setTimeout(() => { if (mode !== 'tour') $('cap').hidden = true; }, ms); }, say2 = t => { if (mode !== 'tour') say(t, 4200); };
   const HINT = coarse ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys, drag to look around', ex = z => -3.9 * (1 - T.MathUtils.smoothstep(z, 13, 34)); // start in the middle, drift into the left lane
-  function enter() { need = 0; const z0 = cam.aspect < .8 ? 40 : 27, p = gl(ex(z0), z0); stand(p.x, p.z, 0); pitch = .1; open = 0; if (calm) return say(HINT, 7000); entry = { z: z0, v: 0 }; L1.enter(cam.aspect < .8 ? 11 : 14); wake(60000); }
-  function take() { if (!entry) return; entry = null; need = 0; wake(); say(HINT, 5000); }
-  function stepEntry(dt) { const held = entry.z < 11.5 && open < .93 && entry.z > 0, want = held ? 0 : entry.z < -10 ? 2 : entry.z > 28 ? 6 : 4.4; entry.v += (want - entry.v) * Math.min(1, dt * 2.4); entry.z -= entry.v * dt; pos.copy(gl(ex(entry.z), entry.z)).setY(1.7); pitch += ((entry.z < 3 ? -.02 : .1) - pitch) * Math.min(1, dt * 1.5); if (entry.z < -15) take(); }
+  function enter() { need = 0; const z0 = cam.aspect < .8 ? 28.5 : 27, p = gl(ex(z0), z0); stand(p.x, p.z, 0); pitch = .1; open = 0; entry = { z: z0, v: 0 }; L1.enter(cam.aspect < .8 ? 16 : 20); wake(60000); }
+  function take() { if (!entry) return; entry = null; lens(mode); need = 0; wake(); say(HINT, 5000); }
+  function stepEntry(dt) { const held = entry.z < 11.5 && open < .98 && entry.z > 0, want = held ? 0 : entry.z < -10 ? 2 : entry.z > 28 ? 6 : 4.4; entry.v += (want - entry.v) * Math.min(1, dt * 2.4); entry.z -= entry.v * dt; pos.copy(gl(ex(entry.z), entry.z)).setY(1.7); pitch += ((entry.z < 3 ? -.02 : .1) - pitch) * Math.min(1, dt * 1.5); if (cam.aspect < .8) { lens('walk'); cam.fov += 20 * T.MathUtils.smoothstep(entry.z, 4, 27); cam.updateProjectionMatrix(); } if (entry.z < -15) take(); }
 
   // walking
   const pcW = pc, blocks = [[V3(pc[0], 0, pc[1]), 3.5], [V3(...[...park(-7.2, 5)].flatMap((v, i) => i ? [0, v] : [v])), 1.5], [V3(...[...park(-8.1, -2.7)].flatMap((v, i) => i ? [0, v] : [v])), 2]];
@@ -220,7 +221,7 @@ async function main() {
   const size = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; lens(mode); wake(); }; addEventListener('resize', size);
   let last = performance.now(), slow = 0, fr = 0, drawn = 0, lag = 30, gap = 30; calmAt = last + 2500;
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)), raw = now - last; last = now;
+    requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.25, (now - last) / 1000)), raw = now - last; last = now;
     if (fly) { const k = Math.min(1, (now - fly.s) / fly.ms), f = fly; f.f(k); if (k === 1) { fly = null; f.end(); } wake(200); } else if (mode === 'air') { orbit.update(); const t = orbit.target; t.x = Math.max(-260, Math.min(300, t.x)); t.z = Math.max(-430, Math.min(400, t.z)); t.y = Math.max(0, Math.min(8, t.y)); }
     if (entry) stepEntry(dt);
     if (mode === 'walk') {
@@ -232,15 +233,15 @@ async function main() {
     if (tour) stepTour(dt);
     if (self.cine) { self.cine(cam, dt); need = now + 1e3; }
     if (Math.abs(uGrow.value - growTo) > .001) { uGrow.value += Math.sign(growTo - uGrow.value) * Math.min(dt / 1.8, Math.abs(growTo - uGrow.value)); shadowAt = null; wake(300); if (uGrow.value < .002 && !growTo) homes.visible = false; }
-    const alive = !document.hidden && L1.tick(dt, cam, mode === 'walk' ? pos : null, open), want = (mode !== 'air' && gp.distanceTo(cam.position) < 18) || L1.nearGate() ? 1 : 0;
-    if (Math.abs(want - open) > .001) { open += Math.sign(want - open) * Math.min(dt * .42, Math.abs(want - open)); const e = open * open * (3 - 2 * open) * 1.52; lA.rotation.y = e; lB.rotation.y = -e; if (want !== open) wake(200); if (now % 3 < 1) shadowAt = null; }
-    const nearG = gp.distanceTo(cam.position) < 160 && !calm; if (nearG) atom.rotation.y += dt * .45;
+    const alive = !document.hidden && L1.tick(dt, cam, mode === 'walk' ? pos : null, open), want = (mode !== 'air' && gp.distanceTo(cam.position) < 24) || L1.nearGate() ? 1 : 0;
+    if (Math.abs(want - open) > .001) { open += Math.sign(want - open) * Math.min(dt * .5, Math.abs(want - open)); const e = open * open * (3 - 2 * open) * 1.52; hA.rotation.y = e; hB.rotation.y = -e; if (want !== open) wake(200); if (now % 3 < 1) shadowAt = null; }
+    const nearG = gp.distanceTo(cam.position) < 160; if (nearG) atom.rotation.y += dt * .45;
     const idle = now > need; if (idle) { slow = fr = 0; if (!alive || now - drawn < gap) return; } if (now - drawn < 400) lag += ((now - drawn) - lag) * .1; gap = lag > 70 ? 110 : lite ? 40 : 30; drawn = now;
     const h = cam.position.y; if (mode === 'air' && h > 60) { const w = h > 220 ? 430 : 190; cam.getWorldDirection(look); w === 430 ? shadows(mid, 430) : shadows(V3(orbit.target.x, 0, orbit.target.z), 190); } else { cam.getWorldDirection(look); look.y = 0; const b = h > 12 ? 110 : lite ? 42 : 60; shadows(V3(cam.position.x, 0, cam.position.z).addScaledVector(look.normalize(), b * .6), b); }
-    const low = h < 14; for (const [m, b, d] of far) m.visible = !low || b.center.distanceTo(cam.position) - b.radius < d; halos.material.size = Math.max(3.4, h * .03); R.render(scene, cam); if (!$('map').hidden) drawMap();
+    AD.update(cam.position); const low = h < 14; for (const [m, b, d] of far) m.visible = !low || b.center.distanceTo(cam.position) - b.radius < d; halos.material.size = Math.max(3.4, h * .03); R.render(scene, cam); if (!$('map').hidden) drawMap();
     fr++; if (now < calmAt || raw > 200) slow = fr = 0; else slow += raw; if (fr >= 45) { if (slow / fr > 38 && dpr > .8) { dpr = Math.max(.8, dpr * .82); R.setPixelRatio(dpr); size(); } slow = fr = 0; }
   }
   await light(false); size(); { const [p, t] = home(); cam.position.copy(p); orbit.target.copy(t); } setMode('air'); orbit.update(); shadows(V3(G.c[0], 0, G.c[1] - 40), 110); R.render(scene, cam); requestAnimationFrame(frame); if (!hash()) enter(); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 700); wake(1500);
   self.viewer = { T, R, cam, scene, D, M, life: L1, free, pos, seg, park, atom, gate, homes, orbit, get mode() { return mode; }, get open() { return open; }, get entry() { return entry && entry.z; }, get dpr() { return dpr; }, get yaw() { return yaw; }, build, standOn, show, light, enter, tourTo(d) { startTour(); tour.d = d; }, total, stop() { need = 0; setMode('air'); }, view(p, t) { need = 0; if (mode !== 'air') setMode('air'); fly = null; cam.position.set(...p); orbit.target.set(...t); orbit.enabled = true; orbit.update(); wake(500); }, walkAt(x, z, a) { stand(x, z, a); } };
-  L1.load(() => wake(300)).then(() => { self.viewer.ready = true; });
+  self.viewer.around = AD; L1.load(() => wake(300)).then(() => { self.viewer.ready = true; });
 }
