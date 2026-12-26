@@ -5,7 +5,7 @@ const { sin, cos, PI, atan2, hypot, max, min, floor, round } = Math, V3 = (x, y,
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // boxes gathered into one mesh, colour per corner
-class Kit {
+export class Kit {
   constructor() { this.p = []; this.n = []; this.c = []; this.g = []; this.o = [0, 0, 0]; this.k = new T.Color(); }
   at(x, z, a, y = 0) { this.o = [x, y, z]; this.ca = cos(a); this.sa = sin(a); return this; }
   tri(a, b, c, col, gl = 0) { const [ox, oy, oz] = this.o, { ca = 1, sa = 0 } = this, w = [a, b, c].map(q => [ox + q[0] * ca + q[2] * sa, oy + q[1], oz - q[0] * sa + q[2] * ca]), u = V3(...w[1]).sub(V3(...w[0])), v = V3(...w[2]).sub(V3(...w[0])), n = u.cross(v).normalize(); this.k.set(col); for (const q of w) { this.p.push(...q); this.n.push(n.x, n.y, n.z); this.c.push(this.k.r, this.k.g, this.k.b); this.g.push(gl); } }
@@ -71,5 +71,5 @@ export function around({ scene, A, F, lite, M, uNight, props, ground, soil, ston
   const cm = new T.MeshLambertMaterial({ vertexColors: true }), lod = [], m = new T.Matrix4(), q = new T.Quaternion(), UP = V3(0, 1, 0), S = V3();
   for (const L of Object.values(cells)) { const near = [], fa = new T.InstancedMesh(crown, cm, L.length), col = new T.Color(); L.forEach(([x, z, s, i], k) => { fa.setMatrixAt(k, m.compose(V3(x, tall * .6 * s - .28, z), q.setFromAxisAngle(UP, i), S.set(wide * .8 * s, tall * .4 * s, wide * .8 * s))); fa.setColorAt(k, col.setRGB(.85 + i * 7 % 5 * .08, .9 + i * 3 % 4 * .06, .85)); }); fa.castShadow = !lite; fa.computeBoundingSphere(); root.add(fa);
     src.forEach((ms, t) => { const P = L.filter(a => (a[3] % 9 === 0) === (t === 1)); if (P.length) for (const [o, w] of ms) { const n = new T.InstancedMesh(o.geometry, o.material, P.length); P.forEach(([x, z, s, i], k) => n.setMatrixAt(k, m.compose(V3(x, -.28, z), q.setFromAxisAngle(UP, i * 1.7), S.setScalar(s)).multiply(w))); n.castShadow = true; n.receiveShadow = o.receiveShadow; n.computeBoundingSphere(); n.visible = false; root.add(n); near.push(n); } }); lod.push({ fa, near, s: fa.boundingSphere }); }
-  const R0 = lite ? 60 : 120; return { root, kit: K.p.length / 9, trees: list.length, update(p) { for (const l of lod) { const d = l.s.center.distanceTo(p) - l.s.radius, on = d < (l.on ? R0 + 12 : R0); if (on !== l.on) { l.on = on; l.fa.visible = !on; for (const n of l.near) n.visible = on; } } } };
+  const R0 = lite ? 60 : 120; return { root, wall, kit: K.p.length / 9, trees: list.length, update(p) { for (const l of lod) { const d = l.s.center.distanceTo(p) - l.s.radius, on = d < (l.on ? R0 + 12 : R0); if (on !== l.on) { l.on = on; l.fa.visible = !on; for (const n of l.near) n.visible = on; } } } };
 }

@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=3">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -30,7 +30,10 @@
 </nav>
 <section id="card" class="sheet" hidden aria-label="Plot details">
   <div class="top"><div><p id="c-k"></p><h2 id="c-n"></h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
-  <p id="c-a"></p><p id="c-b"></p><div id="c-s"></div>
+  <p id="c-a"></p><p id="c-b"></p>
+  <div id="ideas"><h3 id="i-t">Home ideas for this plot</h3><p class="hint">Pick one to see it built here, with its rooms.</p><div id="i-l"></div></div>
+  <div id="made" hidden><h3 id="m-n"></h3><p><b id="m-a"></b><br><span id="m-b"></span></p><div id="m-t" class="chips" role="group" aria-label="What to show"></div><div class="row"><button id="m-o" type="button" class="main">Next design</button><button id="m-x" type="button">All designs</button></div><div id="m-p"></div><p class="hint">An idea only. An architect should check the plan, structure and local building rules before you build.</p></div>
+  <div id="c-s"></div>
   <div class="row"><button id="c-go" type="button" class="main">Walk to it</button><button id="c-top" type="button">See from above</button></div>
   <div class="row"><button id="c-prev" type="button">‹ Previous</button><button id="c-next" type="button">Next ›</button></div>
 </section>
@@ -56,6 +59,6 @@
 </div>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

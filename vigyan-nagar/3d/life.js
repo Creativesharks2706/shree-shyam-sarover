@@ -106,7 +106,7 @@ export function life({ scene, D, lite, seg, park, link }) {
     open = gateOpen; T0 += dt; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); cam.getWorldPosition(cam3); let on = false, nb = 0, nl = 0; ns = 0; for (const k in kinds) kinds[k].n = 0;
     const seen = (x, z, r, far) => { sp.center.set(x, 1, z); sp.radius = r; return sp.center.distanceTo(cam3) - r < far && fr.intersectsSphere(sp); };
     for (let n = Math.ceil(dt / .05), i = 0; i < n; i++) for (const c of cars) drive(c, dt / n, me); dt = min(dt, .12);
-    for (const c of hidePark ? cars : [...cars, ...parked]) { if (!seen(c.x, c.z, 3, CFAR) || !draw(c)) continue; if (!c.still) on = true; shade(c.x, .03, c.z, 2.5, 5.3, c.a); if (!night) shade(c.x + .34, .032, c.z - .42, 2.6, 5, c.a);
+    for (const c of hidePark ? cars : [...cars, ...parked]) { if (c.off || !seen(c.x, c.z, 3, CFAR) || !draw(c)) continue; if (!c.still) on = true; shade(c.x, .03, c.z, 2.5, 5.3, c.a); if (!night) shade(c.x + .34, .032, c.z - .42, 2.6, 5, c.a);
       if (night && !c.still && nb < 40) { const s = sin(c.a), k = cos(c.a); beams.setMatrixAt(nb++, M.compose(P.set(c.x + s * 8, .07, c.z + k * 8), Q.setFromAxisAngle(UP, c.a), S3.set(5, 1, 12))); for (const [f, w, col] of [[2.25, .62, [1, .92, .75]], [2.25, -.62, [1, .92, .75]], [-2.3, .66, [1, .08, .05]], [-2.3, -.66, [1, .08, .05]]]) { lp.set([c.x + s * f + k * w, .72, c.z + k * f - s * w], nl * 3); lc.set(col, nl * 3); nl++; } } }
     for (const k in kinds) { const q = kinds[k]; q.b.count = q.n; q.w.count = q.n * 4; q.b.instanceMatrix.needsUpdate = q.w.instanceMatrix.needsUpdate = true; } beams.count = nb; beams.instanceMatrix.needsUpdate = true; lg.setDrawRange(0, nl); lg.attributes.position.needsUpdate = lg.attributes.color.needsUpdate = true;
     for (const t of teams) { t.on = seen(t.c[0], t.c[1], t.r + 3, FAR + 20); if (t.on) play(t, dt); t.ball.visible = t.on && t.men.length > 0; if (t.ball.visible) shade(t.b.x, .19, t.b.z, .34, .34, 0); }
@@ -117,7 +117,7 @@ export function life({ scene, D, lite, seg, park, link }) {
   // models arrive one by one, the ones nearest the gate first
   async function load(each) { const info = await (await fetch('assets/cars/cars.json')).json(); await loadCar(use[0], info).catch(console.warn); each(); clips = await (await fetch(PATH + 'clips.json')).json();
     for (let i = 0; i < max(cast.length, use.length); i++) { await Promise.all([cast[i] && loadPerson(cast[i]).then(() => cast2(cast[i])).catch(e => console.warn(cast[i], e)), i && use[i] && loadCar(use[i], info).catch(console.warn)]); each(); } }
-  return { built(b) { hidePark = b; }, load, tick, cars, folk, teams, root, roads: { long, short, west }, light(n) { night = n; nightU.value = n ? 1 : 0; beams.visible = lampsP.visible = n; shM.opacity = n ? .5 : .55; },
+  return { parked, built(b) { hidePark = b; }, load, tick, cars, folk, teams, root, roads: { long, short, west }, light(n) { night = n; nightU.value = n ? 1 : 0; beams.visible = lampsP.visible = n; shM.opacity = n ? .5 : .55; },
     nearGate: () => cars.some(c => c.kind === 'in' && hypot(c.x - X, c.z - g) < 30), enter(z = 18) { const c = cars[0]; c.s = long.near(0, floor(long.N / 2), g + z); c.v = 5; for (const o of cars) if (o !== c && o.kind === 'in' && hypot(o.x - X, o.z - g) < 45) { o.s = o.r.L * .4; } },
     hits: (x, z) => [...cars, ...parked].some(c => { const dx = x - c.x, dz = z - c.z; return abs(dx * sin(c.a) + dz * cos(c.a)) < 2.5 && abs(dx * cos(c.a) - dz * sin(c.a)) < 1.2; }) };
 }
