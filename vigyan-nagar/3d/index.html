@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=6">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -25,12 +25,13 @@
 </nav>
 <nav id="tog" aria-label="Options">
   <button id="b-home" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9.500 8H19v9h-5v-6h-4v6H5v-9H2.500z"/></svg><span>See it built</span></button>
+  <button id="b-stat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zm9.600 3.700l1.500-1.500 1.700 1.700 3-3.100 1.500 1.500-4.500 4.600z"/></svg><span>Live status</span></button>
   <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><span>Evening</span></button>
   <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
 </nav>
 <section id="card" class="sheet" hidden aria-label="Plot details">
   <div class="top"><div><p id="c-k"></p><h2 id="c-n"></h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
-  <p id="c-a"></p><p id="c-b"></p>
+  <p id="c-st" class="st" hidden></p><p id="c-a"></p><p id="c-b"></p>
   <div id="ideas"><h3 id="i-t">Home ideas for this plot</h3><p class="hint">Pick one to see it built here, with its rooms.</p><div id="i-l"></div></div>
   <div id="made" hidden><h3 id="m-n"></h3><p><b id="m-a"></b><br><span id="m-b"></span></p><div id="m-t" class="chips" role="group" aria-label="What to show"></div><div class="row"><button id="m-o" type="button" class="main">Next design</button><button id="m-x" type="button">All designs</button></div><div class="row"><button id="m-r" type="button" class="del">Remove home</button><button id="m-ra" type="button" class="del" hidden>Remove all</button></div><div id="m-p"></div><p class="hint">An idea only. An architect should check the plan, structure and local building rules before you build.</p></div>
   <div id="c-s"></div>
@@ -42,6 +43,10 @@
   <label for="q">Plot number</label><input id="q" type="text" inputmode="text" autocomplete="off" placeholder="A-12, B-16A, 105">
   <div id="blocks" class="chips" role="group" aria-label="Block"></div><div id="sizes" class="chips" role="group" aria-label="Size in square yards"></div>
   <p id="q-n" role="status"></p><div id="list"></div>
+</section>
+<section id="stat" class="sheet" hidden aria-label="Live inventory">
+  <div class="top"><h2>Live inventory</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <div id="s-b"></div>
 </section>
 <section id="info" class="sheet" hidden aria-label="Details">
   <div class="top"><h2>The layout</h2><button class="x" type="button" aria-label="Close">✕</button></div>
@@ -59,6 +64,6 @@
 </div>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
