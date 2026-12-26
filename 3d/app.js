@@ -184,7 +184,7 @@ async function main() {
   const ft = v => { let i = Math.round(v * 12); return `${Math.floor(i / 12)}′ ${i % 12}″`; };
   function show(i, fly) {
     cur = i; const p = D.plots[i]; outline(p); $('c-n').textContent = 'Plot ' + p.n;
-    $('c-a').textContent = p.a.toFixed(2) + ' sq yd (गज)'; const s = document.createElement('small'); s.textContent = `${(p.a * 9).toLocaleString('en-IN', { maximumFractionDigits: 1 })} sq ft, ${(p.a * .83612736).toFixed(1)} sq m`; $('c-a').append(s);
+    $('c-a').textContent = p.a.toFixed(2) + ' sq yd (gaj)'; const s = document.createElement('small'); s.textContent = `${(p.a * 9).toLocaleString('en-IN', { maximumFractionDigits: 1 })} sq ft, ${(p.a * .83612736).toFixed(1)} sq m`; $('c-a').append(s);
     $('c-b').textContent = `${p.face} facing, on the ${p.rd} ft road.` + (p.corner ? ' Corner plot, open on more than one side.' : '');
     $('c-s').replaceChildren(...p.s.map(([l, d, r]) => { const e = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = d + (r ? `, ${r} ft road` : ''); b.textContent = ft(l); e.append(a, b); return e; }));
     sheet('card'); if (location.hash !== '#plot-' + p.n) try { history.replaceState(null, '', '#plot-' + p.n); } catch { } if (fly) above(i); wake();
