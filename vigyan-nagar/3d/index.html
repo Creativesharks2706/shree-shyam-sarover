@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -28,6 +28,11 @@
   <button id="b-stat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zm9.600 3.700l1.500-1.500 1.700 1.700 3-3.100 1.500 1.500-4.500 4.600z"/></svg><span>Live status</span></button>
   <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><span>Evening</span></button>
   <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
+</nav>
+<nav id="zoom" aria-label="Zoom">
+  <button id="z-in" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M10.600 4h2.800v6.600H20v2.800h-6.600V20h-2.800v-6.600H4v-2.800h6.600z"/></svg></button>
+  <button id="z-out" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M4 10.600h16v2.800H4z"/></svg></button>
+  <button id="z-full" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="a" d="M3 3h7v2.600H5.600V10H3zM14 3h7v7h-2.600V5.600H14zM3 14h2.600v4.400H10V21H3zM18.400 14H21v7h-7v-2.600h4.400z"/><path class="b" d="M10 4.500V9h4a6 6 0 0 1 0 12H7v-2.700h7a3.300 3.300 0 0 0 0-6.600h-4v4.500L3 10.300z"/></svg><span>Full site</span></button>
 </nav>
 <section id="card" class="sheet" hidden aria-label="Plot details">
   <div class="top"><div><p id="c-k"></p><h2 id="c-n"></h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
@@ -52,8 +57,8 @@
   <div class="top"><h2>The layout</h2><button class="x" type="button" aria-label="Close">✕</button></div>
   <dl><dt>Plots</dt><dd>350</dd><dt>Block A</dt><dd>80 plots, 27 shops</dd><dt>Block B</dt><dd>124 plots</dd><dt>Block C</dt><dd>146 plots</dd><dt>Plot sizes</dt><dd>50 to 421.66 sq yd</dd><dt>Shops</dt><dd>66.66 and 88.88 sq yd</dd><dt>Park</dt><dd>1,875 sq yd</dd><dt>Facility area</dt><dd>10,875 sq yd</dd><dt>Roads inside</dt><dd>60, 40 and 30 ft</dd><dt>In front</dt><dd>60 ft road</dd><dt>Nearby</dt><dd>Jaipur to Bhilwara Road, 300 ft</dd><dt>RERA No.</dt><dd>RAJ/P/2026/5329</dd></dl>
   <h3>How to move</h3>
-  <p class="desk">Walk with the arrow keys or the arrow buttons: up and down to move, left and right to turn. Hold Shift to go faster and drag to look around. Click a road to walk there, or a plot to see its size. From above, drag to turn, right-drag to slide and scroll to zoom.</p>
-  <p class="touch">Walk with the round stick and drag anywhere else to look around. Tap a road to walk there, or a plot to see its size. From above, use one finger to turn and two to slide or zoom.</p>
+  <p class="desk">Walk with the arrow keys or the arrow buttons: up and down to move, left and right to turn. Hold Shift to go faster and drag to look around. Click a road to walk there, or a plot to see its size. From above, drag to turn, right-drag to slide and scroll to zoom. Full site shows everything at once; press it again to go back to where you were.</p>
+  <p class="touch">Walk with the round stick and drag anywhere else to look around. Tap a road to walk there, or a plot to see its size. From above, use one finger to turn and two to slide or zoom. Full site shows everything at once; tap it again to go back to where you were.</p>
   <h3>About this model</h3>
   <p>Plots and roads are traced from the layout plan of Blocks A, B and C. The gate, wall, lights, trees, park design, side gates and sample homes are design suggestions. The colony, village houses, fields, ponds and tracks around the site follow satellite views; the look and height of those houses are approximate. The cars and people are there to show how the place could feel.</p>
   <h3>Credits</h3>
@@ -64,6 +69,6 @@
 </div>
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
