@@ -310,14 +310,14 @@ function watchCar() { if (watch) return stopWatch(); if (!cars) return; watch = 
 function say(t, ms = 3800) { const n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => n.hidden = true, ms); }
 function ui() {
   const inn = mode === 'in', gnd = mode === 'ground', walk_ = inn || gnd;
-  $('intro').hidden = mode !== 'out' || watch; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? 'Stop following' : 'Watch a car arrive'; $('where').hidden = !walk_; $('b-out').hidden = !walk_; $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_;
+  $('intro').hidden = mode !== 'out' || watch; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? L('Stop following', 'Stop') : L('Watch a car arrive', 'See a car'); $('b-car').setAttribute('aria-pressed', watch); $('where').hidden = !walk_; $('b-out').hidden = !walk_ && !touch; $('b-out').classList.toggle('on', !walk_ && !tourOn); $('b-lift').classList.toggle('on', inn && !tourOn); $('b-places').classList.toggle('on', gnd && !tourOn); $('b-tour').classList.toggle('on', tourOn); $('b-tour').textContent = tourOn ? 'Stop tour' : 'Tour'; $('stick').hidden = !touch || !walk_ || tourOn; document.body.classList.toggle('touring', tourOn); $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_;
   $('map').hidden = !(walk_ && mapOn);
   $('wfloor').textContent = gnd ? 'Ground level' : floor ? ORD[floor] + ' floor' : ''; document.body.classList.toggle('walking', walk_);
-  $('b-lift').textContent = inn ? 'Lift' : 'Choose floor';
+  $('b-lift').textContent = L(inn ? 'Lift' : 'Choose floor', 'Floors');
   [...$('keys').children].forEach(b => b.setAttribute('aria-current', gnd ? b.dataset.n === '0' : +b.dataset.n === floor && inn));
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let mapOn = !touch || innerWidth > 500;
+let mapOn = true, tourOn = false; const L = (a, b) => touch ? b : a; // short labels under the icons on phones
 async function goFloor(n) {
   if (n === 0) return goPlace(PLACES[1]);
   if (fly) return; stopWatch(); $('lift').hidden = true; hover(0);
@@ -336,7 +336,7 @@ async function goFloor(n) {
   cam.fov = innerWidth < innerHeight ? 78 : 64; cam.updateProjectionMatrix(); ui();
   history.replaceState(null, '', '#floor-' + n);
   await wait(calm ? 0 : 260); $('fade').classList.remove('on'); canvas.focus();
-  if (!goFloor.told) { goFloor.told = true; say(touch ? 'Hold the arrows to walk, drag to look around' : 'Walk with the arrow keys. You can also click doors, the TV and lamps', 6500); }
+  if (!goFloor.told && !tourOn) { goFloor.told = true; say(touch ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys. You can also click doors, the TV and lamps', 6500); }
 }
 async function goOut() {
   if (!isWalk() || fly) return; $('fade').classList.add('on'); await wait(calm ? 0 : 460);
@@ -355,11 +355,11 @@ async function goPlace(p) {
   pos.set(x, 0, z); if (!free(x, z)) { const q = nearFree(x, z); pos.set(q[0], 0, q[1]); } yaw = ang; pitch = p.pitch ?? -.03; path = null; here = null; face = null; vel = 0;
   cam.fov = innerWidth < innerHeight ? 78 : 66; cam.updateProjectionMatrix(); if (first && !am.lit) { am.lit = true; queueProbes(); } ui(); if (p.id) history.replaceState(null, '', '#' + p.id);
   await wait(calm ? 0 : 240); $('fade').classList.remove('on'); canvas.focus({preventScroll: true});
-  if (!goPlace.told) { goPlace.told = true; say('Walk with the arrow keys or the buttons. Click a car, a floor or the ground to go there', 6500); }
+  if (!goPlace.told && !tourOn) { goPlace.told = true; say(touch ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys or the buttons. Click a car, a floor or the ground to go there', 6500); }
 }
 function nearFree(x, z) { for (let r = .2; r < 9; r += .2) for (let a = 0; a < 6.28; a += .3) if (free(x + Math.cos(a) * r, z + Math.sin(a) * r)) return [x + Math.cos(a) * r, z + Math.sin(a) * r]; return [x, z]; }
 function goCar(c) { // stand beside the front wing and look at it
-  if (c[5]) return watchCar(); if (c[4]) return say('This one is passing by. Click a parked car to walk up to it');
+  if (c[5]) return watchCar(); if (c[4]) return say(`This one is passing by. ${touch ? 'Tap' : 'Click'} a parked car to walk up to it`);
   const [k, x, z, a] = c, tries = [[3.9, 2.0], [3.9, -2.0], [4.6, 0], [0, 2.6], [0, -2.6], [-3.9, 2], [-3.9, -2]].map(([f, s]) => [x + Math.cos(a) * f + Math.sin(a) * s, z - Math.sin(a) * f + Math.cos(a) * s]);
   const was = mode; mode = 'ground'; const at = tries.find(q => !gSolid(...q)) || nearFree(...tries[0]); mode = was; const target = {x, z};
   if (mode === 'ground' && Math.hypot(pos.x - x, pos.z - z) < 40) { path = route(at[0], at[1]); if (path) { face = target; label(CAR[k]); return; } }
@@ -392,7 +392,7 @@ function setNight(on) {
   $('b-night').textContent = on ? 'Day' : 'Night'; $('b-night').setAttribute('aria-pressed', on); lampLabel();
 }
 function setLamps(on) { lamps = on; lightTarget(); needProbe = .9; lampLabel(); }
-function lampLabel() { $('b-lamp').textContent = lamps ? 'Lights off' : 'Lights on'; $('b-lamp').setAttribute('aria-pressed', lamps); }
+function lampLabel() { $('b-lamp').textContent = L(lamps ? 'Lights off' : 'Lights on', 'Lights'); $('b-lamp').setAttribute('aria-pressed', lamps); }
 const lt = {sun: 1, lamp: 1}; let needProbe = 0;
 function lightTarget() { lt.sun = night ? 0.012 : 1; lt.lamp = lamps ? 1 : 0; }
 
@@ -463,8 +463,39 @@ $('keys').addEventListener('pointerleave', () => mode === 'out' && hover(0));
 const toggle = id => { for (const k of ['lift', 'help', 'places']) $(k).hidden = k === id ? !$(k).hidden : true; };
 $('b-lift').onclick = () => toggle('lift'); $('b-help').onclick = () => toggle('help'); $('lift-x').onclick = () => $('lift').hidden = true; $('help-x').onclick = () => $('help').hidden = true;
 $('b-out').onclick = goOut; $('b-places').onclick = () => toggle('places'); $('places-x').onclick = () => $('places').hidden = true; $('b-car').onclick = watchCar; $('b-night').onclick = () => site && setNight(!night); $('b-lamp').onclick = () => setLamps(!lamps);
-$('b-map').onclick = () => { mapOn = !mapOn; $('b-map').textContent = mapOn ? 'Hide plan' : 'Show plan'; $('b-map').setAttribute('aria-pressed', mapOn); ui(); };
-$('b-map').textContent = mapOn ? 'Hide plan' : 'Show plan';
+$('b-map').onclick = () => { mapOn = !mapOn; $('b-map').textContent = L(mapOn ? 'Hide plan' : 'Show plan', 'Plan'); $('b-map').setAttribute('aria-pressed', mapOn); ui(); };
+$('b-map').textContent = L(mapOn ? 'Hide plan' : 'Show plan', 'Plan');
+
+/* ---------- phone layout: round stick, icon menu ---------- */
+const sv = {x: 0, y: 0, id: null};
+if (touch) {
+  document.body.classList.add('ph'); $('tog').append(...['b-night', 'b-lamp', 'b-car', 'b-map', 'b-help'].map($)); $('b-places').textContent = 'Places'; $('b-out').textContent = 'Outside'; $('b-help').textContent = 'Help'; $('b-lamp').textContent = 'Lights'; $('bar').append($('b-out'));
+  const st = $('stick'), kn = st.firstElementChild, mv = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sv.x = x; sv.y = y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; }, off = () => { sv.x = sv.y = 0; sv.id = null; kn.style.transform = ''; };
+  st.addEventListener('pointerdown', e => { e.preventDefault(); sv.id = e.pointerId; st.setPointerCapture(e.pointerId); path = null; face = null; ring.visible = false; mv(e); }); st.addEventListener('pointermove', e => e.pointerId === sv.id && mv(e));
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, off); addEventListener('blur', off); st.addEventListener('contextmenu', e => e.preventDefault());
+}
+/* ---------- guided tour ---------- */
+let tourId = 0;
+const cap = t => { $('cap').textContent = t || ''; $('cap').hidden = !t; };
+function stopTour() { if (!tourOn) return; tourOn = false; tourId++; path = null; cap(''); ui(); }
+async function startTour() {
+  if (tourOn) return stopTour(); if (fly) return; if (!ready || !am || !ground) { say('Getting the tour ready, one moment', 3000); return; }
+  stopWatch(); for (const k of ['lift', 'help', 'places']) $(k).hidden = true; $('note').hidden = true; const me = ++tourId, was = night; tourOn = true; ui();
+  const live = () => tourOn && me === tourId, hold = async ms => { const e = performance.now() + ms; while (live() && performance.now() < e) await wait(60); return live(); };
+  const go = async (x, z, look, stay = 1500) => { if (!live()) return; path = route(x, z); const e = performance.now() + 15000; while (live() && path && performance.now() < e) await wait(60); if (live() && look) face = {x: look[0], z: look[1]}; await hold(stay); };
+  const at = async (id, text, to, look, stay) => { if (!live()) return; await goPlace(PLACES.find(p => p.id === id)); if (!live()) return; cap(text); await hold(1600); if (to) await go(to[0], to[1], look, stay); };
+  if (isWalk()) await goOut(); if (was) setNight(false);
+  if (live()) { cap('Keshav Apartments: 15 floors, one 4 BHK flat on each'); orbit.ta -= .9; orbit.td = Math.min(orbit.td, innerWidth < innerHeight ? 118 : 96); } await hold(5000);
+  await at('gate', 'Entrance gate and driveway', [11, 34], [11, 10], 900); await at('lobby', 'Entrance lobby', [11, 6.4], [11.5, 0], 1500);
+  if (live()) { await goFloor(9); for (const d of doors) if (d.name !== 'main') setDoor(d, true); }
+  for (const [t, x, z, lx, lz] of [['Dining', 9.6, 6.7, 6.4, 6.6], ['Hall', 8.6, 10.2, 5.6, 11.6], ['Balcony, 9th floor', 9.6, 15.2, 12, 40], ['Drawing room', 13.2, 10.2, 15.4, 12.6], ['Kitchen', 7.6, 3.2, 6.2, .4], ['Master bedroom', 3.8, 10.2, 1.6, 12]]) { if (!live()) break; cap(t); await go(x, z, [lx, lz], 1900); }
+  await at('pool', 'Swimming pool', null); await hold(1800); await at('gym', 'Gym', [44, -10], [43, -18], 1500); await at('games', 'Table tennis and games', null); await hold(1500); await at('kids', 'Kids play area', null); await hold(1800);
+  if (live()) { await goOut(); setNight(true); cap('Keshav Apartments in the evening'); orbit.ta += .8; await hold(6500); setNight(was); }
+  if (live()) { stopTour(); say(touch ? 'Tap a floor or a place to look around yourself' : 'Click a floor or a place to look around yourself', 5000); }
+}
+$('b-tour').onclick = startTour;
+canvas.addEventListener('pointerdown', stopTour); for (const k of ['bar', 'tog']) $(k).addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'b-tour' && b.id !== 'b-map') stopTour(); }, true);
+addEventListener('keydown', e => { if (MOVE.includes(e.code) || e.key === 'Escape') stopTour(); });
 
 /* ---------- plan inset ---------- */
 const mctx = $('map').getContext('2d');
@@ -493,6 +524,7 @@ const clock = new THREE.Clock(); let exposure = 1.2, mapT = 0;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 function walk(dt) {
   let f = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0) , s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), t = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
+  if (sv.id !== null) { const dz = v => Math.abs(v) < .12 ? 0 : (Math.abs(v) - .12) / .88 * Math.sign(v); f = -dz(sv.y) * 1.25; t = -dz(sv.x) * Math.abs(dz(sv.x)) ** .4 * .95; }
   turn = damp(turn, t * 1.75, 10, dt); yaw += turn * dt;
   const gnd = mode === 'ground', sp = (keys.shift ? 3.2 : 1.75) * (gnd ? 1.65 : 1); let moving = false;
   if (path) {
@@ -578,4 +610,4 @@ let pending = 0;
   } catch (e) { console.error(e); $('ltext') && ($('ltext').textContent = 'The 3D view could not load. Check your connection and reload the page.'); }
 })();
 // small hook used by the automated checks
-window.tour = {watchCar, goPlace, PLACES, goCar, outsideHit, get am() { return am; }, get site() { return site; }, THREE, free: (x, z) => free(x, z), get cars() { return cars; }, goFloor, setNight, setLamps, act, route, get state() { return {mode, floor, here, ready, x: pos.x, z: pos.z, yaw, frames, probes: probeQueue.length, doors: doors.map(d => [d.name, d.open]), tv: tvOn, info: renderer.info.render}; }, look(x, z, y, p = 0) { pos.set(x, 0, z); yaw = y; pitch = p; path = null; }, orbit};
+window.tour = {startTour, stopTour, watchCar, goPlace, PLACES, goCar, outsideHit, get am() { return am; }, get site() { return site; }, THREE, free: (x, z) => free(x, z), get cars() { return cars; }, goFloor, setNight, setLamps, act, route, get state() { return {mode, floor, here, ready, x: pos.x, z: pos.z, yaw, frames, probes: probeQueue.length, doors: doors.map(d => [d.name, d.open]), tv: tvOn, info: renderer.info.render}; }, look(x, z, y, p = 0) { pos.set(x, 0, z); yaw = y; pitch = p; path = null; }, orbit};
