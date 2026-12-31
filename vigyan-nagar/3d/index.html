@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 <link rel="stylesheet" href="loc.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -33,7 +33,7 @@
   <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><span>Evening</span></button>
   <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
 </nav>
-<button id="comp" type="button" aria-label="Compass. Press to face north"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g id="co-d"><path class="k" d="M0-34L7 0H-7z"/><path class="w" d="M0 34L7 0H-7z"/><path id="co-f" d="M0-50l6 9H-6z" hidden/><text y="-28" class="n">N</text><text x="31" y="5.500">E</text><text y="36">S</text><text x="-31" y="5.500">W</text></g></svg></button>
+<button id="comp" type="button" aria-label="Compass. Press to face north"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g id="co-d"><path class="k" d="M0-34L7 0H-7z"/><path class="w" d="M0 34L7 0H-7z"/><g id="co-s"><circle cy="-44" r="5.500"/></g><path id="co-f" d="M0-50l6 9H-6z" hidden/><text y="-28" class="n">N</text><text x="31" y="5.500">E</text><text y="36">S</text><text x="-31" y="5.500">W</text></g></svg></button>
 <div id="pins" hidden></div>
 <div id="spot" role="status" hidden><p><b id="sp-n"></b><span id="sp-t"></span></p><button id="sp-w" type="button" class="main">Walk here</button><button id="sp-x" type="button" class="x" aria-label="Close">✕</button></div>
 <nav id="zoom" aria-label="Zoom">
@@ -90,6 +90,6 @@
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <section id="loc" hidden aria-label="Location and distances"><div id="loc-in"></div><button id="loc-x" class="x" type="button" aria-label="Close">✕</button></section>
 <div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

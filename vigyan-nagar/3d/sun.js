@@ -17,12 +17,22 @@ export function daySpan(d) { let a = 0, b = 0; for (let m = 240; m < 1260; m++) 
 export function sides(p, d) { // hours when the sun is in front of each side, with nothing in the way
   const [, , x, z] = p.f, [a, b] = daySpan(d); return [['Front', x, z], ['Back', -x, -z], ['Left', -z, x], ['Right', z, -x]].map(([n, nx, nz]) => { const run = []; let on = -1; for (let m = a; m <= b + 1; m++) { const v = m <= b && sunAt(d, m).v, k = v && v.x * nx + v.z * nz > 0; if (k && on < 0) on = m; if (!k && on >= 0) { if (m - on > 20) run.push([on, m - 1]); on = -1; } } return { n, dir: side4(nx, nz), run }; });
 }
-const label = (t, big) => { const c = document.createElement('canvas'), g = c.getContext('2d'), f = big ? '700 78px Sora,sans-serif' : '600 50px "Instrument Sans",sans-serif'; g.font = f; c.width = big ? 128 : Math.ceil(g.measureText(t).width) + 48; c.height = big ? 128 : 84; g.font = f; g.fillStyle = big ? t === 'N' ? '#d8342f' : '#161c29' : '#161c29e0'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, big ? 64 : 26); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, c.width / 2, c.height / 2 + 4); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: x, depthTest: false, fog: false, toneMapped: false })); s.r = c.width / c.height; s.renderOrder = 9; return s; };
-export function sunPath(scene, glow) {
-  const G = new T.Group(), flat = (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, fog: false, toneMapped: false, side: T.DoubleSide, depthWrite: o === 1 });
-  const ring = new T.Mesh(new T.RingGeometry(.985, 1, 96).rotateX(-PI / 2), flat(0xffffff, .85)), ball = new T.Mesh(new T.SphereGeometry(.052, 24, 16), flat(0xffd23f)), halo = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0xffc247, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })), tm = flat(0xff9a3c), beam = new T.Mesh(new T.CylinderGeometry(.004, .004, 1, 6).translate(0, .5, 0), flat(0xffd23f, .75)); halo.scale.setScalar(.34);
-  const abc = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]].map(([t, x, z]) => { const s = label(t, true); s.position.set(x * 1.1, .02, z * 1.1); s.scale.setScalar(.13); return s; });
-  let tube = null, tags = []; G.add(ring, ball, halo, beam, ...abc); G.visible = false; scene.add(G);
-  return { G, day(d) { tube?.geometry.dispose(); tube?.removeFromParent(); for (const s of tags) { s.material.map.dispose(); s.material.dispose(); s.removeFromParent(); } const [a, b] = daySpan(d), P = []; for (let m = a; m <= b; m += 8) P.push(sunAt(d, m).v); tube = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 90, .0085, 8), tm); G.add(tube); tags = [540, 720, 900].map(m => { const s = label(m === 720 ? '12 noon' : m < 720 ? '9 am' : '3 pm'); s.position.copy(sunAt(d, m).v).multiplyScalar(1.1); s.scale.set(.078 * s.r, .078, 1); G.add(s); return s; }); },
-    set(v) { ball.position.copy(v); halo.position.copy(v); beam.quaternion.setFromUnitVectors(V3(0, 1, 0), v); beam.scale.y = .95; }, at(x, z, r) { G.position.set(x, .35, z); G.scale.setScalar(r); } };
+// The sky for the sun view: the day sky with its clouds, turning to sunrise and sunset colours around the real sun
+export function sunSky(scene, clouds) {
+  const U = { map: { value: clouds }, sun: { value: V3(0, 1, 0) }, low: { value: 0 }, dusk: { value: 0 } }, m = new T.Mesh(new T.SphereGeometry(3000, 48, 32), new T.ShaderMaterial({ uniforms: U, side: T.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
+    vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec3 vD;uniform sampler2D map;uniform vec3 sun;uniform float low;uniform float dusk;
+    void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec2 uv=vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
+      vec3 day=pow(textureLod(map,uv,0.).rgb,vec3(.4545));float cl=smoothstep(.6,.86,day.r)*smoothstep(.035,.12,d.y);
+      vec2 a=normalize(d.xz+1e-5),b=normalize(sun.xz+1e-5);float side=pow(.5+.5*dot(a,b),2.2);
+      vec3 hor=mix(vec3(.80,.62,.63),vec3(1.,.56,.20),side),mid=mix(vec3(.55,.56,.72),vec3(.98,.70,.46),side),top=vec3(.24,.36,.62);
+      vec3 set=mix(mix(hor,mid,smoothstep(0.,.17,y)),top,smoothstep(.10,.72,y));set=mix(set,mix(vec3(.80,.62,.66),vec3(1.,.66,.40),side),cl*.75);
+      vec3 nit=mix(mix(vec3(.36,.33,.47),vec3(.88,.45,.26),side),vec3(.10,.14,.30),smoothstep(0.,.5,y));nit=mix(nit,vec3(.30,.27,.40),cl*.5);
+      vec3 c=mix(day,set,low);c=mix(c,nit,dusk);
+      float r=acos(clamp(dot(d,sun),-1.,1.)),up=smoothstep(-.014,.002,d.y);vec3 g=mix(vec3(1.,.95,.82),vec3(1.,.55,.18),low);
+      c+=g*(exp(-r*r*900.)*.55+exp(-r*8.)*mix(.30,.42,low))*(1.-dusk*.75);
+      float disc=smoothstep(.0245,.0195,r)*up;c=mix(c,mix(vec3(1.,.99,.93),mix(mix(vec3(1.,.60,.22),vec3(1.,.88,.50),clamp((d.y-sun.y)*22.+.5,0.,1.)),vec3(1.,.97,.80),smoothstep(.02,.12,sun.y)),low),disc);
+      gl_FragColor=vec4(min(c,1.),1.);}` }));
+  m.renderOrder = -10; m.frustumCulled = false; m.visible = false; scene.add(m);
+  return { m, set(v, low, dusk) { U.sun.value.copy(v); U.low.value = low; U.dusk.value = dusk; } };
 }
