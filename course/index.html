@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="hi-Latn">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <title>3D walkthrough video course | Creative Sharks</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Floor plan se 3D walkthrough video banana seekho, Claude aur Higgsfield ke saath. Course fee ₹5,000.">
+<meta name="description" content="Learn to turn a floor plan into a finished 3D walkthrough video with Claude, Blender and Higgsfield. Course fee ₹5,000.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://walkthrough.thelandtrix.com/course/">
-<meta property="og:title" content="3D walkthrough video banana seekho">
-<meta property="og:description" content="Floor plan se finished film tak, Claude aur Higgsfield ke saath. Course fee ₹5,000.">
+<meta property="og:title" content="Learn to make 3D walkthrough videos">
+<meta property="og:description" content="From floor plan to finished film with Claude, Blender and Higgsfield. Course fee ₹5,000.">
 <meta property="og:image" content="https://walkthrough.thelandtrix.com/course/img/how-to.jpg">
 <link rel="canonical" href="https://walkthrough.thelandtrix.com/course/">
 <link rel="icon" href="img/logo.png">
@@ -19,200 +19,327 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Figtree,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
-h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3,p,ul,ol,dl,dd,figure,pre{margin:0;padding:0}ul,ol{list-style:none}
 h1,h2,h3{line-height:1.1;letter-spacing:-.02em;text-wrap:balance;color:var(--navy)}
 h1{font-size:clamp(36px,4.3vw,60px);font-weight:800}h2{font-size:clamp(30px,3.4vw,46px);font-weight:800}h3{font-size:21px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
 p{max-width:62ch;text-wrap:pretty}img,video{display:block;max-width:100%;height:auto}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid #58a6ff;outline-offset:3px}
-.in{max-width:1240px;margin:auto;padding-inline:var(--g)}section{padding-block:clamp(60px,8vw,112px)}
+.in{max-width:1240px;margin:auto;padding-inline:var(--g)}section{padding-block:clamp(56px,7.4vw,104px)}
 .head{display:grid;gap:14px;margin-bottom:clamp(26px,3.6vw,48px)}.head p{font-size:19px;color:var(--soft)}
 .mist{background:var(--mist)}.navy{background:var(--navy);color:#dce5fb}.navy h2,.navy h3{color:#fff}.navy .head p{color:#c5d1f0}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 26px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none;text-align:center;line-height:1.25}
-.btn:hover{background:#0848b4}.btn.o{background:none;color:var(--navy);box-shadow:inset 0 0 0 2px #b9c6e2}.btn.o:hover{background:var(--mist)}
-.acts{display:flex;flex-wrap:wrap;gap:12px}
+.btn:hover{background:#0848b4}.btn.o{background:none;color:var(--navy);box-shadow:inset 0 0 0 2px #b9c6e2}.btn.o:hover{background:#e2eafa}
+.acts{display:flex;flex-wrap:wrap;gap:12px}.mid{margin-top:clamp(28px,4vw,48px)}
 header{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid var(--line)}
-header .in{display:flex;align-items:center;gap:28px;height:72px}header img{width:122px;height:auto}
+header .in{display:flex;align-items:center;gap:28px;height:72px}header img{width:122px}
 header nav{display:flex;gap:26px;margin-left:auto}header nav a{text-decoration:none;font-weight:600;padding:10px 0;white-space:nowrap}header nav a:hover{color:var(--blue)}header .btn{min-height:46px;padding:8px 20px}
-.hero{padding-block:clamp(34px,5vw,76px)}.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(28px,4vw,64px);align-items:center}
-.hero p{font-size:20px;color:var(--soft);margin:20px 0 26px}.hero small{display:block;margin-top:16px;font-size:16px;color:var(--soft)}
-.hero figure{position:relative}.hero .w{border-radius:16px;width:100%;aspect-ratio:16/11;object-fit:cover;background:#cfdcf5}
+/* hero */
+.hero{padding-block:clamp(34px,4.6vw,70px)}.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(28px,4vw,64px);align-items:center}
+.hero p{font-size:20px;color:var(--soft);margin:18px 0 20px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}.flow li{padding:8px 14px;border-radius:8px;background:var(--mist);color:var(--navy)}.flow li+li::before{content:"\2192";margin-right:10px;color:var(--blue)}
+.cost{display:flex;align-items:baseline;gap:12px;margin:22px 0 18px;color:var(--soft)}.cost b{font-size:46px;line-height:1;font-weight:800;color:var(--navy);letter-spacing:-.03em}
+.hero small{display:block;margin-top:14px;font-size:16px;color:var(--soft)}.hero figure{position:relative}
+.hero .w{border-radius:16px;width:100%;aspect-ratio:16/11;object-fit:cover;background:#cfdcf5}
 .hero .t{position:absolute;right:18px;bottom:-26px;width:36%;border-radius:14px;border:5px solid #fff;background:#efe7d3;box-shadow:0 16px 40px -14px #0a144680}
-figcaption{font-size:15px;color:var(--soft);margin-top:12px}.hero figcaption{max-width:58%}
-.vid{border-radius:16px;overflow:hidden;background:#dfe7f7;width:100%;aspect-ratio:16/9}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px;max-width:58%}
+.nums{border-block:1px solid var(--line);padding-block:26px}.nums dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.nums dl div{display:flex;flex-direction:column-reverse}.nums dd{font-size:clamp(24px,2.6vw,34px);font-weight:800;color:var(--navy);line-height:1.15}.nums dt{color:var(--soft)}
+/* video */
+.vid{border-radius:16px;overflow:hidden;background:#0a1446;width:100%;aspect-ratio:16/9}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}
 .steps button{width:100%;height:100%;padding:16px;text-align:left;border:0;border-radius:12px;background:#ffffff14;color:#fff;display:flex;flex-direction:column;gap:6px}.steps button:hover{background:#ffffff26}.steps .on{background:#fff;color:var(--navy)}
 .steps b{font-size:18px;line-height:1.25}.steps span{font-size:15.5px;line-height:1.45;opacity:.9}
-.work{display:grid;gap:clamp(40px,5vw,72px)}.work li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-.work li:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.work li:nth-child(even) .vid{order:2}.work h3{font-size:clamp(24px,2.4vw,32px)}.work p{margin:12px 0 20px;color:var(--soft)}
+/* compare */
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.vs>div{border-radius:16px;padding:clamp(22px,3vw,38px);background:var(--mist)}.vs>div+div{background:var(--blue);color:#fff}.vs>div+div h3{color:#fff}.vs h3{font-size:26px}.vs li{padding:14px 0;border-top:1px solid #0a144622}.vs>div+div li{border-color:#ffffff45}.vs ul{margin-top:18px}
+.ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.ways img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;margin-bottom:16px}.ways p{color:var(--soft);margin-top:6px;font-size:16.5px}
+.know{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:start}.know>div:first-child{position:sticky;top:104px;display:grid;gap:18px}.know img{border-radius:16px;width:100%;aspect-ratio:4/3;object-fit:cover}.know li,.who li{padding:18px 0;border-top:1px solid #c6d1e8}.know li p,.who p{color:var(--soft);margin-top:3px}.know .say{font-size:19px;color:var(--soft)}
 .stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.stages img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;margin-bottom:14px}.stages p{color:var(--soft);font-size:16px;margin-top:4px}
-.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(28px,5vw,72px)}.mods li{padding:24px 0;border-top:2px solid var(--navy)}.mods p{color:var(--soft);margin:8px 0 10px}.mods strong{font-weight:600}
+/* syllabus */
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;border-radius:14px;background:var(--navy);margin-bottom:22px}.tabs button{min-height:52px;border:0;border-radius:10px;background:none;color:#fff;font-weight:700}.tabs [aria-selected=true]{background:#fff;color:var(--navy)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:20px 44px 20px 0;font-weight:700;font-size:19px;line-height:1.35;list-style:none;position:relative;color:var(--navy)}summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:6px;top:14px;font-size:28px;font-weight:500;color:var(--blue)}[open]>summary::after{content:"\2013"}summary small{display:block;font-size:15px;font-weight:500;color:var(--soft);margin-top:2px}details>p{padding-bottom:22px;color:var(--soft)}
+.less{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 40px;padding-bottom:12px}.less li{padding-left:26px;position:relative}.less li::before{content:"";position:absolute;left:2px;top:7px;border:solid transparent;border-width:6px 0 6px 10px;border-left-color:var(--blue)}.make{padding:0 0 22px;font-weight:600;color:var(--navy)!important}
+.projs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px}.projs img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:12px;margin-bottom:14px}.projs p{color:var(--soft);margin-top:4px}
+/* prompts */
+.pr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.pr li{background:#ffffff12;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}.pr span{color:#b9c8ef}.pr pre{white-space:pre-wrap;font:16.5px/1.6 Figtree,sans-serif;color:#fff;flex:1}.pr button{align-self:flex-start;min-height:44px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:var(--navy);font-weight:700}
+.rooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.rooms li{position:relative;border-radius:12px;overflow:hidden}.rooms img{width:100%;height:100%;aspect-ratio:1;object-fit:cover}.rooms li:nth-child(1){grid-area:span 2/span 2}.rooms span{position:absolute;inset:auto 0 0;padding:36px 14px 11px;color:#fff;font-weight:700;background:linear-gradient(0deg,#050920d0,#05092000)}
+/* work */
+.work{display:grid;gap:clamp(36px,5vw,68px)}.work li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.work li:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.work li:nth-child(even) .vid{order:2}.work h3{font-size:clamp(24px,2.4vw,32px)}.work p{margin:12px 0 20px;color:var(--soft)}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,3vw,40px)}.tools h3{font-size:25px}.tools p{margin-top:8px;color:#c5d1f0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,5vw,80px)}
-.who li{padding:18px 0;border-top:1px solid var(--line)}.who li:last-child{border-bottom:1px solid var(--line)}.who p{color:var(--soft)}
+.join{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:n}.join li{counter-increment:n;border-top:4px solid var(--blue);padding-top:18px}.join li::before{content:counter(n);display:block;font-size:52px;line-height:1;font-weight:800;color:var(--blue);margin-bottom:12px}.join p{color:var(--soft);margin-top:6px}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:18px 16px;border-top:1px solid var(--line);vertical-align:top}thead th{border:0;font-size:19px;color:var(--navy)}tbody th{color:var(--navy);width:22%}th:last-child,td:last-child{background:var(--mist);font-weight:600}
 .revs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}.revs li{background:#fff;border-radius:14px;padding:24px}.revs video{width:100%;border-radius:10px;margin-bottom:14px}.revs b{display:block;margin-top:14px}.revs span{color:var(--soft);font-size:15px}
 .fee{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 30px 70px -40px #0a1446a0}
 .fee>div{padding:clamp(24px,4vw,52px)}.fee ul{margin-top:22px;display:grid;gap:12px}.fee li{padding-left:32px;position:relative}.fee li::before{content:"";position:absolute;left:4px;top:6px;width:8px;height:14px;border:solid var(--blue);border-width:0 3px 3px 0;transform:rotate(42deg)}
 .fee .pay{background:var(--blue);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:16px}.price{font-size:clamp(56px,7vw,88px);font-weight:800;line-height:1;letter-spacing:-.03em}.pay .btn{background:#fff;color:var(--navy)}.pay .btn:hover{background:#dfe8fb}.pay p{font-size:16px}
-details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:20px 40px 20px 0;font-weight:700;font-size:19px;line-height:1.35;list-style:none;position:relative;color:var(--navy)}summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:6px;top:14px;font-size:28px;font-weight:500;color:var(--blue)}[open] summary::after{content:"\2013"}details p{padding-bottom:22px;color:var(--soft)}
 .end{text-align:center}.end .head{justify-items:center}.end .acts{justify-content:center}
-footer{border-top:1px solid var(--line);padding-block:32px}footer .in{display:flex;flex-wrap:wrap;gap:14px 36px;align-items:center;justify-content:space-between}footer img{width:110px}footer nav{display:flex;flex-wrap:wrap;gap:4px 24px}footer nav a{padding:10px 0}footer p{font-size:15px;color:var(--soft)}
+footer{padding-block:44px}footer .in{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:28px 48px}footer img{width:130px;margin-bottom:16px}footer p,footer dd{color:var(--soft);font-size:16px}footer h3{font-size:18px;margin-bottom:8px}footer li a{display:inline-block;padding:7px 0}footer .n{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;font-size:15px;max-width:none}
 .bar{display:none}[hidden]{display:none!important}
-@media(max-width:940px){header nav{display:none}header .btn{margin-left:auto}.hero .in,.work li:nth-child(n),.two,.fee{grid-template-columns:minmax(0,1fr)}.work li:nth-child(even) .vid{order:0}.steps{grid-template-columns:minmax(0,1fr)}.steps button{padding:14px 16px}.stages,.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1060px){header nav{display:none}header .btn{margin-left:auto}}
+@media(max-width:940px){.hero .in,.work li:nth-child(n),.two,.fee,.know{grid-template-columns:minmax(0,1fr)}.work li:nth-child(even) .vid{order:0}.know>div:first-child{position:static}.steps{grid-template-columns:minmax(0,1fr)}.steps button{padding:14px 16px}.stages,.tools,.ways,.projs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bar{position:fixed;z-index:8;inset:auto 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line)}.bar b{font-size:24px;color:var(--navy)}.bar .btn{min-height:50px;padding:8px 14px}body{padding-bottom:72px}}
-@media(max-width:620px){.mods{grid-template-columns:minmax(0,1fr)}header .in{height:64px}header img{width:106px}header .btn{padding-inline:16px;font-size:16px}.hero p{font-size:18px;margin:16px 0 22px}.hero .acts .btn{width:100%}.stages{gap:22px 14px}.tools{grid-template-columns:minmax(0,1fr)}.head p{font-size:18px}}
+@media(max-width:680px){header .in{height:64px}header img{width:106px}header .btn{padding-inline:16px;font-size:16px}.hero p{font-size:18px}.hero .acts .btn{width:100%}.flow{font-size:15.5px;gap:6px}.flow li{padding:7px 10px}.nums dl{grid-template-columns:repeat(2,minmax(0,1fr))}.stages{gap:22px 14px}.tools,.vs,.pr,.join,.less,footer .in{grid-template-columns:minmax(0,1fr)}.ways,.projs{grid-template-columns:minmax(0,1fr);gap:28px}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.head p{font-size:18px}
+thead{display:none}tr{display:block;padding:18px 0;border-top:1px solid var(--line)}tbody th,td{display:block;width:auto;border:0;padding:4px 0}tbody th{font-size:19px;padding-bottom:6px}td::before{content:attr(data-l);display:block;font-size:15px;font-weight:500;color:var(--soft)}td:last-child{padding:10px 12px;border-radius:8px;margin-top:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header><div class="in">
   <a href="#top" aria-label="Creative Sharks"><img src="img/logo.png" width="266" height="96" alt="Creative Sharks"></a>
-  <nav aria-label="Page"><a href="#how">Kaise banta hai</a><a href="#work">Hamara kaam</a><a href="#syllabus">Syllabus</a><a href="#fee">Fee</a><a href="#faq">Sawaal</a></nav>
-  <a class="btn" data-buy>Join karo</a>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="#syllabus">Syllabus</a><a href="#work">Our work</a><a href="#fee">Fee</a><a href="#faq">FAQ</a></nav>
+  <a class="btn" data-buy>Join now</a>
 </div></header>
 
 <main id="top">
 <section class="hero"><div class="in">
   <div>
-    <h1>3D walkthrough video banana seekho, Claude aur Higgsfield ke saath</h1>
-    <p>Floor plan se shuru karo aur finished walkthrough film tak pahuncho. Yeh course sirf 3D walkthrough videos par hai.</p>
-    <div class="acts"><a class="btn" data-buy>Course join karo, ₹5,000</a><a class="btn o" href="#how">Pehle video dekho</a></div>
-    <small>Koi sawaal hai? <a data-ask>WhatsApp par poocho</a></small>
+    <h1>Learn to make 3D walkthrough videos with Claude and Higgsfield</h1>
+    <p>Start with a floor plan and finish with a film that shows the building before it exists. This course teaches 3D walkthroughs only, one step at a time.</p>
+    <ol class="flow"><li>Floor plan</li><li>3D model</li><li>Finished film</li></ol>
+    <div class="cost"><b>₹5,000</b> for the full course</div>
+    <div class="acts"><a class="btn" data-buy>Join the course</a><a class="btn o" href="#how">Watch how it works</a></div>
+    <small>Have a question? <a data-ask>Ask us on WhatsApp</a></small>
   </div>
   <figure>
-    <video class="w" src="media/keshav.mp4" poster="img/hero-day.webp" muted loop playsinline preload="none" data-auto aria-label="Keshav Apartments ka 3D walkthrough"></video>
-    <img class="t" src="img/plan.webp" width="680" height="575" alt="Usi project ka floor plan">
-    <figcaption>Keshav Apartments: floor plan aur usse bani film. Creative Sharks ka kaam.</figcaption>
+    <video class="w" src="media/keshav.mp4" poster="img/hero-day.webp" muted loop playsinline preload="none" data-auto aria-label="3D walkthrough of Keshav Apartments"></video>
+    <img class="t" src="img/plan.webp" width="680" height="575" alt="Floor plan of the same project">
+    <figcaption>Keshav Apartments: the plan and the film. Made by Creative Sharks.</figcaption>
   </figure>
 </div></section>
 
+<div class="nums"><div class="in"><dl id="nums"></dl></div></div>
+
 <section class="navy" id="how"><div class="in">
-  <div class="head"><h2>Walkthrough video kaise banta hai</h2><p>43 second mein poora process. Kisi bhi step par tap karo, video wahin se chalega.</p></div>
+  <div class="head"><h2>See how a walkthrough video is made</h2><p>The whole process in 43 seconds. Tap any step and the video jumps to it.</p></div>
   <video class="vid" id="film" src="media/how-to.mp4" poster="img/front-night.webp" controls playsinline preload="none"></video>
   <ol class="steps" id="steps">
-    <li><button data-t="4"><b>Floor plan samjho</b><span>Claude plan se rooms aur shots ki list banata hai.</span></button></li>
-    <li><button data-t="7"><b>3D model banao</b><span>Claude code likhta hai, Blender model khada karta hai.</span></button></li>
-    <li><button data-t="10.8"><b>Material aur light</b><span>Stone, glass, ped, din aur raat ki lighting.</span></button></li>
-    <li><button data-t="18.3"><b>Camera chalao</b><span>Hawa se gate tak, phir andar, ek jaisi speed par.</span></button></li>
-    <li><button data-t="25.3"><b>Motion aur edit</b><span>Higgsfield mein still se video shot, phir final cut.</span></button></li>
+    <li><button data-t="4"><b>Read the floor plan</b><span>Claude turns the plan into a list of rooms and shots.</span></button></li>
+    <li><button data-t="7"><b>Build the 3D model</b><span>Claude writes the code. Blender builds the model.</span></button></li>
+    <li><button data-t="10.8"><b>Materials and light</b><span>Stone, glass, trees, daylight and night.</span></button></li>
+    <li><button data-t="18.3"><b>Move the camera</b><span>From the air to the gate, at one steady speed.</span></button></li>
+    <li><button data-t="25.3"><b>Motion and edit</b><span>Turn stills into shots in Higgsfield, then cut the film.</span></button></li>
   </ol>
 </div></section>
 
 <section><div class="in">
-  <div class="head"><h2>Ek hi project, plan se raat ki film tak</h2><p>Yeh chaaron frames Keshav Apartments ke hain. Course mein tum isi raste par chaloge.</p></div>
-  <ul class="stages">
-    <li><img src="img/s-plan.webp" loading="lazy" width="720" height="1280" alt="Floor plan ki drawing"><h3>Floor plan</h3><p>Kaagaz par bana naksha</p></li>
-    <li><img src="img/s-model.webp" loading="lazy" width="720" height="1280" alt="Bina rang ka 3D model"><h3>3D model</h3><p>Har floor sahi size mein</p></li>
-    <li><img src="img/s-day.webp" loading="lazy" width="720" height="1280" alt="Din ki roshni mein tower"><h3>Material aur dhoop</h3><p>Building asli lagne lagti hai</p></li>
-    <li><img src="img/s-night.webp" loading="lazy" width="720" height="1280" alt="Raat ko jagmagata tower"><h3>Raat ka shot</h3><p>Wahi scene, nayi lighting</p></li>
+  <div class="head"><h2>Why builders want more than a PDF</h2><p>A floor plan can be hard to read. A walkthrough lets them see the home instead of guessing.</p></div>
+  <div class="vs">
+    <div><h3>PDF brochure</h3><ul><li>Flat drawings and a few still images</li><li>The buyer has to imagine the space</li><li>Hard to use as an Instagram reel or ad</li><li>Room sizes are only numbers</li><li>One view of the building</li></ul></div>
+    <div><h3>3D walkthrough video</h3><ul><li>A moving tour from the gate to the balcony</li><li>The buyer sees the space for themselves</li><li>One project gives a wide film and a vertical reel</li><li>Room sizes are visible next to furniture and people</li><li>Day view, night view, aerial view and interiors</li></ul></div>
+  </div>
+</div></section>
+
+<section class="mist"><div class="in">
+  <div class="head"><h2>One skill, four ways to use it</h2></div>
+  <ul class="ways">
+    <li><img src="img/r-living.webp" loading="lazy" width="900" height="717" alt="3D living hall"><h3>Take freelance projects</h3><p>Offer walkthrough videos to builders, architects and interior designers.</p></li>
+    <li><img src="img/k-gate.webp" loading="lazy" width="1920" height="1080" alt="3D gate of an apartment tower"><h3>Add a service to your agency</h3><p>If you already run ads or social media for property clients, make their videos too.</p></li>
+    <li><img src="img/r-bedroom.webp" loading="lazy" width="900" height="717" alt="3D bedroom"><h3>Show your own designs</h3><p>Architects and designers can walk a client through a room before work begins.</p></li>
+    <li><img src="img/ss-gate.webp" loading="lazy" width="1600" height="900" alt="3D township gate"><h3>Market your own project</h3><p>Builders and plot developers can make films for their own site and sales office.</p></li>
   </ul>
 </div></section>
 
-<section class="mist" id="work"><div class="in">
-  <div class="head"><h2>Hamara kaam khud khol kar dekho</h2><p>Yeh teeno Creative Sharks ke projects hain. Film chalao, phir live 3D walkthrough mein khud ghoomo.</p></div>
-  <ul class="work" id="works"></ul>
+<section><div class="in know">
+  <div><h2>What makes a walkthrough good</h2><p class="say">Pressing "generate" is the easy part. These are the decisions that make a client trust the film, and the course covers each one.</p><img src="img/r-kitchen.webp" loading="lazy" width="900" height="717" alt="3D kitchen with a person at the counter"></div>
+  <ul>
+    <li><h3>Which shots to take</h3><p>Pick the views that sell the project and drop the rest.</p></li>
+    <li><h3>What size everything is</h3><p>Doors, ceilings and furniture must match the plan, or the room feels wrong.</p></li>
+    <li><h3>Where the light comes from</h3><p>Sun direction and indoor lights decide whether a render looks real.</p></li>
+    <li><h3>How the camera moves</h3><p>Eye level, slow and steady. Fast turns are hard to follow.</p></li>
+    <li><h3>What AI got wrong</h3><p>Spot bent walls, extra windows and melting furniture before the client does.</p></li>
+    <li><h3>How to fix it quickly</h3><p>Know whether to change the prompt, the still image or the 3D scene.</p></li>
+  </ul>
+</div></section>
+
+<section class="mist"><div class="in">
+  <div class="head"><h2>One project, from plan to night shot</h2><p>All four frames are from Keshav Apartments. You follow the same path in the course.</p></div>
+  <ul class="stages">
+    <li><img src="img/s-plan.webp" loading="lazy" width="720" height="1280" alt="Floor plan drawing"><h3>Floor plan</h3><p>The drawing on paper</p></li>
+    <li><img src="img/s-model.webp" loading="lazy" width="720" height="1280" alt="Plain 3D model without colour"><h3>3D model</h3><p>Every floor at the right size</p></li>
+    <li><img src="img/s-day.webp" loading="lazy" width="720" height="1280" alt="Tower in daylight"><h3>Materials and sun</h3><p>The building starts to look real</p></li>
+    <li><img src="img/s-night.webp" loading="lazy" width="720" height="1280" alt="Tower lit at night"><h3>Night shot</h3><p>Same scene, new lighting</p></li>
+  </ul>
 </div></section>
 
 <section id="syllabus"><div class="in">
-  <div class="head"><h2>Course mein kya seekhoge</h2><p>Aath modules, usi order mein jis order mein asli project banta hai.</p></div>
-  <ol class="mods" id="mods"></ol>
+  <div class="head"><h2>Everything you will learn</h2><p>Eight modules, in the same order as a real project. Each one ends with something you have made.</p></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tab-s" aria-controls="pan-s" aria-selected="true">Syllabus</button><button role="tab" id="tab-p" aria-controls="pan-p" aria-selected="false">Projects</button></div>
+  <div id="pan-s" role="tabpanel" aria-labelledby="tab-s"></div>
+  <ul class="projs" id="pan-p" role="tabpanel" aria-labelledby="tab-p" hidden></ul>
+  <div class="acts mid"><a class="btn" data-buy>Join the course for ₹5,000</a></div>
 </div></section>
 
 <section class="navy"><div class="in">
-  <div class="head"><h2>Kaunsa tool kya kaam karta hai</h2></div>
+  <div class="head"><h2>Try the kind of prompts you will use</h2><p>You do not write code yourself. You learn to ask clearly. Copy these and try them today.</p></div>
+  <ul class="pr" id="prompts"></ul>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Spaces you will learn to film</h2><p>Frames from our Keshav Apartments walkthrough. Each space needs its own light, height and camera move.</p></div>
+  <ul class="rooms" id="rooms"></ul>
+</div></section>
+
+<section class="mist" id="work"><div class="in">
+  <div class="head"><h2>See our work for yourself</h2><p>These three projects are by Creative Sharks. Play the film, then open the live 3D walkthrough and move around in it.</p></div>
+  <ul class="work" id="works"></ul>
+</div></section>
+
+<section class="navy"><div class="in">
+  <div class="head"><h2>What each tool does</h2></div>
   <ul class="tools">
-    <li><h3>Claude</h3><p>Plan padhna, shot list, Blender ka code, prompts aur galtiyan theek karna.</p></li>
-    <li><h3>Blender</h3><p>3D model, material, light aur camera. Yeh free software hai.</p></li>
-    <li><h3>Higgsfield</h3><p>Render ki still image ko camera movement wale video shot mein badalna.</p></li>
-    <li><h3>Video editor</h3><p>Shots jodna, room ke naam, music aur export.</p></li>
+    <li><h3>Claude</h3><p>Reads the plan, writes the shot list, the Blender code and the prompts, and fixes errors.</p></li>
+    <li><h3>Blender</h3><p>Holds the 3D model, materials, lights and camera. It is free software.</p></li>
+    <li><h3>Higgsfield</h3><p>Turns a still from your render into a video shot with camera movement.</p></li>
+    <li><h3>Video editor</h3><p>Joins the shots and adds room names, music and the final export.</p></li>
   </ul>
 </div></section>
 
 <section><div class="in two">
-  <h2>Yeh course kiske liye hai</h2>
+  <h2>Who this course is for</h2>
   <ul class="who">
-    <li><h3>Video editors aur freelancers</h3><p>Jo clients ko ek nayi service dena chahte hain.</p></li>
-    <li><h3>Architects aur interior designers</h3><p>Jo apna design client ko banne se pehle dikhana chahte hain.</p></li>
-    <li><h3>Builders aur real estate teams</h3><p>Jo apne project ke videos khud banana chahte hain.</p></li>
-    <li><h3>Agencies aur social media managers</h3><p>Jo property clients ke liye reels banate hain.</p></li>
+    <li><h3>Complete beginners</h3><p>You have never opened 3D software and want a clear place to start.</p></li>
+    <li><h3>Video editors and freelancers</h3><p>You want a new service to offer your clients.</p></li>
+    <li><h3>Architects and interior designers</h3><p>You want clients to see the design before it is built.</p></li>
+    <li><h3>Builders and real estate teams</h3><p>You want to make your project videos in-house.</p></li>
+    <li><h3>Agencies and social media managers</h3><p>You need reels for property clients every month.</p></li>
   </ul>
 </div></section>
 
+<section class="mist"><div class="in">
+  <div class="head"><h2>How to join</h2></div>
+  <ol class="join" id="join"></ol>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Three ways to get a walkthrough video</h2></div>
+  <table id="cmp"><thead><tr><th></th><th>Free tutorials</th><th>Hire a studio</th><th>This course</th></tr></thead><tbody></tbody></table>
+</div></section>
+
 <section class="mist" id="reviews" hidden><div class="in">
-  <div class="head"><h2>Students kya kehte hain</h2></div>
+  <div class="head"><h2>What students say</h2></div>
   <ul class="revs" id="revs"></ul>
 </div></section>
 
 <section class="mist" id="fee"><div class="in">
   <div class="fee">
-    <div><h2>Poora course, ek fee</h2>
-      <ul><li>Floor plan se final film tak saare 8 modules</li><li>Claude ke saath 3D scene banane ka tareeka</li><li>Higgsfield ke camera prompts likhna</li><li>Wide film aur Instagram reel, dono ka export</li><li>Client ko kaam dikhana aur quote dena</li></ul>
-    </div>
-    <div class="pay"><div class="price">₹5,000</div><p>Course fee</p><a class="btn" data-buy>Course join karo</a><p id="paynote"></p></div>
+    <div><h2>One course, one fee</h2><ul id="incl"></ul></div>
+    <div class="pay"><div class="price">₹5,000</div><p>Full course fee</p><a class="btn" data-buy>Join the course</a><p id="paynote"></p></div>
   </div>
 </div></section>
 
 <section id="faq"><div class="in two">
-  <h2>Join karne se pehle ke sawaal</h2>
+  <div><h2>Your questions, answered</h2><p style="margin:16px 0 22px;color:var(--soft)">Something else on your mind? Send us a message.</p><a class="btn o" data-ask>Ask on WhatsApp</a></div>
   <div>
-    <details open><summary>Kya mujhe coding aani chahiye?</summary><p>Nahi. Code Claude likhta hai. Tum seekhoge ki usse kya maangna hai, code kahan chalana hai aur galti aaye to kaise theek karwana hai.</p></details>
-    <details><summary>Kya Blender pehle se aana chahiye?</summary><p>Nahi. Course Blender ke zaroori hisse se hi shuru hota hai: scene kholna, code chalana, camera aur render.</p></details>
-    <details><summary>Kya laptop chahiye?</summary><p>Haan. Blender phone par nahi chalta, isliye laptop ya computer chahiye. Achha graphics card ho to render jaldi hota hai.</p></details>
-    <details><summary>Kya tools ka kharcha fee mein shamil hai?</summary><p>Nahi. Claude aur Higgsfield alag companies ke tools hain aur unke apne plans hote hain. Blender free hai.</p></details>
-    <details><summary>Batch kab hai aur classes kaise hongi?</summary><p>Timing aur format ki jaankari ke liye <a data-ask>WhatsApp par message karo</a>.</p></details>
+    <details open><summary>Do I need to know coding?</summary><p>No. Claude writes the code. You learn what to ask for, where to run the code and how to get errors fixed.</p></details>
+    <details><summary>Do I need to know Blender already?</summary><p>No. The course starts with the parts of Blender you need: opening a scene, running code, placing a camera and rendering.</p></details>
+    <details><summary>What computer do I need?</summary><p>A laptop or desktop that can run Blender. It does not run on a phone. A dedicated graphics card makes rendering faster.</p></details>
+    <details><summary>Are the tools included in the fee?</summary><p>No. Claude and Higgsfield are separate companies with their own plans and prices. Blender is free.</p></details>
+    <details><summary>Why use Blender if Higgsfield can make video?</summary><p>AI video tools can change the building from one shot to the next. A 3D model keeps the size, windows and rooms the same in every shot. Higgsfield then adds movement to stills from that model.</p></details>
+    <details><summary>Can I make a video for a project that is not built yet?</summary><p>Yes. That is the main use. You work from floor plans, elevations and the site plan.</p></details>
+    <details><summary>Does it cover plots and townships as well as flats?</summary><p>Yes. The camera and site modules cover roads, gates and plots. Our Shree Shyam Sarover and Vigyan Nagar projects are both plotted townships.</p></details>
+    <details><summary>Will I be able to make Instagram reels?</summary><p>Yes. The last module covers a vertical cut for reels and a wide cut for websites and YouTube.</p></details>
+    <details><summary>Will this course get me clients or a job?</summary><p>We teach the skill and how to present and quote your work. We do not promise income, clients or a job.</p></details>
+    <details><summary>When does it start, and how are classes held?</summary><p>Ask us for the current schedule and class format before you pay. <a data-ask>Message us on WhatsApp</a>.</p></details>
   </div>
 </div></section>
 
 <section class="navy end"><div class="in">
-  <div class="head"><h2>Apna pehla walkthrough video banao</h2><p>Ek floor plan lo aur shuru karo. Raasta hum dikhayenge.</p></div>
-  <div class="acts"><a class="btn" data-buy>Course join karo, ₹5,000</a></div>
+  <div class="head"><h2>Make your first walkthrough video</h2><p>Bring one floor plan. We will show you the rest.</p></div>
+  <div class="acts"><a class="btn" data-buy>Join the course for ₹5,000</a></div>
 </div></section>
 </main>
 
 <footer><div class="in">
-  <img src="img/logo.png" width="266" height="96" alt="Creative Sharks" loading="lazy">
-  <nav aria-label="Links"><a href="https://creativesharks.in/">Website</a><a href="https://www.instagram.com/creativesharks.in/">Instagram</a><a data-ask>WhatsApp</a></nav>
-  <p>Claude, Higgsfield aur Blender apni companies ke tools hain. Yeh course Creative Sharks ka hai.</p>
+  <div><img src="img/logo.png" width="266" height="96" alt="Creative Sharks" loading="lazy"><p>We make 3D walkthrough films and live 3D tours for real estate projects.</p></div>
+  <div><h3>Contact</h3><p>+91 78520 02706<br>info@creativesharks.in<br>271, Mahaveer Nagar 2, Durgapura, Jaipur 302018</p></div>
+  <div><h3>Links</h3><ul><li><a href="https://creativesharks.in/">Website</a></li><li><a href="https://www.instagram.com/creativesharks.in/">Instagram</a></li><li><a data-ask>WhatsApp</a></li></ul></div>
+  <p class="n">Claude, Higgsfield and Blender belong to their own companies. This is an independent course by Creative Sharks.</p>
 </div></footer>
-<div class="bar"><b>₹5,000</b><a class="btn" data-buy>Course join karo</a></div>
+<div class="bar"><b>₹5,000</b><a class="btn" data-buy>Join the course</a></div>
 
 <script>
 {
-/* ===== YAHAN BADLO ===== */
-const RAZORPAY_LINK = '';               // Razorpay payment link yahan daalo. Khaali ho to button WhatsApp kholta hai.
+/* ===== EDIT HERE ===== */
+const RAZORPAY_LINK = '';               // Paste the Razorpay payment link. While empty, Join buttons open WhatsApp.
 const WHATSAPP = '917852002706';
-// Sirf asli students ke review. Pehla review daalte hi section apne aap dikhega.
-// Example: { text:'...', name:'...', role:'...', video:'media/review-1.mp4' }   (video zaroori nahi)
+// Real student reviews only. The section appears when the first one is added.
+// { text:'...', name:'...', role:'...', video:'media/review-1.mp4' }   (video is optional)
 const REVIEWS = [];
-/* ======================= */
+/* ===================== */
 
-const WORKS = [
-  { v:'keshav-reel', p:'k-gate.webp', n:'Keshav Apartments', d:'15 floor ka tower. Gate, lobby, flat ke andar ke rooms, pool aur gym, sab ek reel mein.', l:'/keshav-apartments/', tall:1 },
-  { v:'sarover', p:'ss-gate.webp', n:'Shree Shyam Sarover', d:'Ajitgarh ki plotted township. Hawa se entry, gate, plots aur shaam ki lighting.', l:'/shyam-sarover/' },
-  { v:'vigyan', p:'vigyan.jpg', n:'Vigyan Nagar', d:'Plots, sample ghar aur unke rooms. Buyer plot number se seedha apni jagah dekh sakta hai.', l:'/vigyan-nagar/' },
-];
 const MODS = [
-  ['Setup aur pehla scene','Claude, Blender aur Higgsfield tayyar karo, aur Claude se pehla chhota scene banwao.','Ek kamra, 3D mein'],
-  ['Floor plan se shot list','Plan ke size padho, rooms ki list banao aur tay karo camera kahan jayega.','Project ki shot list'],
-  ['Claude se 3D model','Deewar, darwaze, khidki aur floors ka code likhwao. Galti aaye to theek karwao.','Poora building model'],
-  ['Material aur furniture','Stone, lakdi, glass aur kapda. Furniture aur ped sahi size mein rakho.','Saja hua living hall'],
-  ['Din aur raat ki lighting','Suraj ka angle, andar ki lights aur raat ka mood.','Ek scene, do lighting'],
-  ['Camera movement','Drone shot, gate entry aur room walk. Speed, height aur lens ka sahi chunaav.','Camera path aur render'],
-  ['Higgsfield mein motion shots','Still image chuno, camera prompt likho aur kharab result ko pehchaan kar sudharo.','Still se bane video shots'],
-  ['Edit, reel aur client','Wide film aur vertical reel ka cut, room ke naam, export, aur client ko quote.','Tumhari portfolio film'],
+  ['Setup and your first scene', ['Install Blender and find your way around','Set up Claude for 3D work','Run your first script from Claude','Set up Higgsfield','Read an error and get it fixed'], 'One simple room in 3D'],
+  ['From floor plan to shot list', ['Read sizes, walls and doors on a plan','Give Claude the plan in a form it can use','List the rooms and pick the key views','Write a shot list with length and order','What to ask the client before you begin'], 'A shot list for a full project'],
+  ['Build the 3D model with Claude', ['Walls, slabs and ceilings at true size','Doors, windows and balconies','Repeat floors to make a tower','Roads, boundary walls and a gate','Check the model against the plan'], 'A complete building model'],
+  ['Materials and furniture', ['Stone, wood, glass and fabric','Texture scale, and why it matters','Find and place furniture','Add trees, cars and people','Keep the scene light enough to render'], 'A furnished living hall'],
+  ['Lighting for day and night', ['Set the sun and sky','Bring daylight into a room','Ceiling, cove and lamp lights','Light the outside at night','Fix dark, flat and noisy renders'], 'One scene in two lighting setups'],
+  ['Camera movement and rendering', ['Eye level, lens and framing','Aerial shots of the site','Walk through a gate and a doorway','Keep speed even and turns gentle','Render settings for film and stills'], 'A finished camera path and render'],
+  ['Motion shots in Higgsfield', ['Choose a still that will move well','Write a clear camera prompt','Keep walls and furniture unchanged','Spot bad results and retry','Match AI shots with your 3D shots'], 'Three video shots made from stills'],
+  ['Edit, export and client delivery', ['Cut the wide film','Cut the vertical reel','Room names, music and pacing','Export for Instagram, WhatsApp and YouTube','Present the work and write a quote'], 'Your portfolio film'],
+];
+const PROJECTS = [
+  ['r-bedroom','A single room','Build, furnish and light one bedroom from its plan.'],
+  ['r-living','Living hall in day and night','One scene with two lighting setups.'],
+  ['k-top','Apartment tower','Repeat a floor to make a full building with balconies.'],
+  ['ss-gate','Township entry','Come in from the air, reach the gate and drive through.'],
+  ['r-kitchen','Still to motion','Turn kitchen and balcony stills into moving shots.'],
+  ['ss-eve-gate','Final portfolio film','A wide film and a vertical reel of one project.'],
+];
+const PROMPTS = [
+  ['Claude','Shot list from a plan','Here is the floor plan of a 4 BHK flat. List every room with its size. Then plan a 45 second walkthrough with 8 shots. For each shot, give the start point, the end point, the camera height and the length in seconds.'],
+  ['Claude','Blender code for a room','Write a Blender Python script for a living hall, 5.5 m by 4.2 m, ceiling at 3 m. Put a 2.4 m wide sliding glass door on the long wall. Keep walls, floor and ceiling as separate named objects.'],
+  ['Higgsfield','Slow interior move','Slow dolly in at eye level through the living hall. Soft daylight from the left. Keep all walls, windows and furniture exactly as they are. No people, no camera shake.'],
+  ['Higgsfield','Aerial reveal','Smooth aerial move towards the main gate, starting high and coming down slowly. Early evening light. Keep the building shape and number of floors unchanged.'],
+];
+const ROOMS = [['r-living','Living hall'],['r-kitchen','Kitchen'],['r-bedroom','Master bedroom'],['r-lobby','Entrance lobby'],['r-balcony','Balcony'],['r-pool','Swimming pool'],['r-gym','Gym'],['r-kids','Kids play area'],['r-garden','Garden']];
+const WORKS = [
+  ['keshav-reel','k-gate.webp','Keshav Apartments','A 15-storey tower. The reel covers the gate, lobby, rooms inside the flat, pool and gym.','/keshav-apartments/'],
+  ['sarover','ss-gate.webp','Shree Shyam Sarover','A plotted township at Ajitgarh. The film comes in from the air, passes the gate and ends in evening light.','/shyam-sarover/'],
+  ['vigyan','vigyan.jpg','Vigyan Nagar','Plots, sample homes and the rooms inside them. Buyers can go straight to a plot by its number.','/vigyan-nagar/'],
+];
+const CMP = [
+  ['What you get','Separate tips from different people','A finished video','A method you can repeat'],
+  ['The next project','You search again','You pay again','You make it yourself'],
+  ['Real estate focus','Depends on the video','Depends on the studio','Every lesson'],
+  ['Changes from the client','You work it out alone','You wait for the studio','You edit your own scene'],
+  ['Best for','Trying things out','One urgent project','Making walkthroughs regularly'],
 ];
 const $ = i => document.getElementById(i), all = s => document.querySelectorAll(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const wa = t => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`;
+const lessons = MODS.reduce((n, m) => n + m[1].length, 0);
 
-$('works').innerHTML = WORKS.map(w => `<li><video class="vid" src="media/${w.v}.mp4" poster="img/${w.p}" controls muted playsinline preload="none" aria-label="${w.n} film"></video><div><h3>${w.n}</h3><p>${w.d}</p><a class="btn o" href="${w.l}">Live 3D walkthrough kholo</a></div></li>`).join('');
-$('mods').innerHTML = MODS.map(m => `<li><h3>${m[0]}</h3><p>${m[1]}</p><strong>Banega: ${m[2]}</strong></li>`).join('');
+$('nums').innerHTML = [[MODS.length,'modules'],[lessons,'lesson topics'],[PROJECTS.length,'practice projects'],['Beginner','starting level']].map(n => `<div><dt>${n[1]}</dt><dd>${n[0]}</dd></div>`).join('');
+$('pan-s').innerHTML = MODS.map((m, i) => `<details${i ? '' : ' open'}><summary>${i + 1}. ${m[0]}<small>${m[1].length} topics</small></summary><ul class="less">${m[1].map(l => `<li>${l}</li>`).join('')}</ul><p class="make">You make: ${m[2]}</p></details>`).join('');
+$('tab-p').textContent = `Projects (${PROJECTS.length})`;
+$('pan-p').innerHTML = PROJECTS.map(p => `<li><img src="img/${p[0]}.webp" loading="lazy" width="900" height="600" alt=""><h3>${p[1]}</h3><p>${p[2]}</p></li>`).join('');
+$('prompts').innerHTML = PROMPTS.map(p => `<li><h3>${p[1]}</h3><span>For ${p[0]}</span><pre>${p[2]}</pre><button>Copy prompt</button></li>`).join('');
+$('rooms').innerHTML = ROOMS.map(r => `<li><img src="img/${r[0]}.webp" loading="lazy" width="900" height="900" alt=""><span>${r[1]}</span></li>`).join('');
+$('works').innerHTML = WORKS.map(w => `<li><video class="vid" src="media/${w[0]}.mp4" poster="img/${w[1]}" controls muted playsinline preload="none" aria-label="${w[2]} film"></video><div><h3>${w[2]}</h3><p>${w[3]}</p><a class="btn o" href="${w[4]}">Open the live 3D walkthrough</a></div></li>`).join('');
+$('cmp').tBodies[0].innerHTML = CMP.map(r => `<tr><th scope="row">${r[0]}</th><td data-l="Free tutorials">${r[1]}</td><td data-l="Hire a studio">${r[2]}</td><td data-l="This course">${r[3]}</td></tr>`).join('');
+$('join').innerHTML = (RAZORPAY_LINK
+  ? [['Pay the fee','Tap Join and pay ₹5,000 on the Razorpay page.'],['Get your details','We send you the class details after payment.'],['Start module 1','Set up the tools and make your first room.']]
+  : [['Tap Join','WhatsApp opens with your message ready to send.'],['Get the details','We reply with the schedule, class format and how to pay ₹5,000.'],['Start module 1','Set up the tools and make your first room.']]
+).map(s => `<li><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
+$('incl').innerHTML = [`All ${MODS.length} modules, from floor plan to final film`,`${PROJECTS.length} practice projects`,'How to build 3D scenes with Claude','How to write camera prompts for Higgsfield','Wide film and Instagram reel exports','How to present and quote your work'].map(s => `<li>${s}</li>`).join('');
 if (REVIEWS.length) {
   $('reviews').hidden = false;
   $('revs').innerHTML = REVIEWS.map(r => `<li>${r.video ? `<video src="${esc(r.video)}" controls playsinline preload="metadata"></video>` : ''}<p>${esc(r.text)}</p><b>${esc(r.name)}</b><span>${esc(r.role)}</span></li>`).join('');
 }
-all('[data-buy]').forEach(a => a.href = RAZORPAY_LINK || wa('Hello Creative Sharks, mujhe 3D walkthrough video course join karna hai (₹5,000). Payment aur batch ki details bhejiye.'));
-all('[data-ask]').forEach(a => a.href = wa('Hello Creative Sharks, mujhe 3D walkthrough video course ke baare mein poochna hai.'));
-$('paynote').textContent = RAZORPAY_LINK ? 'Payment Razorpay ke secure page par hogi.' : 'Button WhatsApp kholega. Payment ki details wahin milengi.';
+all('[data-buy]').forEach(a => a.href = RAZORPAY_LINK || wa('Hello Creative Sharks, I want to join the 3D walkthrough video course (₹5,000). Please send me the payment and class details.'));
+all('[data-ask]').forEach(a => a.href = wa('Hello Creative Sharks, I have a question about the 3D walkthrough video course.'));
+$('paynote').textContent = RAZORPAY_LINK ? 'You pay on Razorpay\'s secure page.' : 'This opens WhatsApp. We will send the payment details there.';
+
+const tabs = [$('tab-s'), $('tab-p')], pans = [$('pan-s'), $('pan-p')];
+const pick = i => tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; pans[k].hidden = k !== i; });
+tabs.forEach((t, i) => { t.onclick = () => pick(i); t.onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { pick(1 - i); tabs[1 - i].focus(); } }; });
+pick(0);
+all('#prompts button').forEach(b => b.onclick = async () => {
+  const p = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(p.textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(p); b.textContent = 'Selected, now copy'; }
+  setTimeout(() => b.textContent = 'Copy prompt', 2000);
+});
 
 const film = $('film'), btns = [...all('#steps button')];
 btns.forEach(b => b.onclick = () => {
