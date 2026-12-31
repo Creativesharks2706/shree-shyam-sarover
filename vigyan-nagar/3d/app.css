@@ -53,3 +53,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:12px 0}dt,dd{pa
 }
 @media(max-height:480px){#stick{bottom:calc(var(--b) + 66px);width:100px;height:100px}#map{height:176px;width:88px}#intro h1{font-size:26px}#bar button{min-height:42px}#tog{flex-direction:row;bottom:auto;top:var(--t)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#loc{position:fixed;inset:0;z-index:8;background:#fff;-webkit-user-select:text;user-select:text}#loc-in{height:100%}#loc-x{position:absolute;right:18px;top:18px;z-index:3}@media(max-width:900px){#loc-x{right:var(--r);top:var(--t);background:#fff;box-shadow:0 4px 18px #0b122033}#loc .loc-head h2{padding-right:0}#loc .loc-tab{top:var(--t)}}
