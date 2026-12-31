@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 <link rel="stylesheet" href="loc.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -29,9 +29,11 @@
   <button id="b-loc" type="button"><svg viewBox="0 0 24 24"><path d="M9 3l6 2.200L21 3v15.800L15 21l-6-2.200L3 21V5.200zm.900 2.700v11.500l4.200 1.500V7.200z"/></svg><span>Location</span></button>
   <button id="b-home" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9.500 8H19v9h-5v-6h-4v6H5v-9H2.500z"/></svg><span>See it built</span></button>
   <button id="b-stat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zm9.600 3.700l1.500-1.500 1.700 1.700 3-3.100 1.500 1.500-4.500 4.600z"/></svg><span>Live status</span></button>
+  <button id="b-sun" type="button"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM10.900 1.500h2.200v3.300h-2.200zm0 17.700h2.200v3.300h-2.200zM1.500 10.900h3.300v2.200H1.500zm17.700 0h3.300v2.200h-3.300zM3.800 5.300l1.500-1.500 2.400 2.400-1.500 1.500zm12.500 12.500l1.500-1.500 2.400 2.400-1.500 1.500zm0-11.600l2.400-2.400 1.500 1.500-2.400 2.400zM3.800 18.700l2.400-2.400 1.500 1.500-2.400 2.400z"/></svg><span>Sun</span></button>
   <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><span>Evening</span></button>
   <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
 </nav>
+<button id="comp" type="button" aria-label="Compass. Press to face north"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g id="co-d"><path class="k" d="M0-34L7 0H-7z"/><path class="w" d="M0 34L7 0H-7z"/><path id="co-f" d="M0-50l6 9H-6z" hidden/><text y="-28" class="n">N</text><text x="31" y="5.500">E</text><text y="36">S</text><text x="-31" y="5.500">W</text></g></svg></button>
 <div id="pins" hidden></div>
 <div id="spot" role="status" hidden><p><b id="sp-n"></b><span id="sp-t"></span></p><button id="sp-w" type="button" class="main">Walk here</button><button id="sp-x" type="button" class="x" aria-label="Close">✕</button></div>
 <nav id="zoom" aria-label="Zoom">
@@ -46,17 +48,26 @@
   <div id="made" hidden><h3 id="m-n"></h3><p><b id="m-a"></b><br><span id="m-b"></span></p><div id="m-t" class="chips" role="group" aria-label="What to show"></div><div class="row"><button id="m-o" type="button" class="main">Next design</button><button id="m-x" type="button">All designs</button></div><div class="row"><button id="m-r" type="button" class="del">Remove home</button><button id="m-ra" type="button" class="del" hidden>Remove all</button></div><div id="m-p"></div><p class="hint">An idea only. An architect should check the plan, structure and local building rules before you build.</p></div>
   <div id="c-s"></div>
   <div class="row"><button id="c-go" type="button" class="main">Walk to it</button><button id="c-top" type="button">See from above</button></div>
+  <div class="row"><button id="c-sun" type="button">Sun on this plot</button></div>
   <div class="row"><button id="c-prev" type="button">‹ Previous</button><button id="c-next" type="button">Next ›</button></div>
 </section>
 <section id="find" class="sheet" hidden aria-label="Find a plot">
   <div class="top"><h2>Find a plot</h2><button class="x" type="button" aria-label="Close">✕</button></div>
   <label for="q">Plot number</label><input id="q" type="text" inputmode="text" autocomplete="off" placeholder="A-12, B-16A, 105">
-  <div id="blocks" class="chips" role="group" aria-label="Block"></div><div id="sizes" class="chips" role="group" aria-label="Size in square yards"></div>
+  <div id="blocks" class="chips" role="group" aria-label="Block"></div><div id="sizes" class="chips" role="group" aria-label="Size in square yards"></div><div id="faces" class="chips" role="group" aria-label="Facing"></div>
   <p id="q-n" role="status"></p><div id="list"></div>
 </section>
 <section id="stat" class="sheet" hidden aria-label="Live inventory">
   <div class="top"><h2>Live inventory</h2><button class="x" type="button" aria-label="Close">✕</button></div>
   <div id="s-b"></div>
+</section>
+<section id="sun" class="sheet" hidden aria-label="Sun direction">
+  <div class="top"><div><p id="u-k"></p><h2 id="u-n">Sun direction</h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
+  <div id="u-d" class="chips" role="group" aria-label="Time of year"></div>
+  <p id="u-t" role="status"></p><p id="u-w"></p>
+  <div class="slide"><button id="u-p" type="button" class="main" aria-label="Play the day"><svg viewBox="0 0 24 24"><path class="a" d="M7 4v16l13-8z"/><path class="b" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><input id="u-s" type="range" step="5" aria-label="Time of day"></div>
+  <p class="ends"><span id="u-r"></span><span id="u-e"></span></p>
+  <div id="u-o"></div><div class="row" id="u-b"><button id="u-g" type="button">Stand on it</button><button id="u-c" type="button">Plot details</button></div>
 </section>
 <section id="places" class="sheet" hidden aria-label="Places">
   <div class="top"><h2>Go to a place</h2><button class="x" type="button" aria-label="Close">✕</button></div>
@@ -79,6 +90,6 @@
 <div id="stick" hidden aria-hidden="true"><i></i></div>
 <section id="loc" hidden aria-label="Location and distances"><div id="loc-in"></div><button id="loc-x" class="x" type="button" aria-label="Close">✕</button></section>
 <div id="load"><img src="assets/logo.svg" alt="" width="112" height="112"><p id="l-t">Vigyan Nagar</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>
