@@ -47,7 +47,7 @@ def flat3():
     with F(4.3,0,math.pi):panels(4.3,n=7);framed(2.75,1.25,2.35,1.7,SAND_,'art5')
     # kitchen
     with F(0,3.95,math.pi/2):kitchen_run(2.4,4,1.3,None)
-    with F(2.9,4.5,math.pi):kitchen_run(2.0,4,None,1.0,False)
+    with F(2.9,3.9,math.pi):kitchen_run(2.0,4,None,1.0,False)
     with F(2.9,3.9,0):
         pass
     with F(.9,3.885):box('ib',(0,-.02,0),(2.0,.0,.9),wallmarble(),.004);lamp(box('il',(.02,-.035,.855),(1.98,-.022,.862),warm(18)))
