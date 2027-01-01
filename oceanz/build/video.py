@@ -1,5 +1,5 @@
 """walkthrough film from the finished views: slow camera moves, cross dissolves, day then night"""
-import numpy as np,subprocess,sys,glob
+import numpy as np,subprocess,sys,glob,functools,multiprocessing as mp
 from PIL import Image
 try:
     import imageio_ffmpeg as f;FF=f.get_ffmpeg_exe()
@@ -15,28 +15,24 @@ def pano(a,yaw,pitch,fov):
     t=np.tan(np.radians(fov)/2);X=qx*t;Z=qy*t*H/W;Y=np.ones_like(X);n=1/np.sqrt(X*X+Y*Y+Z*Z);X,Y,Z=X*n,Y*n,Z*n;c,s=np.cos(np.radians(pitch)),np.sin(np.radians(pitch));Y,Z=Y*c-Z*s,Y*s+Z*c
     az=np.radians(yaw)-np.arctan2(X,Y);return samp(a,(.5-az/(2*np.pi))%1,.5-np.arcsin(np.clip(Z,-1,1))/np.pi,True)
 # name, start yaw, end yaw, pitch, fov start, fov end, seconds
-SH=[('jetty',215,188,2,84,74,4.5),('lobby',75,25,6,92,84,5),('lobby2',-95,-150,4,92,86,4.5),('lift',112,78,6,90,76,4),('1-living',135,85,-4,94,86,5),('1-kitchen',165,120,-5,92,86,3.5),('1-bed',55,10,-5,94,86,4.5),('1-bath',235,190,-4,96,90,3.5),('1-balcony',125,75,-5,92,82,4),('3-living',15,-40,-4,94,86,5),('3-kitchen',10,-35,-5,94,86,4),('3-pool',150,90,-5,94,84,4.5),('3-master',155,100,-5,94,86,4.5),('deck',70,10,0,92,82,5),('roof',50,-15,-6,94,84,5)]
-NI=[('jetty_n',208,190,2,82,74,4),('roof_n',-20,20,-4,92,84,4),('3-living_n',15,-30,-4,94,86,4),('lobby_n',70,25,6,92,84,4)]
-def orbit(m,a,b,sec):
-    N=int(sec*FPS);fr={}
-    for k in range(N):
-        t=k/(N-1);o=a+(b-a)*t;i=int(np.floor(o));f=o-i
-        for j in(i,i+1):
-            if j not in fr:fr[j]=np.asarray(Image.open(V+f'o{j%36:02d}_{m}.webp').convert('RGB').resize((W,H),Image.LANCZOS),np.float32)
-        yield fr[i]*(1-f)+fr[i+1]*f
-        for j in[q for q in fr if q<i]:del fr[j]
-def still(n,w0,w1,p,f0,f1,sec):
-    a=im(n if n.endswith('_n') else n+'_d');N=int(sec*FPS)
-    for k in range(N):t=k/(N-1);yield pano(a,w0+(w1-w0)*t,p,f0+(f1-f0)*t)
-def hold(m,i,sec,z0,z1):
-    a=np.asarray(Image.open(V+f'o{i:02d}_{m}.webp').convert('RGB'));N=int(sec*FPS)
-    for k in range(N):t=k/(N-1);z=z0+(z1-z0)*t;yield samp(a,.5+qx*.5*z,.5-qy*.5*z+(1-z)*.12,False)
+SH=[('jetty',215,188,2,84,74,4.5),('lobby',75,25,6,92,84,5),('lobby2',-95,-150,4,92,86,4.5),('lift',112,78,6,90,76,4),('1-living',135,85,-4,94,86,5),('1-kitchen',218,186,-8,94,88,4.5),('1-bed',55,10,-5,94,86,4.5),('1-bath',188,112,-9,98,92,4.5),('1-balcony',170,135,-11,96,88,4.5),('3-living',15,-40,-4,94,86,5),('3-kitchen',10,-35,-5,94,86,4),('3-pool',150,90,-5,94,84,4.5),('3-master',155,100,-5,94,86,4.5),('deck',128,72,1,94,84,5.5),('roof',145,88,-7,94,86,6)]
+NI=[('jetty_n',208,190,2,82,74,4),('roof_n',-130,-85,-6,94,86,5),('3-living_n',15,-30,-4,94,86,4),('lobby_n',70,25,6,92,84,4)]
+@functools.lru_cache(2)
+def src(n):return im(n)
+def fr(job):
+    k,n,w0,w1,p,f0,f1,t=job
+    if k=='s':a=pano(src(n),w0+(w1-w0)*t,p,f0+(f1-f0)*t)
+    else:z=f0+(f1-f0)*t;a=samp(src(n),.5+qx*.5*z,.5-qy*.5*z+(1-z)*.12,False)
+    return np.clip(a+.5,0,255).astype(np.uint8)
+def still(n,w0,w1,p,f0,f1,sec):N=int(sec*FPS);return[('s',n if n.endswith('_n') else n+'_d',w0,w1,p,f0,f1,k/(N-1)) for k in range(N)]
+def hold(m,i,sec,z0,z1):N=int(sec*FPS);return[('h',f'o{i:02d}_{m}',0,0,0,z0,z1,k/(N-1)) for k in range(N)]
 clips=[hold('d',1,4.5,1,.8),hold('d',6,3.5,.8,1)]+[still(*s) for s in SH]+[hold('n',1,4,.85,1)]+[still(*s) for s in NI]+[hold('n',6,5,1,.82)]
 def run():
-    D=18;tail=[]
+    D=18;tail=[];P=mp.Pool(4);it=P.imap(fr,[j for c in clips for j in c],6)
     for c in clips:
         buf=[];k=0
-        for f in c:
+        for _ in c:
+            f=next(it).astype(np.float32)
             if k<len(tail):t=(k+1)/(D+1);f=tail[k]*(1-t)+f*t
             k+=1;buf.append(f)
             if len(buf)>D:yield buf.pop(0)
