@@ -320,7 +320,7 @@ def vanity(w=1.,h=H):
     for z in(.5,.655,.815):box('g',(-w/2-.003,-.485,z),(w/2+.003,-.01,z+.007),gold())
     box('t',(-w/2-.01,-.49,.82),(w/2+.01,-.01,.845),wallmarble(),.003);box('sh',(-w/2,-.45,.22),(w/2,-.01,.25),darkm(),.003)
     lathe('bs',[(0,.87),(.15,.865),(.185,.9),(.2,.97),(.21,.97),(.2,.89),(.16,.845),(0,.845)],porc(),48,(0,-.25,0),True,(1.15,.8));tube('tp',[(0,-.05,.845),(0,-.05,1.1),(0,-.07,1.13),(0,-.2,1.13),(0,-.21,1.1)],.011,gold())
-    lathe('mr',[(0,0),(.4,0)],mirror(),72,(0,-.045,1.62)).rotation_euler.x=math.pi/2;tube('mf',[(math.cos(a)*.405,-.045,1.62+math.sin(a)*.405) for a in np.linspace(0,6.283,70)[:-1]],.012,gold(),4,True);lamp(tube('ml',[(math.cos(a)*.38,-.022,1.62+math.sin(a)*.38) for a in np.linspace(0,6.283,70)[:-1]],.01,warm(30),3,True))
+    mesh('mr',[(math.cos(a)*.4,-.045,1.62+math.sin(a)*.4) for a in np.linspace(0,-6.2832,97)[:-1]],[tuple(range(96))],mirror());tube('mf',[(math.cos(a)*.405,-.045,1.62+math.sin(a)*.405) for a in np.linspace(0,6.283,70)[:-1]],.012,gold(),4,True);lamp(tube('ml',[(math.cos(a)*.38,-.022,1.62+math.sin(a)*.38) for a in np.linspace(0,6.283,70)[:-1]],.01,warm(30),3,True))
     inst(gltf('ceramic_vase_02'),(w/2-.14,-.25,.845),0,.5);inst(var('anthurium_botany_01','_f'),(w/2-.14,-.25,.96),0,.7)
 def shower(w,d):
     mesh('sg',[(0,0,0),(w,0,0),(w,0,2.2),(0,0,2.2)],[(0,1,2,3)],gcl())

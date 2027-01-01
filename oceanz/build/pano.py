@@ -19,6 +19,42 @@ def eq(loc):
     if hasattr(c.data,'panorama_type'):c.data.panorama_type='EQUIRECTANGULAR'
 def light(s):
     c=s.cycles;c.diffuse_bounces=3;c.max_bounces=7;c.glossy_bounces=4
+def marina():
+    """close-up marina view: real boulders, clean deck joints, pier lights, clear sight of the sign"""
+    from mathutils import noise as NZ
+    from inn import down,warm,lamp
+    for o in bpy.data.objects:
+        if o.name=='j':o.location.z-=.012
+        if o.name=='j.002':o.location.z-=.006
+    def rm():
+        n=N('boulder');v=n.co('Object',1);o=n.n('ObjectInfo');im=n.img(A+'m/rock_face_01/textures/rock_face_01_diff_1k.jpg',n.co('Object',.55),proj=1);c=n.mix(1.,im,n.ramp(o.outputs['Random'],[(0,(.62,.57,.5)),(1,(1.05,.98,.88))]),'MULTIPLY')
+        return n.done(n.bsdf(Base_Color=c,Roughness=.92,Normal=n.bump(n.math('ADD',n.noise(v,5,9,.65),n.math('MULTIPLY',n.noise(v,22,5,.7),.35)),.9,.06)))
+    rk=M('boulder',rm)
+    for i,m in enumerate([m for m in bpy.data.meshes if m.name.startswith('rk')]):
+        bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=5,radius=1);r=random.Random(i+3);o_=Vector((i*7.3,i*3.1,i));cut=[(Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized(),r.uniform(.58,.85)) for _ in range(13)]
+        for v in bm.verts:
+            q=v.co.copy()
+            for d,h in cut:
+                e=q.dot(d)-h
+                if e>0:q-=d*e*.93
+            q*=1.12+.13*NZ.fractal(q*1.6+o_,.9,2.1,7)+.05*(1-abs(NZ.noise(q*4+o_))*2);q.z*=.75;v.co=q
+        bm.to_mesh(m);bm.free();m.materials.clear();m.materials.append(rk);m.polygons.foreach_set('use_smooth',[True]*len(m.polygons))
+    c=Vector((147,53));s=bpy.data.objects['DANUBE'];P=[s.matrix_world@Vector(b) for b in s.bound_box];an=[math.atan2(p.y-c.y,-(p.x-c.x)) for p in P];lo,hi=min(an)-.02,max(an)+.02;k=0
+    for o in bpy.data.collections['rocks'].objects:
+        l=o.location
+        if l.x>112 and 48.6<l.y<57.4:o.hide_render=True
+    for o in bpy.data.objects:
+        if o.type!='EMPTY' or not o.instance_collection or not any(t in o.instance_collection.name.lower() for t in('tree','palm','jacar','pachira','searsia')):continue
+        l=o.matrix_world.translation
+        if 90<l.x<130 and lo<math.atan2(l.y-c.y,-(l.x-c.x))<hi:o.hide_render=True;k+=1
+    print('sign',[round(math.degrees(q),1) for q in(lo,hi)],'cleared',k)
+    use(bpy.data.collections['jetty'])
+    for x in(159.5,162,164.5):
+        for y in(50,53,56):down(x,y,4.88,220)
+    for y in(50.12,55.88):lamp(box('es',(127,y-.02,2.0),(154,y+.02,2.03),warm(9)))
+    for x in range(130,154,4):
+        for y in(50.35,55.65):
+            box('bo',(x-.07,y-.07,2),(x+.07,y+.07,2.75),plain('bol',(.05,.05,.055),.4),.01);lamp(box('bl',(x-.072,y-.072,2.58),(x+.072,y+.072,2.66),warm(14)));lamp(spot((x,y,2.57),30,(1,.75,.48),150,.9,None,(x,y,0),.05))
 def main(j,w,spp):
     import ext
     os.makedirs(R+'exr',exist_ok=True)
@@ -30,5 +66,6 @@ def main(j,w,spp):
     else:
         bpy.ops.wm.open_mainfile(filepath=R+'ext.blend');s=bpy.context.scene;p,hide=EX[j]
         for h in hide:bpy.data.collections[h].hide_render=True
+        if j=='jetty':marina()
         light(s);eq(p);passes(w,w//2,spp,j)
 if __name__=='__main__':main(sys.argv[1],int(sys.argv[2]),int(sys.argv[3]))

@@ -15,7 +15,7 @@ n={ # id: label, group, position, height, first look (deg, scene frame), links
 'lift':['Lift lobby','c',[32.2,2.9],1.6,90,['lobby']],
 'deck':['Infinity pool deck','c',[71.3,36.8],1.6,38,[]],
 'roof':['Rooftop sky pool','c',[54.6,50.3],1.6,20,[]],
-'jetty':['Marina','c',[147,53],1.6,165,[]]}
+'jetty':['Marina','c',[147,53],1.6,202,[]]}
 toward={'3-living>3-master':[-3,.7],'3-kitchen>3-master':[-3,.7],'3-master>3-living':[-10.9,-.1],'lobby>lift':[.4,11],'lift>lobby':[32.2,.3]}
 open('/home/user/shree-shyam-sarover/oceanz/data.js','w').write('const TOWERS='+json.dumps(t,separators=(',',':'))+';\nconst NODES='+json.dumps(n)+';\nconst TOWARD='+json.dumps(toward)+''';
 const ORBIT={n:36,t:[56,50,91],r:405,z:58,fov:47,a0:-.9};

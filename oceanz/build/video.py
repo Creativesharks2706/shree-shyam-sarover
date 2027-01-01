@@ -15,8 +15,8 @@ def pano(a,yaw,pitch,fov):
     t=np.tan(np.radians(fov)/2);X=qx*t;Z=qy*t*H/W;Y=np.ones_like(X);n=1/np.sqrt(X*X+Y*Y+Z*Z);X,Y,Z=X*n,Y*n,Z*n;c,s=np.cos(np.radians(pitch)),np.sin(np.radians(pitch));Y,Z=Y*c-Z*s,Y*s+Z*c
     az=np.radians(yaw)-np.arctan2(X,Y);return samp(a,(.5-az/(2*np.pi))%1,.5-np.arcsin(np.clip(Z,-1,1))/np.pi,True)
 # name, start yaw, end yaw, pitch, fov start, fov end, seconds
-SH=[('jetty',185,150,4,88,78,4.5),('lobby',75,25,6,92,84,5),('lobby2',-95,-150,4,92,86,4.5),('lift',112,78,6,90,76,4),('1-living',135,85,-4,94,86,5),('1-kitchen',165,120,-5,92,86,3.5),('1-bed',55,10,-5,94,86,4.5),('1-bath',235,190,-4,96,90,3.5),('1-balcony',125,75,-5,92,82,4),('3-living',15,-40,-4,94,86,5),('3-kitchen',10,-35,-5,94,86,4),('3-pool',150,90,-5,94,84,4.5),('3-master',155,100,-5,94,86,4.5),('deck',70,10,0,92,82,5),('roof',50,-15,-6,94,84,5)]
-NI=[('roof_n',-20,20,-4,92,84,4),('3-living_n',15,-30,-4,94,86,4),('lobby_n',70,25,6,92,84,4)]
+SH=[('jetty',215,188,2,84,74,4.5),('lobby',75,25,6,92,84,5),('lobby2',-95,-150,4,92,86,4.5),('lift',112,78,6,90,76,4),('1-living',135,85,-4,94,86,5),('1-kitchen',165,120,-5,92,86,3.5),('1-bed',55,10,-5,94,86,4.5),('1-bath',235,190,-4,96,90,3.5),('1-balcony',125,75,-5,92,82,4),('3-living',15,-40,-4,94,86,5),('3-kitchen',10,-35,-5,94,86,4),('3-pool',150,90,-5,94,84,4.5),('3-master',155,100,-5,94,86,4.5),('deck',70,10,0,92,82,5),('roof',50,-15,-6,94,84,5)]
+NI=[('jetty_n',208,190,2,82,74,4),('roof_n',-20,20,-4,92,84,4),('3-living_n',15,-30,-4,94,86,4),('lobby_n',70,25,6,92,84,4)]
 def orbit(m,a,b,sec):
     N=int(sec*FPS);fr={}
     for k in range(N):

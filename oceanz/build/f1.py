@@ -11,7 +11,7 @@ def flat1():
     wall(3.55,0,3.65,1.65,op=((.7,1.5,0,2.4),));door(3.6,.75,.7,math.pi/2,0)
     with F(0,7.9):glazing(7.2,n=8)
     # ceilings
-    ceiling(0,2.6,3.55,7.85,lights=[(x,y) for x in(.2,3.35) for y in(3.2,4.6,6,7.4)],pw=12);flatceil(0,0,3.55,2.6,lights=[(1.0,1.2),(2.9,.6),(2.9,1.8),(1.9,1.2)]);ceiling(3.65,3.8,7.2,7.85,lights=[(x,y) for x in(3.85,7.0) for y in(4.3,5,7,7.6)],pw=10);flatceil(3.6,1.65,5,3.75,lights=[(4.3,2.7)]);flatceil(5,2.55,7.25,3.75,lights=[(6.1,3.1)],pw=20);flatceil(3.6,0,7.25,2.6,lights=[(4.4,.8),(5.8,1.4),(6.6,.6)],pw=18)
+    ceiling(0,2.6,3.55,7.85,lights=[(x,y) for x in(.2,3.35) for y in(3.2,4.6,6,7.4)],pw=12);flatceil(0,0,3.55,2.6,lights=[(1.0,1.2),(2.9,.6),(2.9,1.8),(1.9,1.2)]);ceiling(3.65,3.8,7.2,7.85,lights=[(x,y) for x in(3.85,7.0) for y in(4.3,5,7,7.6)],pw=10);flatceil(3.6,1.65,5,3.75,lights=[(4.3,2.7)]);flatceil(5,2.55,7.25,3.75,lights=[(6.1,3.1)],pw=20);flatceil(3.6,0,5,1.65,lights=[(4.4,.8)],pw=18);flatceil(5,0,7.25,2.55,lights=[(5.8,1.4),(6.6,.6)],pw=18)
     # living
     with F(0,2.6,math.pi/2):
         with F(0,-.0,0):panels(5.2,n=8)

@@ -43,7 +43,7 @@ function outline(){const o=$('#ov');if(S.node||!S.b||S.orb%1&&Math.abs(S.orb-Mat
 /* ---------- panels */
 const btn=(t,fn,cur)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;if(cur)b.setAttribute('aria-current','true');return b};
 function nav(){const n=$('#nav');n.textContent='';const g=S.node&&NODES[S.node][1];
-  n.append(btn('Building',()=>{stop();home()},!S.node));
+  n.append(btn('Building',()=>{stop();home()},!S.node),btn('Watch film',openFilm));
   for(const[t,id]of[['Lobby','lobby'],['Lift lobby','lift'],['1 bedroom flat','1-living'],['3 bedroom flat','3-living'],['Pool deck','deck'],['Rooftop','roof'],['Marina','jetty']])n.append(btn(t,()=>{stop();go(id)},S.node===id||(id[1]==='-'&&g===id[0])||(id==='lobby'&&S.node==='lobby2')));
   n.querySelector('[aria-current]')?.scrollIntoView({inline:'center',block:'nearest'})}
 function panel(){const p=$('#panel');p.textContent='';document.body.classList.toggle('walk',!!S.node);
@@ -75,6 +75,8 @@ $('#full').onclick=()=>{document.fullscreenElement?document.exitFullscreen():doc
 const TOUR=['jetty','lobby','lobby2','lift','1-living','1-kitchen','1-bed','1-bath','1-balcony','3-living','3-kitchen','3-pool','3-master','deck','roof'];
 function stop(){S.tour=0;$('#tour').textContent='Guided tour';$('#tour').setAttribute('aria-pressed','false')}
 $('#tour').onclick=()=>{if(S.tour){stop();return}S.tour=1;S.ti=-1;S.tt=0;$('#tour').textContent='Stop tour';$('#tour').setAttribute('aria-pressed','true')};
+const film=$('#film'),vid=film.querySelector('video');function openFilm(){stop();film.showModal();vid.play().catch(()=>{})}
+$('#fx').onclick=()=>film.close();film.onclose=()=>vid.pause();film.onclick=e=>{if(e.target===film)film.close()};
 /* input */
 const pts=new Map();let drag=0,sx=0,sy=0,pd=0,vy=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag=0;sx=e.clientX;sy=e.clientY;vy=0;S.spin=false};

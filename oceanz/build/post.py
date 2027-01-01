@@ -40,7 +40,7 @@ def do(j,inside,out):
         e,ro=ENV[inside];ED,EL,_=rd(e);ED=up(ED,w,h,ro);EL=up(EL,w,h,ro);T=(1-A)[...,None].clip(0,1)
         L=L*np.array((1.04,.98,.92) if inside=='l' else (.9,1.,1.22),np.float32);bri=dict(zip('13lf',(5.,4.,1.7,5.)))[inside]
         day=D*bri+L*.6+T*ED*1.25+glow(L)*.3;nt=L*(1.5 if j in('3-pool','1-balcony') else .85)+D*TD*(.07 if j in('3-pool','1-balcony') else .02)+T*(ED*TD*.05+EL*.7)+glow(L)*.7;ed,en=(.45,.5) if inside=='l' else (.95,1.05)
-    else:day=D+L*.05;nt=D*TD*.10+L*.9+glow(L);ed,en=.5,.95
+    else:day=D+L*(.3 if j=='jetty' else .05);nt=D*TD*.10+L*.9+glow(L);ed,en=.5,.95
     lk='AgX - Medium High Contrast'
     if j[0]=='o':lk='AgX - Punchy';ed,en=.92,1.1;nt=D*TD*.1+L*.9+glow(L)
     if inside:lk='AgX - High Contrast' if inside=='l' else 'AgX - Medium High Contrast'
