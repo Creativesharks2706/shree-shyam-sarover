@@ -1,5 +1,6 @@
 // Keshav Apartments grounds: entrance gate, signs, park, children's play area, sports court.
 import * as THREE from 'three';
+import {outdoor} from './light.js?v=5';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const petal = r => matchMedia('(pointer:coarse)').matches ? new THREE.OctahedronGeometry(r * 1.1) : new THREE.SphereGeometry(r, 6, 5); // six hundred flowers: keep them light on phones
@@ -26,7 +27,7 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
   const fit = (x, t, px, py, end, gap, col) => { let s = 100; for (; s > 30; s -= 2) { x.font = s + 'px ' + face; if ([...t].reduce((a, c) => a + x.measureText(c).width + gap, 0) <= end - px) break; } spaced(x, t, px, py, s, gap, col); };
   const wide = sign(2048, 384, '#0e3234', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 8; x.strokeRect(16, 16, 2016, 352); x.drawImage(mark, 90, 40, 280, 303); const e = spaced(x, 'KESHAV', 420, 198, 200, 14, '#f6f1e7'); fit(x, 'APARTMENTS', e + 50, 222, 1960, 13, '#d9b26a'); });
   const markT = new THREE.Texture(mark); { const c = document.createElement('canvas'); c.width = 240; c.height = 260; c.getContext('2d').drawImage(mark, 0, 0, 240, 260); markT.image = c; markT.colorSpace = THREE.SRGBColorSpace; markT.needsUpdate = true; }
-  const signs = []; const board = (t, w, h, x, y, z, ry = 0, trans = false) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .06, roughness: .5, transparent: trans, alphaTest: trans ? .25 : 0})); m.position.set(x, y, z); m.rotation.y = ry; all.add(m); signs.push(m.material); return m; };
+  const signs = []; const board = (t, w, h, x, y, z, ry = 0, trans = false) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), outdoor({map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .06, roughness: .5, transparent: trans, alphaTest: trans ? .25 : 0})); m.position.set(x, y, z); m.rotation.y = ry; all.add(m); signs.push(m.material); return m; };
   const small = (t, sub) => sign(768, 384, '#0e3234', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 6; x.strokeRect(12, 12, 744, 360); x.textAlign = 'center'; x.font = '92px ' + face; x.fillStyle = '#f6f1e7'; x.fillText(t, 384, 165); x.font = '44px ' + face; x.fillStyle = '#d9b26a'; x.fillText(sub, 384, 270); });
   // name on the roof, front and back, and over the lobby canopy
   box('dark', 4.6, 17.4, TOP + 4.55, TOP + 4.7, 6.3, 6.5); for (let i = 0; i < 7; i++) rod('dark', [5 + i * 2, TOP + 3.9, 6.4], [5 + i * 2, TOP + 7.0, 6.4], .05);
@@ -49,13 +50,13 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
   // guard cabin and barriers
   box('white', 20.6, 23.4, 0, 2.7, 54.4, 57.2); box('glass', 20.55, 23.45, 1.05, 2.1, 54.9, 56.7); box('teal', 20.2, 23.8, 2.7, 2.95, 54, 57.6);
   /* two iron leaves and two booms, shut until a car or a visitor comes near */
-  const leaves = [], booms = [], signal = new THREE.MeshStandardMaterial({color: 0x330000, emissive: 0xff2a1a, emissiveIntensity: 2.5});
+  const leaves = [], booms = [], signal = outdoor({color: 0x330000, emissive: 0xff2a1a, emissiveIntensity: 2.5});
   for (const s of [-1, 1]) {
     const leaf = new THREE.Group(); leaf.userData.moving = true; leaf.name = 'gateleaf' + (s < 0 ? 'L' : 'R'); const iron = [], gilt = [], LEN = 6.12, rodG = (arr, a, b, r) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A); const g = new THREE.CylinderGeometry(r, r, d.length(), 8); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); arr.push(g); };
     const top = u => 2.35 + 1.0 * Math.sin(u * 1.5708); leaf.position.set(11 + s * 6.2, .1, 59.9);
     for (let i = 0; i <= 30; i++) { const u = i / 30; rodG(i % 5 ? iron : gilt, [-s * LEN * u, .08, 0], [-s * LEN * u, top(u) + (i % 5 ? 0 : .12), 0], i % 5 ? .017 : .026); if (i % 5 === 0) gilt.push(new THREE.SphereGeometry(.055, 12, 8).translate(-s * LEN * u, top(u) + .16, 0)); if (i < 30) rodG(iron, [-s * LEN * u, top(u), 0], [-s * LEN * (i + 1) / 30, top((i + 1) / 30), 0], .034); }
     for (const y of [.12, .95, 1.5]) rodG(iron, [0, y, 0], [-s * LEN, y, 0], .032); iron.push(new THREE.BoxGeometry(LEN - .1, .78, .02).translate(-s * LEN / 2, .54, 0));
-    const seal = new THREE.Mesh(new THREE.PlaneGeometry(.92, 1), new THREE.MeshStandardMaterial({map: markT, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .4})); seal.position.set(-s * LEN * .52, 2.05, .0); leaf.add(seal);
+    const seal = new THREE.Mesh(new THREE.PlaneGeometry(.92, 1), outdoor({map: markT, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .4})); seal.position.set(-s * LEN * .52, 2.05, .0); leaf.add(seal);
     for (const [g, k] of [[iron, 'dark'], [gilt, 'gold']]) { const m = new THREE.Mesh(mergeGeometries(g), mats[k]); m.castShadow = true; leaf.add(m); }
     all.add(leaf); leaves.push([leaf, s]);
     const x = 11 + s * 4.9; box('dark', x - .2, x + .2, 0, 1.15, 52, 52.4); const arm = new THREE.Group(); arm.userData.moving = true; arm.name = 'gateboom' + (s < 0 ? 'L' : 'R'); arm.position.set(x, 1.0, 52.2); for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .52, 10).rotateZ(Math.PI / 2).translate(-s * (.26 + i * .52), 0, 0), mats[i % 2 ? 'red' : 'white']); m.castShadow = true; arm.add(m); } all.add(arm); booms.push([arm, s]);

@@ -1,12 +1,13 @@
 // Tower dressing: champagne and bronze palette, wall lights on every floor, LED lines.
 import * as THREE from 'three';
+import {outdoor} from './light.js?v=5';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const PALETTE = {ext: 0xcdb592, ext_dark: 0x3a2c22, ext_stone: 0xf0dcb8, club_ext: 0xcdb592, club_dark: 0x35281f};
 
 export function buildFacade({scene, BASE, STOREY, FLOORS, TOP}) {
   const g = new THREE.Group(); scene.add(g);
-  const bronze = new THREE.MeshStandardMaterial({color: 0x8a5f35, metalness: .85, roughness: .34, envMapIntensity: 1.2}), black = new THREE.MeshStandardMaterial({color: 0x17130f, roughness: .5, metalness: .4});
-  const led = new THREE.MeshStandardMaterial({color: 0xf3dcb4, emissive: 0xffb866, emissiveIntensity: .25}), bulb = new THREE.MeshStandardMaterial({color: 0xfff1d6, emissive: 0xffc47c, emissiveIntensity: .6});
+  const bronze = outdoor({color: 0x8a5f35, metalness: .85, roughness: .34, envMapIntensity: 1.2}), black = outdoor({color: 0x17130f, roughness: .5, metalness: .4});
+  const led = outdoor({color: 0xf3dcb4, emissive: 0xffb866, emissiveIntensity: .25}), bulb = outdoor({color: 0xfff1d6, emissive: 0xffc47c, emissiveIntensity: .6});
   const B = [], L = [], box = (a, x0, x1, y0, y1, z0, z1) => a.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
   // slim bronze fins up both side walls, front corners and the crown
   for (const [x0, x1] of [[-.42, -.1], [22.1, 22.42]]) for (const z of [.9, 4.45, 9.2, 13.4]) box(B, x0, x1, 4.2, TOP + 1.9, z, z + .16);

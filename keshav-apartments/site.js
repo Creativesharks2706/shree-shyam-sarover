@@ -1,7 +1,8 @@
 // Everything outside the flats: grounds, park, lake, road, neighbours, skyline, sky.
 import * as THREE from 'three';
-import {buildFacade} from './facade.js?v=3';
-import {buildGrounds, keepOut} from './grounds.js?v=3';
+import {buildFacade} from './facade.js?v=5';
+import {buildGrounds, keepOut} from './grounds.js?v=5';
+import {outdoor, WHITE} from './light.js?v=5';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
@@ -25,13 +26,15 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   const dome = new THREE.Mesh(new THREE.SphereGeometry(3400, 48, 24), domeM); dome.renderOrder = touch ? 9 : -10; dome.frustumCulled = false; scene.add(dome);
   // rotate so the photographed sun lines up with SUN
   const sunU = .5996, skyAz = (sunU - .5) * 2 * Math.PI, wantAz = Math.atan2(SUN.z, SUN.x); dome.rotation.y = skyAz - wantAz;
-  scene.environmentRotation.y = 0;
+  scene.environmentRotation.y = 0; shared.skyTex.value = sky; shared.skyTurn.value = (skyAz - wantAz) / (2 * Math.PI);
   scene.fog = new THREE.Fog(0xaeb8bf, 260, 1900);
   const sun = new THREE.DirectionalLight(0xfff0d6, 6.6); sun.position.copy(SUN).multiplyScalar(220).add(new THREE.Vector3(11, 0, 20)); sun.target.position.set(11, 0, 20); scene.add(sun, sun.target);
   sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -95; sc.right = 95; sc.top = 95; sc.bottom = -80; sc.near = 20; sc.far = 420; sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .25; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
 
+  // soft light from the sky and the ground for everything that is not baked
+  const dome2 = new THREE.HemisphereLight(0xcfe0f5, 0x8f8a74, 2.1); scene.add(dome2);
   const all = new THREE.Group(); scene.add(all);
-  const std = (o) => new THREE.MeshStandardMaterial({roughness: .9, ...o});
+  const std = o => outdoor(o);
   const rep = (t, w, h, m) => { const c = t.clone(); c.repeat.set(w / m, h / m); c.needsUpdate = true; return c; };
   const plane = (x0, x1, z0, z1, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil((x1 - x0) / 40), Math.ceil((z1 - z0) / 40)).rotateX(-Math.PI / 2), mat); m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; if (touch) m.renderOrder = 7; all.add(m); return m; };
   const box = (x0, x1, y0, y1, z0, z1, mat, cast = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = cast; m.receiveShadow = true; all.add(m); return m; };
@@ -119,7 +122,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
 
   /* neighbours and skyline */
   const nightTex = (cols, rows, lit, seed_) => { const c = document.createElement('canvas'); c.width = cols * 16; c.height = rows * 16; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (rnd() < lit) { x.fillStyle = ['#ffcf8a', '#ffdca8', '#ffe9c8', '#cfe0ff'][(rnd() * 4) | 0]; x.globalAlpha = R(.45, 1); x.fillRect(i * 16 + 3, j * 16 + 4, 10, 8); x.globalAlpha = 1; } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  const facs = [], fac = (map, w, h, nc, nr, tint = 0xffffff, rough = .7, env = .5) => { const m = new THREE.MeshStandardMaterial({map, color: tint, roughness: rough, envMapIntensity: env, emissive: 0xffffff, emissiveIntensity: 0}); const e = nightTex(nc, nr, .42); e.repeat.set(1 / 2, 1 / (nr)); m.emissiveMap = e; m.userData = {w, h}; facs.push(m); return m; };
+  const facs = [], fac = (map, w, h, nc, nr, tint = 0xffffff, rough = .7, env = .5) => { const m = outdoor({map, color: tint, emissive: 0xffffff, emissiveIntensity: 0}); const e = nightTex(nc, nr, .42); e.repeat.set(1 / 2, 1 / (nr)); m.emissiveMap = e; m.userData = {w, h}; facs.push(m); return m; };
   const F = [fac(T.fac_own, 22.8, 3.5, 12, 24, 0xd8d2c8), fac(T.fac_own, 22.8, 3.5, 12, 24, 0xc9b8a4), fac(T.fac_a, 14, 14, 16, 24, 0xe8e2d8), fac(T.fac_b, 15, 15, 16, 24, 0xe9e9e9), fac(T.fac_c, 26, 26, 16, 24, 0xffffff, .25, 1.1)];
   F[2].userData.nv = F[3].userData.nv = 4; F[4].userData.nv = 6;
   const bins = F.map(() => []), caps = [];
@@ -138,14 +141,27 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   { const m = new THREE.Mesh(mergeGeometries(caps), std({color: 0xb9b0a2})); m.frustumCulled = false; all.add(m); }
 
   /* street lamps */
-  { const n = 60, pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .1, 7, 8).translate(0, 3.5, 0), darkM, n), head = new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .1, 1.3).translate(0, 7, .6), new THREE.MeshStandardMaterial({color: 0xdddddd, emissive: 0xffd9a0, emissiveIntensity: 0}), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { m.makeTranslation(-360 + i * 12.5, 0, 65); pole.setMatrixAt(i, m); head.setMatrixAt(i, m); } pole.frustumCulled = head.frustumCulled = false; all.add(pole, head); shared.street = head.material; }
+  { const n = 60, pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .1, 7, 8).translate(0, 3.5, 0), darkM, n), head = new THREE.InstancedMesh(new THREE.BoxGeometry(.3, .1, 1.3).translate(0, 7, .6), outdoor({color: 0xdddddd, emissive: 0xffd9a0, emissiveIntensity: 0}), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { m.makeTranslation(-360 + i * 12.5, 0, 65); pole.setMatrixAt(i, m); head.setMatrixAt(i, m); } pole.frustumCulled = head.frustumCulled = false; all.add(pole, head); shared.street = head.material; }
   const facade = buildFacade({scene: all, BASE, STOREY, FLOORS, TOP: top});
   const G = await buildGrounds({scene, all, T, rep, std, tex, shared, TOP: top});
+  // everything that never moves and never lights up is joined into a few large pieces
+  const joined = new Map(), W4 = new THREE.Color();
+  for (const o of [...all.children]) {
+    const m = o.material; if (!o.isMesh || o.isInstancedMesh || !m.isMeshLambertMaterial || m.transparent || m.alphaTest || m.emissive.getHex() || m.polygonOffset || m.normalMap || o.children.length || Object.hasOwn(m, 'onBeforeCompile') || !o.visible) continue;
+    m.map ??= WHITE; const r = m.map.repeat, f = m.map.offset, plain = m.map === WHITE, k = [plain ? 'plain' : m.map.source.uuid + '|' + [r.x, r.y, f.x, f.y, m.map.rotation].map(v => v.toFixed(3)), m.side, o.castShadow, o.receiveShadow, o.renderOrder].join();
+    (joined.get(k) || joined.set(k, []).get(k)).push(o);
+  }
+  for (const l of joined.values()) {
+    if (l.length < 2) continue;
+    const gs = l.map(o => { o.updateMatrix(); const g0 = o.geometry, g = new THREE.BufferGeometry(), n = g0.attributes.position.count; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, g0.attributes[k] ? new THREE.BufferAttribute(Float32Array.from({length: n * g0.attributes[k].itemSize}, (_, i) => g0.attributes[k].getComponent(i / g0.attributes[k].itemSize | 0, i % g0.attributes[k].itemSize)), g0.attributes[k].itemSize) : new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+      const c = new Float32Array(n * 3); W4.copy(o.material.color); for (let i = 0; i < n; i++) W4.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(g0.index ? [...g0.index.array] : [...Array(n).keys()]); return g.applyMatrix4(o.matrix); });
+    const o = l[0], m = o.material.clone(); m.color.set(0xffffff); m.vertexColors = true; const q = new THREE.Mesh(mergeGeometries(gs), m); q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.renderOrder = o.renderOrder; all.add(q); for (const o of l) all.remove(o);
+  }
   let isNight = false, t = 0;
   return {
     sun, all, kids: G.kids, gate: G.gate, leafM, waters,
     night(on) {
-      isNight = on; G.night(on); facade.night(on); domeM.uniforms.t.value = on ? nightSky : sky; dome.rotation.y = on ? 0 : skyAz - wantAz; shared.skyEnv = on ? envNight : envDay; scene.environment = shared.skyEnv; scene.environmentIntensity = on ? 1.5 : .95;
+      isNight = on; G.night(on); facade.night(on); domeM.uniforms.t.value = on ? nightSky : sky; dome.rotation.y = on ? 0 : skyAz - wantAz; shared.skyEnv = on ? envNight : envDay; scene.environment = shared.skyEnv; scene.environmentIntensity = on ? 1.5 : .95; dome2.intensity = on ? .85 : 2.1; dome2.color.set(on ? 0x8ea2d8 : 0xcfe0f5); dome2.groundColor.set(on ? 0x4a4038 : 0x8f8a74); shared.skyTex.value = on ? nightSky : sky; shared.skyTurn.value = on ? 0 : (skyAz - wantAz) / (2 * Math.PI); shared.skyGain.value = on ? 1.6 : 1;
       scene.traverse(o => { const m = o.material; if (m && (m.envMap === envDay || m.envMap === envNight)) m.envMap = shared.skyEnv; });
       sun.intensity = on ? .5 : 6.6; sun.color.set(on ? 0x9db4ff : 0xfff0d6); scene.fog.color.set(on ? 0x2a2c38 : 0xaeb8bf);
       for (const f of facs) f.emissiveIntensity = on ? .55 : 0; shared.street.emissiveIntensity = on ? 5 : 0; leafM.envMapIntensity = on ? .6 : .62;
