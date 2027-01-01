@@ -28,7 +28,8 @@ def flat3():
         for q in(((cx-.38,.03,1.28),(cx-.36,.07,2.47)),((cx+.36,.03,1.28),(cx+.38,.07,2.47)),((cx-.38,.03,1.28),(cx+.38,.07,1.3)),((cx-.38,.03,2.45),(cx+.38,.07,2.47))):box('af',*q,gold())
     for a,b,m in((.05,.55,sheer()),(3.3,3.8,sheer()),(.05,.33,teal()),(3.55,3.82,teal())):
         with F(7.78 if m.name=='sheer' else 7.68,0,math.pi/2):curtain(a,b,.02,H-.01,m)
-    plant(7.4,.45,'pachira_aquatica_01',1.45);plant(3.3,3.55,'potted_plant_04',1.2)
+    plant(7.4,.45,'pachira_aquatica_01',1.45);plant(3.32,3.6,'potted_plant_01',.85)
+    with F(0,1.5,math.pi/2):panels(2.35,n=4);framed(1.15,1.2,2.3,.9,SEA_,'art6')
     # dining for six
     with F(1.45,2.25):
         box('tt',(-1.0,-.47,.72),(1.0,.47,.75),wallmarble(),.008);box('tg',(-.97,-.44,.705),(.97,.44,.72),gold())
@@ -38,7 +39,7 @@ def flat3():
         for x in(-.62,0,.62):
             for s in(-1,1):
                 with F(x,s*.72,0 if s>0 else math.pi):dchair(teal() if x else grey(),grey() if x else teal())
-        inst(gltf('brass_vase_03'),(0,0,.75),0,1.);inst(gltf('anthurium_botany_01'),(0,0,.95),0,.55)
+        inst(gltf('brass_vase_03'),(0,0,.75),0,1.);inst(var('anthurium_botany_01','_e'),(0,0,.92),0,1.1)
         for x in(-.62,0,.62):
             for s in(-1,1):lathe('pl',[(0,.752),(.1,.752),(.145,.768),(.145,.772),(.1,.757),(0,.757)],porc(),40,(x,s*.28,0))
         for x in(-.5,.5):
@@ -66,7 +67,7 @@ def flat3():
     mesh('dk1',[(x,y,-.055) for x,y in q],[tuple(range(len(q)))],dk)
     mo=tex('pt','large_grey_tiles',.6,tint=(.9,1.,1.))
     for a,b in(((3.35,4.25,-.05),(7.75,4.45,.42)),((3.35,6.35,-.05),(7.75,6.55,.42)),((3.35,4.45,-.05),(3.55,6.35,.42)),((7.55,4.45,-.05),(7.75,6.35,.42))):box('pc',a,b,wallmarble(),.008)
-    mesh('pw',[(3.55,4.45,.36),(7.55,4.45,.36),(7.55,6.35,.36),(3.55,6.35,.36)],[(0,1,2,3)],pool_mat())
+    mesh('pw',[(3.55,4.45,.36),(7.55,4.45,.36),(7.55,6.35,.36),(3.55,6.35,.36)],[(0,1,2,3)],pool_mat()).lightgroup='lamp'
     e=chaikin_o(pl[3:],3);e=[(10.,-.25)]+e[1:];n=len(e);e=[(x*.985,y*.985) for x,y in e];mesh('rl',[v for x,y in e for v in((x,y,-.05),(x,y,1.12))],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n-1)],glr(),True);tube('rc',[(x,y,1.14) for x,y in e],.025,chrome());wall(8.05,-.3,10.5,-.15,wh)
     for x,y in((9.3,1),(10.8,2.6),(9.3,4.6),(5,5.3),(7,5.3)):down(x,y,H+.06,10)
     with F(9.9,1.2,1.9):armchair(plain('rattan',(.34,.24,.15),.7),blk())

@@ -143,3 +143,8 @@ def site(g):
     for x,y in((159,43.5),(163,62.5),(174,50),(180,56)):inst(ext.UMB,(x,y,2.))
     yc=boat(g);use(bpy.data.collections['jetty']);inst(yc,(180,31,.1),.28);inst(yc,(184,77,.1),-.18,.92)
     for x,y,r,s in((420,260,2.5,.35),(330,-190,.8,.3),(620,520,2.9,.45),(900,330,.3,.8)):inst(yc,(x,y,.05),r,s)
+
+    for o in bpy.data.objects:   # the haze glow belongs to the daylight pass
+        if o.type=='MESH' and any(m and m.node_tree and any(n.label=='haze' for n in m.node_tree.nodes) for m in o.data.materials):
+            o.lightgroup='day'
+            for m in o.data.materials:m.cycles.emission_sampling='NONE'

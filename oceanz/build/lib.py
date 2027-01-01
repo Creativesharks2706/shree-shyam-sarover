@@ -175,7 +175,7 @@ def glass(name,tint=(1,1,1),refl=1.,rough=0.,base=.04):
     """architectural glass: straight-through light, angle dependent mirror; keeps alpha"""
     def f():
         n=N(name);t=n.n('BsdfTransparent');t.inputs[0].default_value=(*tint,1);g=n.n('BsdfGlossy');g.inputs['Roughness'].default_value=rough
-        fr=n.n('Fresnel');fr.inputs[0].default_value=1.5;k=n.math('ADD',n.math('MULTIPLY',fr.outputs[0],refl),base-.04,True)
+        fr=n.n('Fresnel');gb=n.n('NewGeometry');n.l(n.math('ADD',1.5,n.math('MULTIPLY',gb.outputs['Backfacing'],1/1.5-1.5)),fr.inputs[0]);k=n.math('ADD',n.math('MULTIPLY',fr.outputs[0],refl),base-.04,True)
         lp=n.n('LightPath');k=n.math('MULTIPLY',k,n.math('SUBTRACT',1,lp.outputs['Is Shadow Ray']))
         x=n.n('MixShader');n.l(k,x.inputs[0]);n.l(t.outputs[0],x.inputs[1]);n.l(g.outputs[0],x.inputs[2]);return n.done(x)
     return M(name,f)
@@ -198,6 +198,16 @@ def gltf(name):
         c.objects.link(o)
         if o.parent is None:o.location+=sh
     c['dim']=list(hi-lo);_L[name]=c;return c
+_V={}
+def var(name,pat):
+    """one plant out of a pack that ships several side by side, centred on its own stem"""
+    if (name,pat) in _V:return _V[name,pat]
+    c=gltf(name);ob=[o for o in c.objects if o.type=='MESH' and any(o.name.split('.')[0].endswith(p) for p in pat.split(','))];assert ob,(name,pat)
+    bpy.context.view_layer.update();st=[o for o in ob if 'bark' in o.name] or ob;P=[o.matrix_world@v.co for o in st for v in o.data.vertices];z0=min(p.z for p in P);lo=[p for p in P if p.z<z0+.06];cx=sum(p.x for p in lo)/len(lo);cy=sum(p.y for p in lo)/len(lo)
+    k=bpy.data.collections.new('V_'+name+pat)
+    for o in ob:
+        q=o.copy();q.parent=None;q.matrix_world=Matrix.Translation((-cx,-cy,-z0))@o.matrix_world;k.objects.link(q)
+    _V[name,pat]=k;return k
 def inst(c,loc,rot=0,s=1.):
     o=bpy.data.objects.new('i_'+c.name,None);o.instance_type='COLLECTION';o.instance_collection=c;o.location=loc;o.rotation_euler.z=rot;o.scale=(s,)*3 if not isinstance(s,tuple) else s;return link(o)
 def light_area(loc,size,power,color=(1,.82,.6),rot=(0,0,0),group=None,sy=None,spread=math.pi):

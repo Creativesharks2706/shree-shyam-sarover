@@ -27,13 +27,14 @@ def do(j,inside,out):
     D,L,A=rd(j);h,w=D.shape[:2]
     if inside:D=D*np.array((1.14,1.,.82),np.float32)
     if j=='1-bath':L=L*1.5;D=D*1.5
+    if j=='3-master':D=D*1.35
     if inside:
         e,ro=ENV[inside];ED,EL,_=rd(e);ED=up(ED,w,h,ro);EL=up(EL,w,h,ro);T=(1-A)[...,None].clip(0,1)
         L=L*np.array((.9,1.,1.22),np.float32);bri=dict(zip('13lf',(5.,4.,1.7,5.)))[inside]
-        day=D*bri+L*.6+T*ED*1.25+glow(L)*.3;nt=L*.85+D*TD*.02+T*(ED*TD*.05+EL*.7)+glow(L)*.7;ed,en=.95,1.05
-    else:day=D+L*.05;nt=D*TD*.06+L*.9+glow(L);ed,en=.5,.75
+        day=D*bri+L*.6+T*ED*1.25+glow(L)*.3;nt=L*(1.5 if j in('3-pool','1-balcony') else .85)+D*TD*(.07 if j in('3-pool','1-balcony') else .02)+T*(ED*TD*.05+EL*.7)+glow(L)*.7;ed,en=.95,1.05
+    else:day=D+L*.05;nt=D*TD*.10+L*.9+glow(L);ed,en=.5,.95
     lk='AgX - Medium High Contrast'
-    if j[0]=='o':lk='AgX - Punchy';ed,en=.72,1.1;nt=D*TD*.1+L*.9+glow(L)
+    if j[0]=='o':lk='AgX - Punchy';ed,en=.92,1.1;nt=D*TD*.1+L*.9+glow(L)
     if inside:lk='AgX - Medium High Contrast'
     save(day,out+'_d',ed,lk);save(nt,out+'_n',en,lk);print('ok',j,w)
 if __name__=='__main__':

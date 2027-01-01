@@ -22,32 +22,84 @@ def rods(w,d,z,seed=2,n=90):
         x,y=r.uniform(-w/2+.08,w/2-.08),r.uniform(-d/2+.08,d/2-.08);L=r.uniform(.5,1.9);hh=r.uniform(.28,.5);tube('wr',[(x,y,z),(x,y,z-L)],.0025,gold(),1);lathe('rg',[(.036,0),(.036,hh),(.033,hh),(.033,0)],g,14,(x,y,z-L-hh));cyl('rc',.038,.05,gold(),(x,y,z-L-.02),14,.002);lamp(lathe('rb',[(0,0),(.013,.01),(.013,hh*.7),(0,hh*.72)],warm(20),8,(x,y,z-L-hh*.8)))
     for x in(-w/4,w/4):
         l=bpy.data.lights.new('p','POINT');l.energy=150;l.color=(1,.76,.5);l.shadow_soft_size=.4;o=link(bpy.data.objects.new('p',l));o.location=(x,0,z-1.6);lamp(o)
-def aquarium(L,h,d=1.7):
-    """local x 0..L, glass at y=0, tank behind (+y)"""
-    r=random.Random(5)
+def aquarium(L,h,d=1.9):
+    """reef tank; local x 0..L, glass at y=0, water behind (+y)"""
+    from mathutils import noise as NZ
+    r=random.Random(5);zl=lambda x:.55+.75*abs(math.sin(x*.95+.5))+.3*math.sin(x*2.7)**2
     def wm():
-        n=N('aqb');v=n.co('Object',1);x=n.n('SeparateXYZ');n.l(v,x.inputs[0]);c=n.ramp(n.math('DIVIDE',x.outputs[2],h),[(0,(.0,.03,.16)),(.5,(.0,.11,.46)),(1,(.05,.38,.85))]);e=n.n('Emission');n.l(n.mix(n.math('MULTIPLY',n.noise(v,.9,4),.5),c,(.0,.02,.1)),e.inputs[0]);e.inputs[1].default_value=1.1;return n.done(e)
-    lamp(box('back',(0,d,0),(L,d+.05,h),M('aqb',wm)));rk=plain('reef',(.34,.25,.28),.9);box('tb',(-.1,0,-.1),(L+.1,d+.1,.12),rk);box('tt',(-.1,0,h-.0),(L+.1,d+.1,h+.1),rk);box('ts',(-.1,0,0),(0,d+.1,h),rk);box('ts',(L,0,0),(L+.1,d+.1,h),rk)
-    cs=[plain('co%d'%i,c,.6,0,0,Subsurface_Weight=.25) for i,c in enumerate(((.75,.35,.42),(.85,.72,.62),(.55,.35,.62),(.9,.55,.25),(.72,.78,.82),(.82,.25,.3)))]
-    for i in range(34):
-        bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1);R_=random.Random(i)
-        for v in bm.verts:q=v.co.copy();v.co*=1+.25*math.sin(q.x*5+i)*math.sin(q.y*6)*math.sin(q.z*5+i)+R_.uniform(-.06,.06)
-        m=bpy.data.meshes.new('rf');bm.to_mesh(m);bm.free();m.materials.append(rk);o=link(bpy.data.objects.new('rf',m));x=r.uniform(0,L);o.location=(x,r.uniform(.7,d),.15+.9*abs(math.sin(x*1.1)));o.scale=(r.uniform(.35,.75),r.uniform(.3,.5),r.uniform(.3,.9))
-    def branch(p,d_,ln,rad,lv,mt):
-        q=p+d_*ln;tube('cb',[tuple(p),tuple((p+q)/2+Vector((r.uniform(-.1,.1),)*3)*ln*.3),tuple(q)],rad,mt,2)
-        if lv:
-            for _ in range(3):branch(q,(d_+Vector((r.uniform(-.8,.8),r.uniform(-.5,.5),r.uniform(-.1,.7)))).normalized(),ln*.72,rad*.72,lv-1,mt)
-    for i in range(34):x=r.uniform(.2,L-.2);branch(Vector((x,r.uniform(.45,1.2),.5+1.3*abs(math.sin(x*1.1)))),Vector((r.uniform(-.3,.3),0,1)),r.uniform(.2,.38),.045,3,r.choice(cs))
-    fb=[plain('fi%d'%i,c,.3,.2,.5) for i,c in enumerate(((.95,.62,.05),(.9,.9,.92),(.05,.2,.7),(.95,.35,.08)))]
-    for i in range(70):
-        s=r.uniform(.07,.17);V=[];Fc=[];n,m=14,10;f=r.choice((-1,1))
-        for a in range(n+1):
-            u=a/n;hh=(math.sin(math.pi*min(1,u*1.18))**.8*.34 if u<.82 else .1+(u-.82)*1.5);ww=.11*math.sin(math.pi*min(1,u*1.15+.02)) if u<.84 else .008
-            for b in range(m):t=2*math.pi*b/m;V.append(((.5-u)*s*f,math.cos(t)*ww*s,math.sin(t)*hh*s))
-        for a in range(n):
-            for b in range(m):Fc.append((a*m+b,(a+1)*m+b,(a+1)*m+(b+1)%m,a*m+(b+1)%m))
-        o=mesh('fish',V,Fc,r.choice(fb),True);o.location=(r.uniform(.3,L-.3),r.uniform(.15,1.1),r.uniform(1.6,h-.4));o.rotation_euler.z=r.uniform(-.5,.5)
-    lamp(light_area((L/2,d*.5,h-.03),L*.95,420,(.55,.8,1),sy=d*.9));mesh('ag',[(0,0,0),(L,0,0),(L,0,h),(0,0,h)],[(0,1,2,3)],glass('aqg',(.9,.97,1),1.2,0,.05));tube('af',[(0,-.01,.02),(L,-.01,.02),(L,-.01,h),(0,-.01,h)],.03,gold(),2,True)
+        n=N('aqb');v=n.co('Object',1);x=n.n('SeparateXYZ');n.l(v,x.inputs[0]);c=n.ramp(n.math('DIVIDE',x.outputs[2],h),[(0,(.0,.012,.05)),(.5,(.0,.05,.19)),(1,(.03,.26,.52))]);e=n.n('Emission');n.l(n.mix(n.math('MULTIPLY',n.noise(v,.9,4),.5),c,(.0,.01,.05)),e.inputs[0]);e.inputs[1].default_value=1.;return n.done(e)
+    lamp(box('back',(0,d,0),(L,d+.05,h),M('aqb',wm)));dk=plain('tank',(.02,.035,.05),.6)
+    for a,b in(((-.1,0,-.1),(L+.1,d+.1,.02)),((-.1,0,h),(L+.1,d+.1,h+.1)),((-.1,0,0),(0,d+.1,h)),((L,0,0),(L+.1,d+.1,h))):box('tk',a,b,dk)
+    def rm():
+        n=N('reefrock');v=n.co('Object',1);im=n.img(A+'m/rock_face_01/textures/rock_face_01_diff_1k.jpg',n.co('Object',1.4),proj=1);f=n.noise(v,7,8,.7);p=n.noise(v,2.3,5,.6);q=n.noise(v,31,4,.7)
+        c=n.mix(.55,im,(.16,.13,.12));c=n.mix(n.ramp(p,[(.5,(0,0,0)),(.62,(.75,.75,.75))]),c,(.20,.055,.10));c=n.mix(n.ramp(f,[(.55,(0,0,0)),(.68,(.7,.7,.7))]),c,(.07,.10,.04));c=n.mix(n.ramp(q,[(.6,(0,0,0)),(.7,(.45,.45,.45))]),c,(.34,.27,.22))
+        return n.done(n.bsdf(Base_Color=c,Roughness=.9,Normal=n.bump(n.math('ADD',f,n.math('MULTIPLY',q,.5)),1.,.05)))
+    rk=M('reefrock',rm)
+    def blob(loc,sc,i,mt,amp=.34,fr=1.7,sub=5):
+        bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1);o_=Vector((i*7.3,i*3.1,i))
+        for v in bm.verts:
+            q=v.co.copy();v.co*=1+amp*NZ.fractal(q*fr+o_,.9,2.1,6)+.16*(1-abs(NZ.noise(q*3.1+o_))*2)
+        m=bpy.data.meshes.new('rf');bm.to_mesh(m);bm.free();m.materials.append(mt);m.polygons.foreach_set('use_smooth',[True]*len(m.polygons));o=link(bpy.data.objects.new('rf',m));o.location=loc;o.scale=sc;return o
+    for i in range(46):
+        x=r.uniform(-.1,L+.1);y=r.uniform(.75,d);blob((x,y,zl(x)*r.uniform(.15,.8)*(.55+.45*y/d)),(r.uniform(.3,.62),r.uniform(.28,.48),r.uniform(.28,.6)),i,rk)
+    def sm():
+        n=N('aqs');v=n.co('Object',1);f=n.noise(v,90,4,.8);return n.done(n.bsdf(Base_Color=n.ramp(f,[(.3,(.26,.22,.17)),(.7,(.55,.49,.40))]),Roughness=.95,Normal=n.bump(n.math('ADD',n.math('MULTIPLY',f,.3),n.noise(v,5,4)),.9,.05)))
+    V=[(L*i/120,d*j/30,.1+.07*NZ.noise(Vector((i*.12,j*.17,2)))+.12*j/30) for i in range(121) for j in range(31)];mesh('snd',V,[(i*31+j,(i+1)*31+j,(i+1)*31+j+1,i*31+j+1) for i in range(120) for j in range(30)],M('aqs',sm),True)
+    def cm(k,c,tip):
+        def f():
+            n=N('coral%d'%k);v=n.co('Object',1);t=n.n('Attribute',attribute_name='tip');g=n.noise(v,120,3,.7);cc=n.mix(t.outputs['Fac'],n.mix(n.math('MULTIPLY',g,.6),c,tuple(x*.35 for x in c)),tip);return n.done(n.bsdf(Base_Color=cc,Roughness=.75,Subsurface_Weight=.12,Normal=n.bump(g,.9,.008)))
+        return M('coral%d'%k,f)
+    cs=[cm(i,a,b) for i,(a,b) in enumerate((((.30,.13,.09),(.62,.42,.33)),((.27,.19,.08),(.60,.50,.30)),((.16,.09,.20),(.42,.34,.58)),((.10,.17,.10),(.34,.48,.26)),((.33,.09,.13),(.68,.38,.40))))]
+    def colony(base,mt,rad,ln,lv,nb,flat=1.):
+        """staghorn colony: tapering branches with pale rounded tips, one mesh"""
+        V=[];Fc=[];T=[];m=7
+        def seg(p,dr,l,ra,k):
+            st=5;u=dr.orthogonal().normalized();w=dr.cross(u);b0=len(V);q=p.copy();dd=dr.copy()
+            for i in range(st+1):
+                t=i/st;rr=ra*(1-.38*t)*(1+.12*math.sin(t*19+k));
+                if k==0 and i==st:rr*=.45
+                for j in range(m):a=2*math.pi*j/m;V.append(q+(u*math.cos(a)+w*math.sin(a))*rr);T.append(max(0,(t-.35)/.65) if k==0 else 0)
+                dd=(dd+Vector((r.uniform(-.13,.13),r.uniform(-.13,.13),r.uniform(-.02,.13)))).normalized();q+=dd*l/st
+            for i in range(st):
+                for j in range(m):Fc.append((b0+i*m+j,b0+i*m+(j+1)%m,b0+(i+1)*m+(j+1)%m,b0+(i+1)*m+j))
+            Fc.append(tuple(range(b0+st*m,b0+st*m+m)))
+            if k:
+                for _ in range(r.choice((2,3,3))):seg(q-dd*l*r.uniform(0,.45),(dd+Vector((r.uniform(-.85,.85),r.uniform(-.85,.85),r.uniform(-.1,.5)*flat))).normalized(),l*r.uniform(.62,.85),ra*.68,k-1)
+        for _ in range(nb):seg(Vector(base),Vector((r.uniform(-.8,.8),r.uniform(-.8,.4),r.uniform(.5,1))).normalized(),ln*r.uniform(.7,1.2),rad,lv)
+        o=mesh('coral',V,Fc,mt,True);a=o.data.attributes.new('tip','FLOAT','POINT');a.data.foreach_set('value',T)
+    for i in range(30):
+        x=r.uniform(.25,L-.25);y=r.uniform(.5,1.35);colony((x,y,zl(x)*(.5+.4*y/d)+.1),r.choice(cs),r.uniform(.016,.026),r.uniform(.10,.19),3,5)
+    def bc(k,c):   # brain and leather corals
+        def f():
+            n=N('brain%d'%k);v=n.co('Object',1);w=n.n('TexWave',wave_type='BANDS');n.l(v,w.inputs[0]);w.inputs['Scale'].default_value=9;w.inputs['Distortion'].default_value=14;w.inputs['Detail'].default_value=2;n_=w.outputs['Fac'];return n.done(n.bsdf(Base_Color=n.mix(n_,tuple(x*.3 for x in c),c),Roughness=.7,Subsurface_Weight=.1,Normal=n.bump(n_,1.,.04)))
+        return M('brain%d'%k,f)
+    bs=[bc(0,(.33,.36,.14)),bc(1,(.42,.24,.14)),bc(2,(.20,.30,.24))]
+    for i in range(16):x=r.uniform(.3,L-.3);y=r.uniform(.45,1.1);q=r.uniform(.12,.27);blob((x,y,zl(x)*(.45+.35*y/d)+.02),(q,q,q*.75),100+i,r.choice(bs),.07,1.3,4)
+    def fan(x,y,z,w,mt):   # gorgonian sea fan, thin veins in one plane
+        def g(p,a,l,ra,k):
+            q=p+Vector((math.sin(a)*l,r.uniform(-.02,.02),math.cos(a)*l));tube('fan',[tuple(p),tuple(q)],ra,mt,1)
+            if k:
+                for da in(-.42,.05,.45) if k>1 else(-.35,.35):g(q,a+da+r.uniform(-.12,.12),l*.8,ra*.72,k-1)
+        g(Vector((x,y,z)),r.uniform(-.2,.2),w,.011,5)
+    for x,y,w,c in((1.1,1.35,.2,(.30,.05,.13)),(3.1,1.5,.22,(.38,.19,.05)),(5.2,1.4,.2,(.24,.07,.25)),(6.8,1.3,.18,(.33,.06,.07))):fan(x,y,zl(x)*.75,w,plain('fan%d'%int(x),c,.8))
+    fb=[plain('fi%d'%i,c,.28,.0,.5) for i,c in enumerate(((.72,.44,.03),(.62,.64,.66),(.02,.09,.42),(.75,.22,.03)))];bl=plain('fib',(.012,.014,.02),.35)
+    for sc in range(7):   # small schools that swim the same way
+        cx,cy,cz=r.uniform(.8,L-.8),r.uniform(.4,1.3),r.uniform(1.9,h-.7);f=r.choice((-1,1));mt=r.choice(fb);s0=r.uniform(.07,.15);yaw=r.uniform(-.4,.4)
+        for _ in range(r.randint(5,13)):
+            s=s0*r.uniform(.8,1.15);V=[];Fc=[];mi=[];n,m=20,12
+            for a in range(n+1):
+                u=a/n;hh=.30*math.sin(math.pi*min(1,u*1.12+.03))**.75 if u<.8 else .045+(u-.8)*1.15;ww=.10*math.sin(math.pi*min(1,u*1.1+.04)) if u<.84 else .006;be=.05*math.sin(u*3.5)
+                for b in range(m):t=2*math.pi*b/m;V.append(((.5-u)*s*f,(math.cos(t)*ww+be)*s,math.sin(t)*hh*s))
+            for a in range(n):
+                for b in range(m):Fc.append((a*m+b,(a+1)*m+b,(a+1)*m+(b+1)%m,a*m+(b+1)%m));mi.append(1 if a in(3,10) else 0)
+            k=len(V)
+            for p in((.18,.25),(-.05,.44),(-.26,.3),(-.3,.12)):V.append((p[0]*s*f,0,p[1]*s))
+            Fc.append((k,k+1,k+2,k+3));mi.append(0);o=mesh('fish',V,Fc,[mt,bl if s0>.1 else mt],True,mi);o.location=(min(L-.2,max(.2,cx+r.gauss(0,.42))),min(1.6,max(.15,cy+r.gauss(0,.2))),min(h-.3,cz+r.gauss(0,.22)));o.rotation_euler.z=yaw+r.uniform(-.2,.2)
+    tint=lambda:M('aqt',lambda:(lambda n:(lambda t:(t.inputs[0].__setattr__('default_value',(.755,.91,.97,1)),n.done(t))[1])(n.n('BsdfTransparent')))(N('aqt')))
+    for y in np.linspace(.18,1.8,10):mesh('aqv',[(0,y,.02),(L,y,.02),(L,y,h),(0,y,h)],[(0,1,2,3)],tint())   # water takes the red out with depth
+    lamp(light_area((L/2,.6,h-.03),L*.95,900,(.72,.88,1),sy=1.))
+    for i in range(7):lamp(spot((L*(i+.5)/7,.35,h-.05),110,(.9,.95,1),55,.9,None,(L*(i+.5)/7+r.uniform(-.3,.3),.9,0),.03))
+    mesh('ag',[(0,0,0),(L,0,0),(L,0,h),(0,0,h)],[(0,1,2,3)],glass('aqg',(.93,.98,1),.55,0,.03));tube('af',[(0,-.01,.02),(L,-.01,.02),(L,-.01,h),(0,-.01,h)],.03,gold(),2,True)
 def lobby():
     use(col('lob'));W,D_,h=18.,13.,6.6;fl=marble('statl',tile=1.6);box('fl',(-.2,-.2,-.05),(W+.2,D_+.2,0),fl);box('cl',(0,0,h+.3),(W,D_,h+.35),ceil())
     for a,b in(((0,0),(W,1.2)),((0,D_-1.2),(W,D_)),((0,1.2),(1.2,D_-1.2)),((W-1.2,1.2),(W,D_-1.2))):box('cb',(*a,h),(*b,h+.06),ceil())
@@ -70,7 +122,7 @@ def lobby():
         box('mon',(1.1,-1.75,1.1),(1.6,-1.72,1.42),blk(),.004);inst(gltf('brass_vase_02'),(4.,-1.75,1.1),0,1.2)
     # fountain + sculpture under the gold dome
     with F(9.2,6.8):
-        box('pl',(-1.55,-1.55,0),(1.55,1.55,.42),plain('navym',(.02,.03,.055),.1,coat=.6),.02);box('pr',(-1.58,-1.58,.38),(1.58,1.58,.44),g,.006);import ext;mesh('wt',[(-1.4,-1.4,.445),(1.4,-1.4,.445),(1.4,1.4,.445),(-1.4,1.4,.445)],[(0,1,2,3)],ext.water_mat('pool',True));cyl('sb',.5,.12,darkm(),(0,0,.42))
+        box('pl',(-1.55,-1.55,0),(1.55,1.55,.42),plain('navym',(.02,.03,.055),.1,coat=.6),.02);box('pr',(-1.58,-1.58,.38),(1.58,1.58,.44),g,.006);import ext;mesh('wt',[(-1.4,-1.4,.445),(1.4,-1.4,.445),(1.4,1.4,.445),(-1.4,1.4,.445)],[(0,1,2,3)],ext.water_mat('pool',True)).lightgroup='lamp';cyl('sb',.5,.12,darkm(),(0,0,.42))
         with F(0,0,.4,.5):sculpture(4.1)
         n=90;V=[];Fc=[];rr=random.Random(1)
         ks=[(0,.02)]+[(2.6*math.sin(t),.95*(1-math.cos(t))*-1+.95*0) for t in np.linspace(.08,1.45,26)]
@@ -120,7 +172,7 @@ def liftlobby():
                         box('fr',(-.14,-.07,0),(1.44,-.001,2.72),bronze(),.008);box('d1',(0,-.078,.01),(.648,-.04,2.55),bz,.002);box('d2',(.652,-.078,.01),(1.3,-.04,2.55),bz,.002);box('ind',(.45,-.082,2.6),(.85,-.07,2.68),blk());lamp(box('inl',(.6,-.084,2.625),(.7,-.081,2.655),warm(8)))
                         box('cp',(1.56,-.09,1.0),(1.66,-.05,1.28),blk(),.004);lamp(lathe('bt',[(0,0),(.014,0)],warm(6),20,(1.61,-.0915,1.14))).rotation_euler.x=math.pi/2
                         for q in(-.5,):box('col',(q-.0,-.16,0),(q+.32,0,h),wallmarble(),.01);lamp(box('cl',(q-.02,-.03,.02),(q-.006,-.01,h-.02),warm(9)))
-        with F(W/2,L-.4):box('cn',(-.8,-.38,.8),(.8,-.02,.85),wallmarble(),.004);lathe('cd',[(0,0),(.38,0)],gold(),60,(0,-.2,.4)).rotation_euler.x=math.pi/2;cyl('cb',.3,.78,gold(),(0,-.2,0),48);inst(gltf('ceramic_vase_02'),(.45,-.2,.85),0,1.);inst(gltf('anthurium_botany_01'),(.45,-.2,1.05),0,.6);box('ar',(-.55,-.03,1.2),(.55,0,2.5),artm('art1',((.03,.16,.19),(.12,.35,.37),(.7,.68,.62),(.62,.42,.18),(.85,.82,.76),(.1,.2,.25)),1.1),.005)
+        with F(W/2,L-.4):box('cn',(-.8,-.38,.8),(.8,-.02,.85),wallmarble(),.004);lathe('cd',[(0,0),(.38,0)],gold(),60,(0,-.2,.4)).rotation_euler.x=math.pi/2;cyl('cb',.3,.78,gold(),(0,-.2,0),48);inst(gltf('ceramic_vase_02'),(.45,-.2,.85),0,1.);inst(var('anthurium_botany_01','_e'),(.45,-.2,1.07),0,1.1);box('ar',(-.55,-.03,1.2),(.55,0,2.5),artm('art1',((.03,.16,.19),(.12,.35,.37),(.7,.68,.62),(.62,.42,.18),(.85,.82,.76),(.1,.2,.25)),1.1),.005)
         # ceiling cloud of teal and gold leaves
         r=random.Random(9);V=[];Fc=[];mi=[]
         for i in range(5200):

@@ -24,14 +24,14 @@ def mats():
         sn=n.n('Vector Math'.replace(' ','') ,operation='SNAP');n.l(v,sn.inputs[0]);sn.inputs[1].default_value=(1.5,1.5,3.5);n.l(sn.outputs[0],wn.inputs[0])
         su=n.n('VectorMath',operation='SUBTRACT');n.l(wn.outputs[1],su.inputs[0]);su.inputs[1].default_value=(.5,.5,.5);sc=n.n('VectorMath',operation='SCALE');n.l(su.outputs[0],sc.inputs[0]);sc.inputs['Scale'].default_value=.03
         ad=n.n('VectorMath',operation='ADD');n.l(gm.outputs['Normal'],ad.inputs[0]);n.l(sc.outputs[0],ad.inputs[1]);no=n.n('VectorMath',operation='NORMALIZE');n.l(ad.outputs[0],no.inputs[0]);n.l(no.outputs[0],q.inputs['Normal'])
-        fr=n.n('Fresnel');fr.inputs[0].default_value=1.6;k=n.math('ADD',n.math('MULTIPLY',fr.outputs[0],.9),.2,True);lp=n.n('LightPath');k=n.math('MULTIPLY',k,n.math('SUBTRACT',1,lp.outputs['Is Shadow Ray']))
+        fr=n.n('Fresnel');gb=n.n('NewGeometry');n.l(n.math('ADD',1.6,n.math('MULTIPLY',gb.outputs['Backfacing'],1/1.6-1.6)),fr.inputs[0]);k=n.math('ADD',n.math('MULTIPLY',fr.outputs[0],.9),.2,True);lp=n.n('LightPath');k=n.math('MULTIPLY',k,n.math('SUBTRACT',1,lp.outputs['Is Shadow Ray']))
         x=n.n('MixShader');n.l(k,x.inputs[0]);n.l(b.outputs[0],x.inputs[1]);n.l(q.outputs[0],x.inputs[2]);return n.done(x)
-    g['fac']=M('facade',fg)
+    g['fac']=M('facade',fg);g['pav']=glass('pavg',(.22,.40,.48),1.,0,.1)
     g['rail']=glass('rail',(.82,.93,.97),1.,0,.05)
     g['mull']=plain('mull',(.05,.07,.09),.35,.6)
     g['int']=plain('intw',(.55,.5,.44),.8);g['intf']=plain('intf',(.5,.47,.43),.4)
     def lit():
-        n=N('lit');a=n.n('Attribute',attribute_name='lit');e=n.n('Emission');n.l(a.outputs['Color'],e.inputs[0]);e.inputs[1].default_value=55;return n.done(e)
+        n=N('lit');a=n.n('Attribute',attribute_name='lit');e=n.n('Emission');n.l(n.mix(1.,a.outputs['Color'],(2.3,1.,.5),'MULTIPLY'),e.inputs[0]);e.inputs[1].default_value=55;return n.done(e)
     g['lit']=M('lit',lit)
     def mosaic(nm,dark):
         def f():
@@ -55,7 +55,7 @@ def water_mat(name='sea',pool=False):
             c=n.ramp(n.noise(v,.35,4),[(.3,(.0,.115,.17)),(.7,(.004,.21,.27))]);wn=n.n('TexWhiteNoise',noise_dimensions='2D');sn=n.n('VectorMath',operation='SNAP');n.l(rf.outputs[0],sn.inputs[0]);sn.inputs[1].default_value=(.303,.303,1);n.l(sn.outputs[0],wn.inputs[0])
             c=n.mix(n.math('MULTIPLY',wn.outputs[0],.45),c,(.0,.07,.13));c=n.mix(n.math('MULTIPLY',n.math('LESS_THAN',j,.022),.4),c,(.12,.42,.46))
             vo=n.n('TexVoronoi',feature='DISTANCE_TO_EDGE');n.l(rf.outputs[0],vo.inputs[0]);vo.inputs['Scale'].default_value=1.9;ca=n.ramp(vo.outputs[0],[(0,(1,1,1)),(.05,(.35,.35,.35)),(.16,(0,0,0))]);c=n.mix(n.math('MULTIPLY',ca,.5),c,(.22,.62,.66))
-            h=n.math('ADD',n.noise(v,1.3,3,.5,1.2),n.math('MULTIPLY',n.noise(v,6,3),.22));return n.done(n.bsdf(Base_Color=c,Roughness=.015,IOR=1.33,Normal=n.bump(h,.55,.2)))
+            h=n.math('ADD',n.noise(v,1.3,3,.5,1.2),n.math('MULTIPLY',n.noise(v,6,3),.22));b=n.bsdf(Base_Color=c,Roughness=.015,IOR=1.33,Normal=n.bump(h,.55,.2));n.l(c,b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value=.5;n.m.cycles.emission_sampling='NONE';return n.done(b)
         x=n.n('SeparateXYZ');n.l(v,x.inputs[0])
         d=n.math('ADD',x.outputs[0],n.math('MULTIPLY',n.noise(v,.012,4),60))
         t=n.math('DIVIDE',n.math('SUBTRACT',d,128),150,True)
@@ -99,7 +99,7 @@ def tower(t,g,rnd):
             a=Point(GR[i]);b=Point(GR[(i+step)%ng]);m=Point((a.x+b.x)/2,(a.y+b.y)/2);q=IN.exterior.interpolate(IN.exterior.project(m))
             c=((m.x+q.x)/2,(m.y+q.y)/2);z=cm(n)+H-.03;k=len(LV);s=1.1
             LV+=[(c[0]-s,c[1]-s,z),(c[0]-s,c[1]+s,z),(c[0]+s,c[1]+s,z),(c[0]+s,c[1]-s,z)];LF.append((k,k+1,k+2,k+3))
-            on=rnd.random()<.62;w=rnd.choice([(1,.66,.36),(1,.74,.46),(1,.82,.6),(.9,.9,1)]);l=rnd.uniform(.35,1.5) if on else 0;LC.append(tuple(x*l for x in w)+(1,))
+            on=rnd.random()<.5;w=rnd.choice([(1,.66,.36),(1,.74,.46),(1,.82,.6),(.9,.9,1)]);l=rnd.uniform(.35,1.5) if on else 0;LC.append(tuple(x*l for x in w)+(1,))
             if rnd.random()<.6:   # drawn curtain in part of the window
                 u=rnd.uniform(.2,.9);d=Vector((q.x-m.x,q.y-m.y)).normalized()*.25;p0=(a.x+d.x,a.y+d.y);p1=(a.x+(b.x-a.x)*u+d.x,a.y+(b.y-a.y)*u+d.y);k=len(CV)
                 CV+=[(*p0,cm(n)),(*p1,cm(n)),(*p1,cm(n)+H),(*p0,cm(n)+H)];CF.append((k,k+1,k+2,k+3))
@@ -250,14 +250,14 @@ def build(full=True):
     mesh('crail',[v for x,y in oa for v in((x,y,zt),(x,y,zt+1.15))],[(2*i,2*((i+1)%n),2*((i+1)%n)+1,2*i+1) for i in range(n)],g['rail'],True)
     for ring_,zz in((oa,zt+.02),):
         o=tube('cled',[(x,y,zz) for x,y in ring_],.09,g['cyan'],2,True);o.lightgroup='lamp'
-    pt=sm(A_.buffer(-.5),1.2);mesh('rwater',[(x,y,zt-.25) for x,y in pt],[tuple(range(len(pt)))],water_mat('pool',True))
+    pt=oa;mesh('rwater',[(x,y,zt-.25) for x,y in pt],[tuple(range(len(pt)))],water_mat('pool',True)).lightgroup='lamp'
     Q=A_.buffer(-5.2);hp=hole.buffer(1.2);pv=tex('paver','pavement_03',3.,tint=(1.1,1.02,.92))
     qd=Q.difference(hp);ii=sm(Q,1.2);prism('rdeck',ii,zt-.6,zt-.05,pv)
     h2=sm(hp,1.2)  # dark opening suggested by raised planter round the void
-    prism('void',h2,zt-.04,zt+.0,plain('voidd',(.02,.05,.1),.1));tube('vr',[(x,y,zt+.5) for x,y in h2],.25,tex('hedge','leafy_grass',1.2,tint=(.7,1,.5)),3,True)
+    prism('void',h2,zt-.04,zt+.0,plain('voidd',(.02,.05,.1),.1));VOID=h2;ring2=sm(hp.buffer(1.1),1.2);prism('vpl',ring2,zt-.04,zt+.42,plain('podw',(.82,.79,.73),.6));prism('vin',sm(hp.buffer(-.15),1.2),zt+.3,zt+.43,plain('voidd',(.02,.05,.1),.1));mesh('vsoil',[(x,y,zt+.425) for x,y in sm(hp.buffer(.95),1.2)],[tuple(range(len(sm(hp.buffer(.95),1.2))))],plain('soilx',(.05,.035,.022),.95));globals()['HPOLY']=hp
     # penthouse pavilions with lifted glass crown
     for t,x0,x1,hh in((T[0],6,26,9.5),(T[1],6,24,6.5)):
-        y=t['y'];o=[(x0,y-9),(x1,y-9),(x1+3,y),(x1,y+9),(x0,y+9),(x0-2,y)];o=resample(chaikin(o,3),1.5);prism('pv',o,zt,zt+hh*.62,g['fac']);prism('pvr',[((a-x0)*1.1+x0-.9,(b-y)*1.1+y) for a,b in o],zt+hh*.62,zt+hh*.62+.5,g['white'],bev=.15)
+        y=t['y'];o=[(x0,y-9),(x1,y-9),(x1+3,y),(x1,y+9),(x0,y+9),(x0-2,y)];o=resample(chaikin(o,3),1.5);prism('pv',o,zt,zt+hh*.62,g['pav']);prism('pvr',[((a-x0)*1.1+x0-.9,(b-y)*1.1+y) for a,b in o],zt+hh*.62,zt+hh*.62+.5,g['white'],bev=.15)
         o2=[((a-x0)*.8+x0+1,(b-y)*.8+y) for a,b in o];prism('pv2',o2,zt+hh*.66,zt+hh,g['mos']);tube('pl',[(a,b,zt+hh) for a,b in o2],.1,g['cyan'],2,True).lightgroup='lamp'
     # -------- podium
     use(col('podium'));X1=84.;Y0=0.;Y1=95.;gz=2.6
@@ -319,12 +319,12 @@ def build(full=True):
         return p
     pw=water_mat('pool',True)
     SEA=[(1085,28),(1100,70),(1130,150),(1190,250),(1225,320),(1240,400),(1225,480),(1185,600),(1155,700),(1150,770),(1185,870),(1240,960),(1290,1050),(1315,1130),(1318,1210),(1290,1300),(1230,1420),(1180,1500),(1168,1565)]
-    pl=[S(*p) for p in SEA];pl=chaikin_open(pl,3);edge=pl;pool=[(X1+.25,Y1+5.)]+[(pl[0][0]+1,Y1+5)]+pl+[(X1+.25,0)];mesh('poolw',[(x,y,D+.72) for x,y in pool],[tuple(range(len(pool)))],pw)
+    pl=[S(*p) for p in SEA];pl=chaikin_open(pl,3);edge=pl;pool=[(X1+.25,Y1+5.)]+[(pl[0][0]+1,Y1+5)]+pl+[(X1+.25,0)];mesh('poolw',[(x,y,D+.72) for x,y in pool],[tuple(range(len(pool)))],pw).lightgroup='lamp'
     deckt=tex('ipe','wood_floor_deck',2.2,tint=(1.0,.82,.68));sand=M('sandm',lambda:(lambda n:(lambda v:(lambda h:n.done(n.bsdf(Base_Color=n.ramp(h,[(.3,(.42,.32,.2)),(.7,(.62,.5,.34))]),Roughness=.95,Normal=n.bump(n.math('ADD',n.noise(v,4,3),n.math('MULTIPLY',n.noise(v,45,4),.35)),.9,.05))))(n.noise(v,3,8,.7)))(n.co('Object',1)))(N('sandm')))
     BW=[(900,70),(1010,55),(1085,75),(1150,220),(1185,320),(1190,420),(1140,540),(1065,640),(1040,730),(1070,830),(1140,940),(1240,1050),(1285,1130),(1290,1200),(1260,1310),(1200,1430),(1172,1500)]
     path([(900,70),(1010,55),(1085,75),(1150,220),(1185,320),(1190,420),(1140,540),(1065,640),(1040,730),(1070,830),(1140,940),(1240,1050),(1285,1130),(1290,1200),(1260,1310),(1200,1430),(1172,1500)],3.0,D+.78,deckt,'boardwalk')
     poly([(1222,420),(1235,520),(1180,620),(1155,720),(1160,790),(1240,960),(1300,1060),(1310,1090),(1262,1060),(1160,930),(1090,830),(1062,730),(1085,640),(1160,540)],D+.8,sand,'beach')
-    jog=plain('jog',(.60,.20,.13),.85);loop=[(75,90),(180,100),(330,110),(520,90),(700,115),(860,135),(1010,190),(1110,270),(1135,350),(1100,430),(980,500),(880,570),(845,660),(870,760),(950,860),(1080,950),(1200,1050),(1262,1130),(1275,1190),(1230,1270),(1110,1370),(960,1430),(800,1445),(640,1400),(560,1400),(430,1470),(330,1480),(200,1415),(110,1415),(75,1480),(95,1525)]
+    jog=M('jog',lambda:(lambda n:(lambda v:(lambda f:n.done(n.bsdf(Base_Color=n.mix(n.math('MULTIPLY',n.noise(v,.7,5),.4),n.ramp(f,[(.35,(.26,.075,.045)),(.62,(.46,.15,.09)),(.72,(.60,.34,.26))]),(.24,.09,.06)),Roughness=.9,Normal=n.bump(f,.8,.01))))(n.noise(v,140,3,.7)))(n.co('Object',1)))(N('jog')));loop=[(75,90),(180,100),(330,110),(520,90),(700,115),(860,135),(1010,190),(1110,270),(1135,350),(1100,430),(980,500),(880,570),(845,660),(870,760),(950,860),(1080,950),(1200,1050),(1262,1130),(1275,1190),(1230,1270),(1110,1370),(960,1430),(800,1445),(640,1400),(560,1400),(430,1470),(330,1480),(200,1415),(110,1415),(75,1480),(95,1525)]
     path(loop,2.2,D+.16,jog,'jog');stone=tex('paver','pavement_03',3.,tint=(1.1,1.02,.92))
     path([(570,140),(740,150),(900,185),(1030,255),(1075,345),(1030,430),(900,510),(760,540),(640,560)],3.2,D+.14,stone);path([(40,930),(200,905),(400,890),(600,890),(780,905),(900,960),(1020,1010),(1170,1080),(1235,1150),(1240,1200),(1180,1290),(1060,1370),(900,1405)],2.8,D+.14,stone);path([(200,615),(360,640),(480,590),(650,580),(715,640),(740,750),(790,850),(830,920)],3.4,D+.15,stone)
     poly([(655,540),(900,520),(830,600),(760,690),(730,680),(700,590)],D+.15,stone)
@@ -339,7 +339,7 @@ def build(full=True):
         q=chaikin([S(*p) for p in pts],3);PP=Polygon(q)
         for lv in(0,1):
             zz=D+FH*(lv+1);o=resample(list(PP.buffer(1.3-.6*lv).exterior.coords)[:-1],.8);prism('sl',o,zz-.35,zz+.12,g['white'],bev=.08);tube('ld',[(x,y,zz-.36) for x,y in o],.05,g['warm'],1,True).lightgroup='lamp'
-            gl=resample(list(PP.buffer(-2.6).exterior.coords)[:-1],1.5);n=len(gl);zq=D+.15+FH*lv;mesh('pg',[v for x,y in gl for v in((x,y,zq),(x,y,zq+3.2))],[(2*i,2*((i+1)%n),2*((i+1)%n)+1,2*i+1) for i in range(n)],g['fac'])
+            gl=resample(list(PP.buffer(-2.6).exterior.coords)[:-1],1.5);n=len(gl);zq=D+.15+FH*lv;mesh('pg',[v for x,y in gl for v in((x,y,zq),(x,y,zq+3.2))],[(2*i,2*((i+1)%n),2*((i+1)%n)+1,2*i+1) for i in range(n)],g['pav'])
             for x,y in gl[::2]:box('pm',(x-.04,y-.04,zq),(x+.04,y+.04,zq+3.2),g['mull'])
             if lv==0:
                 for x,y in resample(list(PP.buffer(-.5).exterior.coords)[:-1],6.5):cyl('pcol',.34,3.2,g['white'],(x,y,D+.1),28)
@@ -347,7 +347,7 @@ def build(full=True):
         o=[(x,y) for x,y in resample(list(PP.buffer(-1.3).exterior.coords)[:-1],1.5)];prism('gs',o,D+2*FH+.1,D+2*FH+.45,grass);t['roofgreen']=PP
         c=list(PP.buffer(-3).exterior.coords);xs=[p[0] for p in c];box('plit',(min(xs),t['y']-7,D+3.0),(max(xs)-8,t['y']+7,D+3.04),emit('glit',(1,.75,.48),2.2)).lightgroup='lamp'
     # furniture on the deck
-    lc=bpy.data.collections.new('loungerC');use(lc);fw=plain('lfr',(.75,.73,.7),.4);cu=tex('lcu','rough_linen',.8,tint=(1.5,1.46,1.38))
+    lc=bpy.data.collections.new('loungerC');use(lc);fw=plain('lfr',(.75,.73,.7),.4);cu=tex('lcu','rough_linen',.8,tint=(2.72,1.8,1.06))
     box('b',(-1,-.33,.22),(.45,.33,.28),fw,.02);box('c',(-.98,-.31,.28),(.42,.31,.4),cu,.05,3)
     for x in(-.9,.35):
         for y in(-.28,.28):box('l',(x-.025,y-.025,0),(x+.025,y+.025,.24),fw)
@@ -389,11 +389,13 @@ def build(full=True):
     for y in np.arange(21.5,80,6.2):
         for x in((58.3,) if y<42 else (49.1,) if y>56 else ()):inst(um,(x,y,zr),0)
     for cx,cy in((52,46.5),(52,54)):
-        cyl('jac',1.7,.55,plain('podw',(.82,.79,.73),.6),(cx,cy,zr),64);cyl('jw',1.45,.02,pw,(cx,cy,zr+.55),64,.001);o=tube('jl',[(cx+math.cos(a)*1.47,cy+math.sin(a)*1.47,zr+.57) for a in np.linspace(0,6.283,60)[:-1]],.02,g['cyan'],2,True);o.lightgroup='lamp'
+        cyl('jac',1.7,.55,plain('podw',(.82,.79,.73),.6),(cx,cy,zr),64);cyl('jw',1.45,.02,pw,(cx,cy,zr+.55),64,.001).lightgroup='lamp';o=tube('jl',[(cx+math.cos(a)*1.47,cy+math.sin(a)*1.47,zr+.57) for a in np.linspace(0,6.283,60)[:-1]],.02,g['cyan'],2,True);o.lightgroup='lamp'
     use(bpy.data.collections['deck'])
     # rooftop planting and floor-22 greens
     for i in range(34):
         u=rnd.random();x,y=rnd.choice([(rnd.uniform(28,50),rnd.uniform(33,38)),(rnd.uniform(6,50),rnd.uniform(63,67)),(rnd.uniform(4,8),rnd.uniform(36,66)),(rnd.uniform(45,49),rnd.uniform(40,62)),(rnd.uniform(52,64),rnd.uniform(16,34))]);inst(rnd.choice(pal),(x,y,ROOF+4.1),rnd.random()*6,rnd.uniform(.5,.75))
+    for q_,st in((.75,.42),(.3,.5)):
+        for x,y in resample(list(HPOLY.buffer(q_).exterior.coords)[:-1],st):inst(rnd.choice(sh),(x,y,ROOF+4.6),rnd.random()*6.3,rnd.uniform(.5,.85))
     for t in T:
         r_=ring(t['P'].buffer(-1.0),1.0)
         for x,y in r_:inst(rnd.choice(sh[1:3]),(x,y,D+21*FH+.1),rnd.random()*6,rnd.uniform(1.8,3.2))
@@ -484,7 +486,7 @@ def site(g):
 SUNROT={}
 def sky(hdr,rotz,strength=1.,lg='day',sat=1.,hz=(.42,.66,.95,1)):
     w=bpy.data.worlds.new('w');bpy.context.scene.world=w;w.use_nodes=True;t=w.node_tree;t.nodes.clear();tc=t.nodes.new('ShaderNodeTexCoord');mp=t.nodes.new('ShaderNodeMapping');e=t.nodes.new('ShaderNodeTexEnvironment');b=t.nodes.new('ShaderNodeBackground');o=t.nodes.new('ShaderNodeOutputWorld');h=t.nodes.new('ShaderNodeHueSaturation')
-    e.image=bpy.data.images.load(A+f'h/{hdr}.exr');mp.inputs['Rotation'].default_value[2]=rotz;t.links.new(tc.outputs['Generated'],mp.inputs[0]);t.links.new(mp.outputs[0],e.inputs[0]);h.inputs['Saturation'].default_value=sat;t.links.new(e.outputs[0],h.inputs['Color']);x=t.nodes.new('ShaderNodeSeparateXYZ');t.links.new(tc.outputs['Generated'],x.inputs[0]);mr=t.nodes.new('ShaderNodeMapRange');t.links.new(x.outputs[2],mr.inputs[0]);mr.inputs[1].default_value=-.01;mr.inputs[2].default_value=.3;mr.inputs[3].default_value=.8;mr.inputs[4].default_value=0;mx=t.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs[7].default_value=hz;t.links.new(mr.outputs[0],mx.inputs[0]);t.links.new(h.outputs[0],mx.inputs[6]);lo=t.nodes.new('ShaderNodeMath');lo.operation='LESS_THAN';lo.inputs[1].default_value=-.004;t.links.new(x.outputs[2],lo.inputs[0]);m2=t.nodes.new('ShaderNodeMix');m2.data_type='RGBA';m2.inputs[7].default_value=(.10,.24,.33,1);t.links.new(lo.outputs[0],m2.inputs[0]);t.links.new(mx.outputs[2],m2.inputs[6]);t.links.new(m2.outputs[2],b.inputs[0]);b.inputs[1].default_value=strength;t.links.new(b.outputs[0],o.inputs[0]);w.lightgroup=lg
+    e.image=bpy.data.images.load(A+f'h/{hdr}.exr');mp.inputs['Rotation'].default_value[2]=rotz;t.links.new(tc.outputs['Generated'],mp.inputs[0]);t.links.new(mp.outputs[0],e.inputs[0]);h.inputs['Saturation'].default_value=sat;t.links.new(e.outputs[0],h.inputs['Color']);x=t.nodes.new('ShaderNodeSeparateXYZ');t.links.new(tc.outputs['Generated'],x.inputs[0]);mr=t.nodes.new('ShaderNodeMapRange');t.links.new(x.outputs[2],mr.inputs[0]);mr.inputs[1].default_value=-.01;mr.inputs[2].default_value=.3;mr.inputs[3].default_value=.8;mr.inputs[4].default_value=0;mx=t.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs[7].default_value=hz;t.links.new(mr.outputs[0],mx.inputs[0]);t.links.new(h.outputs[0],mx.inputs[6]);lo=t.nodes.new('ShaderNodeMath');lo.operation='LESS_THAN';lo.inputs[1].default_value=-.004;t.links.new(x.outputs[2],lo.inputs[0]);m2=t.nodes.new('ShaderNodeMix');m2.data_type='RGBA';m2.inputs[7].default_value=(.17,.24,.27,1);t.links.new(lo.outputs[0],m2.inputs[0]);t.links.new(mx.outputs[2],m2.inputs[6]);t.links.new(m2.outputs[2],b.inputs[0]);b.inputs[1].default_value=strength;t.links.new(b.outputs[0],o.inputs[0]);w.lightgroup=lg
     w.cycles.sampling_method='MANUAL';w.cycles.sample_map_resolution=2048
 def sun_of(hdr):
     import numpy as np

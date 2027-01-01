@@ -13,7 +13,7 @@ def boucle():
     def f():
         n=N('bouclep');v=n.co('Object',1);vo=n.n('TexVoronoi',feature='SMOOTH_F1');n.l(v,vo.inputs[0]);vo.inputs['Scale'].default_value=95;w=n.noise(v,60,4);h=n.math('ADD',vo.outputs[0],n.math('MULTIPLY',w,.6));c=n.ramp(h,[(.3,(.80,.74,.64)),(.9,(.50,.45,.37))]);return n.done(n.bsdf(Base_Color=c,Roughness=.95,Sheen_Weight=.5,Normal=n.bump(n.math('SUBTRACT',1,h),.9,.006)))
     return M('bouclep',f)
-linen=lambda:tex('linen','rough_linen',.7,tint=(1.5,1.46,1.38),bump=.4,sheen=.2);grey=lambda:velvet('greyv',(.25,.235,.215))
+linen=lambda:tex('linen','rough_linen',.7,tint=(2.72,1.8,1.06),bump=.4,sheen=.2);grey=lambda:velvet('greyv',(.25,.235,.215))
 def velvet(nm,c):
     def f():
         n=N(nm);v=n.co('Object',1);h=n.noise(v,9,4);lw=n.n('LayerWeight');lw.inputs[0].default_value=.35;k=n.mix(lw.outputs['Facing'],c,tuple(min(1,x*2.6+.02) for x in c));k=n.mix(n.ramp(h,[(.35,(0,0,0)),(.7,(.35,.35,.35))]),k,tuple(x*.55 for x in c))
@@ -138,7 +138,7 @@ def coffee(kind=0):
         lathe('c',[(0,.36),(.48,.36),(.5,.345),(.5,.32),(.48,.31),(0,.31)],wallmarble(),72);lathe('d',[(.47,.31),(.44,.12),(.45,.02),(.45,0),(0,0)],gold(),72);lathe('c2',[(0,.47),(.26,.47),(.27,.46),(.27,.45),(0,.44)],darkm(),56,(.42,-.34,0));lathe('d2',[(.05,.44),(.045,.03),(.2,.02),(.2,0),(0,0)],gold(),40,(.42,-.34,0))
     else:
         for x,y,r,h,m in((0,0,.42,.38,darkm()),(.5,.2,.28,.48,wallmarble()),(.42,-.34,.22,.3,darkm())):lathe('c',[(0,h),(r-.01,h),(r,h-.01),(r,h-.03),(0,h-.03)],m,64,(x,y,0));lathe('d',[(r*.55,h-.03),(r*.42,h*.5),(r*.6,0),(0,0)],gold(),48,(x,y,0))
-    inst(gltf('brass_vase_02'),(-.12,.1,.36 if kind==0 else .38),.4,.7);inst(gltf('calathea_orbifolia_01'),(.1,.15,.36),1,.42) if kind==0 else None;box('bk',(-.3,-.25,.36+.02*kind),(-.05,-.08,.385+.02*kind),plain('bookt',(.03,.2,.22),.5),.003);box('bk',(-.28,-.24,.385+.02*kind),(-.07,-.09,.405+.02*kind),plain('bookw',(.75,.72,.66),.5),.003)
+    inst(gltf('brass_vase_02'),(-.12,.1,.36 if kind==0 else .38),.4,.7);inst(var('anthurium_botany_01','_e'),(-.12,.1,.36+.2),1,.7) if kind==0 else None;box('bk',(-.3,-.25,.36+.02*kind),(-.05,-.08,.385+.02*kind),plain('bookt',(.03,.2,.22),.5),.003);box('bk',(-.28,-.24,.385+.02*kind),(-.07,-.09,.405+.02*kind),plain('bookw',(.75,.72,.66),.5),.003)
 def rug(w,l,mt,z=.012,round_=False):
     if round_:lathe('rug',[(0,z),(w-.01,z),(w,z-.006),(w,0)],mt,96,(0,0,0),True,(1,l/w))
     else:box('rug',(-w/2,-l/2,.0),(w/2,l/2,z),mt,.005)
@@ -280,7 +280,7 @@ def kitchen_run(L,n=4,sink=.5,hob=None,upper=True,h=H,hood=True):
     if upper:
         box('spl',(0,-.015,.9),(L,0,1.5),ct)
         with F(0,-.34):flute(L,h-2.15,wd,2.15,.04)
-        box('u',(0,-.34,1.5),(L,0,h),wd)
+        box('u',(0,-.34,1.5),(L,0,h),tex('fluw2','black_walnut_veneer_01',1.4,tint=(1.5,1.4,1.25),rough=.45,bump=.15))
         with F(0,-.341):cabinet(L,1.5,2.14,.02,ivory(),n,None,False);box('gs',(0,-.03,2.138),(L,0,2.152),gold());box('gs',(0,-.03,1.494),(L,0,1.504),gold())
         lamp(box('kl',(.03,-.3,1.488),(L-.03,-.285,1.494),warm(26)));lamp(light_area((L/2,-.28,1.47),L*.95,16,(1,.76,.5),sy=.03))
     if sink is not None:
@@ -296,7 +296,20 @@ def tv_wall(W,L,h=H,nm='tvart'):
     sc=plain('tvs',(.006,.007,.01),.06,coat=1.);box('tv',(L/2-.72,-.1,1.0),(L/2+.72,-.065,1.83),sc,.005);box('tvb',(L/2-.3,-.07,1.2),(L/2+.3,-.05,1.6),blk())
     box('un',(L/2-.95,-.42,.28),(L/2+.95,-.05,.58),walnut(),.006);box('unt',(L/2-.96,-.43,.58),(L/2+.96,-.05,.6),darkm(),.003);box('ung',(L/2-.95,-.425,.42),(L/2+.95,-.418,.428),gold());lamp(box('unl',(L/2-.9,-.2,.272),(L/2+.9,-.18,.279),warm(12)))
     inst(gltf('brass_vase_01'),(L/2+.78,-.24,.6),0,.8);inst(gltf('ceramic_vase_01'),(L/2-.8,-.24,.6),0,.6)
-def plant(x,y,k='potted_plant_01',s=1.,r=0):inst(gltf(k),(x,y,0),r,s)
+def soil():
+    def f():
+        n=N('soil');v=n.co('Object',1);h=n.noise(v,60,6,.7);return n.done(n.bsdf(Base_Color=n.ramp(h,[(.3,(.02,.014,.01)),(.7,(.10,.07,.045))]),Roughness=.95,Normal=n.bump(h,1.,.02)))
+    return M('soil',f)
+def plant(x,y,k='potted_plant_01',s=1.,r=0,pot=None):
+    """packs that come without a pot get a fluted planter with real soil"""
+    if k!='pachira_aquatica_01':inst(gltf(k),(x,y,0),r,s);return
+    big=s>=1.4;v=var(k,'_d' if big else '_c');h=.46 if big else .38;R_=.25 if big else .2;m=pot or plain('pot',(.80,.77,.71),.38,coat=.25)
+    n=72;pr=[(.74,0),(.78,.01),(1.,h-.03),(1.03,h-.012),(1.02,h),(.94,h),(.92,h-.05)];V=[]
+    for i in range(n):
+        a=2*math.pi*i/n
+        for j,(q,z) in enumerate(pr):rr=R_*q*(1-.03*(i%3==0)*(0<j<3));V.append((x+math.cos(a)*rr,y+math.sin(a)*rr,z))
+    w=len(pr);mesh('pot',V,[(i*w+j,((i+1)%n)*w+j,((i+1)%n)*w+j+1,i*w+j+1) for i in range(n) for j in range(w-1)],m,True);lathe('ps',[(0,h-.035),(R_*.5,h-.03),(R_*.94,h-.045)],soil(),40,(x,y,0));tube('pb',[(x+math.cos(a)*R_*.79,y+math.sin(a)*R_*.79,.02) for a in np.linspace(0,6.283,50)[:-1]],.012,gold(),3,True)
+    inst(v,(x,y,h-.05),r,(s/1.45 if big else s/1.2)*.95)
 def wc():
     box('wp',(-.45,0,0),(.45,.06,H),plain('tealglass',(.002,.045,.075),.06,coat=1.))
     for s in(-1,1):box('g',(s*.45-.012,-.012,0),(s*.45+.012,.06,H),gold())
@@ -308,7 +321,7 @@ def vanity(w=1.,h=H):
     box('t',(-w/2-.01,-.49,.82),(w/2+.01,-.01,.845),wallmarble(),.003);box('sh',(-w/2,-.45,.22),(w/2,-.01,.25),darkm(),.003)
     lathe('bs',[(0,.87),(.15,.865),(.185,.9),(.2,.97),(.21,.97),(.2,.89),(.16,.845),(0,.845)],porc(),48,(0,-.25,0),True,(1.15,.8));tube('tp',[(0,-.05,.845),(0,-.05,1.1),(0,-.07,1.13),(0,-.2,1.13),(0,-.21,1.1)],.011,gold())
     lathe('mr',[(0,0),(.4,0)],mirror(),72,(0,-.045,1.62)).rotation_euler.x=math.pi/2;tube('mf',[(math.cos(a)*.405,-.045,1.62+math.sin(a)*.405) for a in np.linspace(0,6.283,70)[:-1]],.012,gold(),4,True);lamp(tube('ml',[(math.cos(a)*.38,-.022,1.62+math.sin(a)*.38) for a in np.linspace(0,6.283,70)[:-1]],.01,warm(30),3,True))
-    inst(gltf('ceramic_vase_02'),(w/2-.14,-.25,.845),0,.5);inst(gltf('anthurium_botany_01'),(w/2-.14,-.25,.93),0,.35)
+    inst(gltf('ceramic_vase_02'),(w/2-.14,-.25,.845),0,.5);inst(var('anthurium_botany_01','_f'),(w/2-.14,-.25,.96),0,.7)
 def shower(w,d):
     mesh('sg',[(0,0,0),(w,0,0),(w,0,2.2),(0,0,2.2)],[(0,1,2,3)],gcl())
     for a,b in(((0,0,0),(0,0,2.2)),((w,0,0),(w,0,2.2)),((0,0,2.2),(w,0,2.2))):tube('sf',[a,b],.01,gold(),2)
