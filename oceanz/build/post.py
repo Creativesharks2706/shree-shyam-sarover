@@ -11,11 +11,19 @@ ENV={'1':('e-1',90),'3':('e-3',0),'l':('e-l',90),'f':('e-1',90)}
 def up(a,w,h,roll):
     from PIL import Image
     o=np.stack([np.asarray(Image.fromarray(a[...,c]).resize((w,h),Image.BICUBIC)) for c in range(3)],-1).clip(0);return np.roll(o,-int(w*roll/360),1)
+def seam(im):
+    """close the faint tone step where the two ends of a 360 image meet"""
+    w,h=im.size
+    if w!=2*h:return im
+    from PIL import Image
+    a=np.asarray(im).astype(np.float32);d=a[:,:3].mean(1)-a[:,-3:].mean(1);d[np.abs(d).max(1)>9]=0;k=np.hanning(41);k/=k.sum();d=np.stack([np.convolve(d[:,c],k,'same') for c in range(3)],-1)
+    n=w//12;r=(np.cos(np.linspace(0,np.pi,n))*.5+.5)[None,:,None]*.5;a[:,:n]-=d[:,None]*r;a[:,-n:]+=d[:,None]*r[:,::-1]
+    return Image.fromarray((a+.5).clip(0,255).astype(np.uint8))
 def save(a,f,exp,look):
     s=bpy.context.scene;s.view_settings.view_transform='AgX';s.view_settings.look=look;s.view_settings.exposure=exp;s.render.image_settings.file_format='PNG'
     h,w=a.shape[:2];im=bpy.data.images.new('o',w,h,float_buffer=True,alpha=False);im.colorspace_settings.name='Linear Rec.709';b=np.ones((h,w,4),np.float32);b[...,:3]=a[::-1];im.pixels.foreach_set(b.ravel());im.save_render(f+'.png',scene=s);bpy.data.images.remove(im)
     from PIL import Image,ImageFilter
-    Image.open(f+'.png').convert('RGB').filter(ImageFilter.UnsharpMask(1.4,45,2)).save(f+'.webp',quality=86,method=5);os.remove(f+'.png')
+    seam(Image.open(f+'.png').convert('RGB').filter(ImageFilter.UnsharpMask(1.4,45,2))).save(f+'.webp',quality=86,method=5);os.remove(f+'.png')
 TD=np.array((.30,.47,1.0),np.float32)
 def glow(L):  # soft bloom round lamps
     from PIL import Image
