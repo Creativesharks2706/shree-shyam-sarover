@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<title>Keshav Apartments in 3D</title>
+<meta name="claude:search" content="Keshav Apartments: a walkable 3D tour of a 15-storey residential tower with one furnished 4 BHK flat on every floor. Click a floor on the building, then walk through the hall, drawing room, dining, kitchen, four bedrooms, bathrooms and balcony with the arrow keys. Realistic baked light, marble and wood floors, animated people, day and night, doors and lights you can click. Also called a virtual property walkthrough or real estate 3D tour. The grounds have an entrance gate, park, pool, gym, games room, covered parking and children's play area, and the gate opens by itself when a luxury car drives in.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Walk through Keshav Apartments in 3D: 15 floors with one 4 BHK flat on each, a park, pool, gym and play area.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://walkthrough.thelandtrix.com/keshav-apartments/3d/">
+<meta property="og:title" content="Keshav Apartments">
+<meta property="og:description" content="Walk through the 15-storey tower and its furnished 4 BHK flat in 3D.">
+<meta property="og:image" content="https://walkthrough.thelandtrix.com/keshav-apartments/share.jpg">
+<link rel="icon" href="assets/logo-mark.svg">
+<meta name="theme-color" content="#0e3234">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keshav Apartments">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css?v=21">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the 15-storey tower"></canvas>
+
+<header id="intro">
+  <h1><img src="assets/logo-mark.svg" alt="" width="92" height="100"><span>Keshav<small>Apartments</small></span></h1>
+  <p>15 floors, one 4 BHK flat on each. <span class="ck">Click</span> a floor, a car or a place to go there.</p>
+</header>
+
+<div id="tag" hidden></div>
+
+<div id="where" hidden>
+  <strong id="wfloor"></strong><span id="wroom"></span>
+</div>
+
+<nav id="bar" aria-label="Views">
+  <button id="b-tour" type="button">Tour</button>
+  <button id="b-lift" type="button">Choose floor</button>
+  <button id="b-places" type="button">Places to visit</button>
+  <button id="b-out" type="button" hidden>View from outside</button>
+  <button id="b-car" type="button" hidden>Watch a car arrive</button>
+  <button id="b-night" type="button" aria-pressed="false">Night</button>
+  <button id="b-lamp" type="button" aria-pressed="true" hidden>Lights off</button>
+  <button id="b-map" type="button" aria-pressed="true" hidden>Hide plan</button>
+  <button id="b-help" type="button">How to move</button>
+</nav>
+<nav id="tog" aria-label="Options"></nav>
+<div id="stick" role="application" aria-label="Move to walk" hidden><i></i></div>
+<div id="cap" role="status" hidden></div>
+
+<section id="lift" hidden aria-label="Lift">
+  <div class="top"><h2>Which floor?</h2><button id="lift-x" type="button" aria-label="Close">✕</button></div>
+  <div id="keys"></div>
+</section>
+
+<section id="places" hidden aria-label="Places to visit">
+  <div class="top"><h2>Where would you like to go?</h2><button id="places-x" type="button" aria-label="Close">✕</button></div>
+  <div id="plist"></div>
+</section>
+
+<section id="help" hidden aria-label="How to move">
+  <div class="top"><h2>How to move</h2><button id="help-x" type="button" aria-label="Close">✕</button></div>
+  <dl class="desk">
+    <dt>↑ ↓</dt><dd>Walk forward and back, or hold the buttons on screen</dd>
+    <dt>← →</dt><dd>Turn left and right</dd>
+    <dt>Shift</dt><dd>Walk faster</dd>
+    <dt>Mouse or finger</dt><dd>Drag to look around</dd>
+    <dt>+ −</dt><dd>Zoom in and out. The mouse wheel works too</dd>
+    <dt>Click the ground</dt><dd>Walk to that spot</dd>
+    <dt>Click things</dt><dd>Go to a car, a floor, the pool or the gym. Open doors, switch the TV and lamps, call the lift</dd>
+  </dl>
+  <dl class="touch">
+    <dt>Tour</dt><dd>Sit back and see everything, one place after another</dd>
+    <dt>Round stick</dt><dd>Push up to walk, sideways to turn</dd>
+    <dt>One finger</dt><dd>Drag anywhere to look around</dd>
+    <dt>+ −</dt><dd>Zoom in and out. From outside you can pinch too</dd>
+    <dt>Tap the floor</dt><dd>Walk to that spot</dd>
+    <dt>Tap things</dt><dd>Go to a car, a floor or a place. Open doors, switch the TV and lamps, call the lift</dd>
+  </dl>
+  <h3>Model and photo credits</h3>
+  <p class="cr">Furniture: <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>, © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (simplified for the web).  Cars, from Sketchfab, CC BY 4.0, simplified: <a href="https://sketchfab.com/3d-models/1b9a4e0b06b546449a32c0b33d52b4ff">BMW M4 Competition</a> by samsidparty, <a href="https://sketchfab.com/3d-models/8a045bc6d5744992828026d7ff78c735">Audi A7</a> by daelus, <a href="https://sketchfab.com/3d-models/75d636ab26b1423ca61ffd0fd758fd0a">Audi RS5</a> by WillisChiejina, <a href="https://sketchfab.com/3d-models/8095e37cc664438d9e0995481280da97">Mercedes S-class</a> by SipanBareyan, <a href="https://sketchfab.com/3d-models/119c5e10733142b197aa53b86f6aeb04">Mercedes E Class</a> by Peter_D, <a href="https://sketchfab.com/3d-models/1f1dfa0adfc943039d3870a5b958f069">Mercedes EQE</a> by Casacade Models, <a href="https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c">Mercedes G-class</a> by Lexyc16, <a href="https://sketchfab.com/3d-models/d0820434bec045a2b141a4e1f71d192e">Range Rover Sport</a> by Weitstern, <a href="https://sketchfab.com/3d-models/1f614e803fc24946b83bdc2dd9926d62">Rolls Royce Ghost</a> by kurojishi. Car names belong to their makers, who are not connected with this project. Gym and games, from Sketchfab, CC BY 4.0, simplified: <a href="https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89">Treadmill Machine</a> by Sousinho, <a href="https://sketchfab.com/3d-models/15582d113ced44c4ad308aba2d9cefee">Billiard Concept</a> by Nilay Dindar, <a href="https://sketchfab.com/3d-models/b70954caef624015a7ab415189c7088f">Pool Table</a> by EpicRatt, <a href="https://sketchfab.com/3d-models/1303a318d4584639acef729b9fd296fc">Foosball Table</a> by owestgate, <a href="https://sketchfab.com/3d-models/868439c605cf441e83d54a5fcfd64ab6">Dumbbell Rack</a> by MH, <a href="https://sketchfab.com/3d-models/8e3109a049274de2941e7a2e014aa10d">Squat Rack With Bar</a> by Sousinho, <a href="https://sketchfab.com/3d-models/df5e938192244b82a1e59c7145030ee0">Gym Multiple</a> by Francesco Coldesina, <a href="https://sketchfab.com/3d-models/ebab27ba3cd14c75a36643919d3c2a71">Elliptical trainer</a> by r.m.kowalewski, <a href="https://sketchfab.com/3d-models/a914bf3651e3496ea708dc0782eca212">arcade machine</a> by Logotyp, <a href="https://sketchfab.com/3d-models/444b485039474d818aa661ca13ff4dff">Arcade Machine</a> by Nikita Borovkov, <a href="https://sketchfab.com/3d-models/57203e19a1514e57929000c9bb4a10df">Carrom</a> by mfb64, <a href="https://sketchfab.com/3d-models/90151fb0fb294e56b45e52b001a884db">Wooden Chess Set</a> by cmzw, <a href="https://sketchfab.com/3d-models/f92f1a8a1f5f4f8ab955d4e7ea9398af">Dartboard</a> by Russell Anderson, <a href="https://sketchfab.com/3d-models/dc73006f2e1d439b9d080e88c3225a24">Deck Chair</a> by Ruslan Malovsky, <a href="https://sketchfab.com/3d-models/c95b90fa1f24468783004cc34bdf7878">Bench Press</a> by sami uddin, <a href="https://sketchfab.com/3d-models/33d7aecfa8504b52b4740e684eb0eaca">Kettlebell</a> by Ya. People: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © Microsoft, MIT. Plants, decor, floors and sky: <a href="https://polyhaven.com">Poly Haven</a> and <a href="https://ambientcg.com">ambientCG</a>, CC0.</p>
+</section>
+
+<canvas id="map" width="460" height="352" hidden aria-label="Floor plan and your position"></canvas>
+<div id="pad" role="group" aria-label="Move">
+  <button type="button" data-k="up" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 5l8 11H4z"/></svg></button>
+  <button type="button" data-k="left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 12l11-8v16z"/></svg></button>
+  <button type="button" data-k="down" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M12 19L4 8h16z"/></svg></button>
+  <button type="button" data-k="right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 12L8 20V4z"/></svg></button>
+</div>
+<div id="zoom" role="group" aria-label="Zoom"><button id="z-in" type="button" aria-label="Zoom in">+</button><button id="z-out" type="button" aria-label="Zoom out">−</button></div>
+<div id="note" role="status" hidden></div>
+<canvas id="snap" hidden aria-hidden="true"></canvas>
+
+<div id="load"><div><img src="assets/logo-mark.svg" alt="" width="110" height="120"><p id="ltext">Keshav Apartments</p><div id="ltrack"><i id="lbar"></i></div><p id="lnum">0 MB</p></div></div>
+
+<script type="module" src="app.js?v=21"></script>
+</body>
+</html>

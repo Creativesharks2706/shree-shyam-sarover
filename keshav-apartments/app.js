@@ -4,7 +4,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildSite} from './site.js?v=5';
 import {buildCars, CAR} from './cars.js?v=5';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=5';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=6';
 import {buildLawn} from './lawn.js?v=5';
 import {buildLife} from './life.js?v=5';
 import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=5';
@@ -20,6 +20,9 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas = $('view');
 const strain = touch ? +(sessionStorage.getItem('ks-lost') || 0) : 0; // how often this phone ran out of graphics memory just now
 const PR = strain ? 1 : touch ? 1.5 : 1.75;
+// a touch more colour and contrast, done inside the picture itself: a CSS filter would cost phones a whole extra pass
+THREE.ShaderChunk.colorspace_fragment += `
+if ( linearToOutputTexel( vec4( .5 ) ).r > .6 ) { vec3 g = gl_FragColor.rgb; g = mix( vec3( dot( g, vec3( .213, .715, .072 ) ) ), g, 1.22 ); gl_FragColor.rgb = clamp( ( g - .5 ) * 1.07 + .5, 0., 1. ); }`;
 const renderer = new THREE.WebGLRenderer({canvas, antialias: !strain, powerPreference: 'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, PR));
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -291,13 +294,14 @@ function hover(n, e) {
 }
 
 /* ---------- moving between views ---------- */
+const keep = h => history.replaceState(null, '', location.pathname + location.search + h); // the address always opens the place you are in
 let fly = null; const look = new THREE.Vector3(9, 1.5, 62);
 function stopWatch() { if (!watch) return; watch = false; shiftView(); cam.fov = innerWidth < innerHeight ? 62 : 46; cam.updateProjectionMatrix(); ui(); }
 function watchCar() { if (watch) return stopWatch(); if (!cars) return; watch = true; hover(0); $('lift').hidden = $('help').hidden = $('places').hidden = true; label(null); cars.time = cars.drive.gate - 6; look.set(4, 1.5, 68); cam.clearViewOffset(); cam.fov = innerWidth < innerHeight ? 78 : 58; cam.updateProjectionMatrix(); ui(); }
 function say(t, ms = 3800) { const n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => n.hidden = true, ms); }
 function ui() {
   const inn = mode === 'in', gnd = mode === 'ground', walk_ = inn || gnd;
-  $('intro').hidden = mode !== 'out' || watch; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? L('Stop following', 'Stop') : L('Watch a car arrive', 'See a car'); $('b-car').setAttribute('aria-pressed', watch); $('where').hidden = !walk_; $('b-out').hidden = !walk_ && !touch; $('b-out').classList.toggle('on', !walk_ && !tourOn); $('b-lift').classList.toggle('on', inn && !tourOn); $('b-places').classList.toggle('on', gnd && !tourOn); $('b-tour').classList.toggle('on', tourOn); $('b-tour').textContent = tourOn ? 'Stop tour' : 'Tour'; $('stick').hidden = !touch || !walk_ || tourOn; document.body.classList.toggle('touring', tourOn); $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_;
+  $('intro').hidden = mode !== 'out' || watch; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? L('Stop following', 'Stop') : L('Watch a car arrive', 'See a car'); $('b-car').setAttribute('aria-pressed', watch); $('where').hidden = !walk_; $('b-out').hidden = false; $('b-out').classList.toggle('on', !walk_ && !tourOn); $('b-lift').classList.toggle('on', inn && !tourOn); $('b-places').classList.toggle('on', gnd && !tourOn); $('b-tour').classList.toggle('on', tourOn); $('b-tour').textContent = tourOn ? 'Stop tour' : 'Tour'; $('stick').hidden = !touch || !walk_ || tourOn; document.body.classList.toggle('touring', tourOn); $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_;
   $('map').hidden = !(walk_ && mapOn);
   $('wfloor').textContent = gnd ? 'Ground level' : floor ? ORD[floor] + ' floor' : ''; document.body.classList.toggle('walking', walk_);
   $('b-lift').textContent = L(inn ? 'Lift' : 'Choose floor', 'Floors');
@@ -312,12 +316,26 @@ async function warm(part) { // everything goes to the graphics chip while the bu
   const seen = new Set(), list = []; part.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap']) { const t = m[k]; if (t?.isTexture && t.image && !seen.has(t.source)) { seen.add(t.source); list.push(t); } } });
   for (const t of list) { const s = performance.now(); try { renderer.initTexture(t); } catch { } if (performance.now() - s > 3) await new Promise(r => requestAnimationFrame(r)); }
 }
-// draw the hidden parts once into a single dot, so that no shader or shape is left to prepare later
-function rehearse(part) {
-  const was = part.visible, cull = []; part.visible = true; part.traverse(o => { if (o.isMesh) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; if (!o.isReflector) o.visible = true; } });
-  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cam); renderer.setScissorTest(false);
-  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(mirrors[0].getRenderTarget()); part.traverse(o => { if (o.isReflector) o.visible = false; }); renderer.setScissorTest(false); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.toneMapping = tm; // the same once more the way mirrors draw it
-  cull.forEach(([o, c, v]) => { o.frustumCulled = c; o.visible = v; }); part.visible = was; renderer.render(scene, cam);
+// draw every part once into a single dot, a few in each picture, so that no shader or shape is left to prepare later
+const LAY = 7, dotCam = new THREE.PerspectiveCamera(); let mirrorsReady = false;
+async function rehearse(part) {
+  const all = part === scene, kinds = [mirrors[0], all && am && am.mirror].filter(Boolean).map(m => m.getRenderTarget()); // the gym mirror is made differently from the ones in the flat
+  const list = []; part.traverse(o => { if (o.isMesh && !o.isReflector && (all || !o.userData.met)) list.push(o); }); scene.traverse(o => o.isLight && o.layers.enable(LAY));
+  dotCam.layers.set(LAY); dotCam.far = 9000; dotCam.updateProjectionMatrix();
+  while (list.length) {
+    const t0 = performance.now();
+    while (list.length && performance.now() - t0 < 7) {
+      const few = list.splice(0, 6), back = []; for (const o of few) { o.userData.met = true; back.push([o, o.visible, o.frustumCulled]); o.layers.enable(LAY); o.frustumCulled = false; o.visible = true; for (let q = o.parent; q; q = q.parent) if (!q.visible) { back.push([q, false, q.frustumCulled]); q.visible = true; } }
+      dotCam.position.copy(cam.position); dotCam.updateMatrixWorld(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.autoClear = false; renderer.render(scene, dotCam); renderer.setScissorTest(false);
+      const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; for (const t of kinds) { renderer.setRenderTarget(t); renderer.render(scene, dotCam); } renderer.setRenderTarget(null); renderer.toneMapping = tm; renderer.autoClear = true; // the same once more the way mirrors draw it
+      for (const [o, v, c] of back.reverse()) { o.visible = v; o.frustumCulled = c; } for (const o of few) o.layers.disable(LAY);
+    }
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  if (all) for (const m of [am?.mirror, ...mirrors]) if (m) { // and each mirror once by itself, seen as one dot
+    const v = m.visible, pv = []; for (let q = m.parent; q; q = q.parent) { pv.push([q, q.visible]); q.visible = true; } m.layers.enable(LAY); m.visible = true; m.updateWorldMatrix(true, false); dotCam.position.set(0, 0, 2).applyMatrix4(m.matrixWorld); dotCam.lookAt(m.getWorldPosition(new THREE.Vector3())); dotCam.updateMatrixWorld();
+    const far = dotCam.far; dotCam.far = 3; dotCam.updateProjectionMatrix(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.autoClear = false; renderer.render(scene, dotCam); renderer.autoClear = true; renderer.setScissorTest(false); dotCam.far = far; dotCam.updateProjectionMatrix(); m.layers.disable(LAY); m.visible = v; pv.forEach(([q, w]) => q.visible = w); await new Promise(r => requestAnimationFrame(r));
+  }
 }
 // every change of place is a flight seen from outside: nothing ever goes dark
 const outFov = () => innerWidth < innerHeight ? 62 : 50;
@@ -332,10 +350,12 @@ async function flyTo(b, qb) { // up, across and down again, like a drone
 }
 async function prepare(part) { // shaders are built side by side in the background where the device allows it
   await warm(part); const a = renderer.compileAsync(part, cam, scene), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(mirrors[0].getRenderTarget());
-  const b = renderer.compileAsync(part, cam, scene); renderer.setRenderTarget(null); renderer.toneMapping = tm; await Promise.race([Promise.all([a, b]).catch(() => {}), wait(6000)]); rehearse(part);
+  const b = renderer.compileAsync(part, cam, scene); renderer.setRenderTarget(null); renderer.toneMapping = tm; await Promise.race([Promise.all([a, b]).catch(() => {}), wait(6000)]); await rehearse(part);
 }
-let mapOn = true, tourOn = false; const L = (a, b) => touch ? b : a; // short labels under the icons on phones
-async function goFloor(n) {
+let mapOn = true, tourOn = false; const L = (a, b) => b; // short labels beside the icons
+// where to stand for a good look at each room: x, z, then the point to look at
+const SPOTS = {hall: [10.7, 8.9, 5.4, 12.0], drawing: [12.1, 9.0, 15.8, 12.4], dining: [10.9, 5.9, 6.4, 7.3], kitchen: [7.7, 4.7, 7.2, 1], master: [4.7, 9.0, 1.0, 12.6], bed2: [17.3, 9.0, 21, 12.6], bed3: [4.7, 4.1, 1, .6], bed4: [17.3, 4.1, 21, .6], bathM: [3.3, 7.9, .4, 7], balcony: [6.4, 15.6, 16, 14.6]};
+async function goFloor(n, room) {
   if (n === 0) return goPlace(PLACES[1]);
   if (fly) return; stopWatch(); $('lift').hidden = true; hover(0);
   if (!ready) { pending = n; say('Bringing in the furniture, one moment', 60000); return; }
@@ -344,17 +364,17 @@ async function goFloor(n) {
     const b = new THREE.Vector3(8.0, floorY(n) + 1.65, 17.4); await flyTo(b, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(b, new THREE.Vector3(8.3, floorY(n) + 1.4, 8), cam.up)));
   }
   cutFrom(); floor = n; mode = 'in'; fly = null; face = null; lawn?.show(false); if (am) am.mirror.visible = false; shiftView(); placeFloors();
-  pos.set(12.8, 0, 6.35); yaw = Math.PI + .62; pitch = -.03; path = null; here = null; // entry, looking across dining and hall to the balcony
+  pos.set(12.8, 0, 6.35); yaw = Math.PI + .62; pitch = -.03; path = null; here = null; const at = SPOTS[room]; if (at) { const q = free(at[0], at[1]) ? at : nearFree(at[0], at[1]); pos.set(q[0], 0, q[1]); yaw = Math.atan2(-(at[2] - pos.x), -(at[3] - pos.z)); pitch = -.12; for (const d of doors) if (d.name !== 'main') setDoor(d, true, true); } // entry, looking across dining and hall to the balcony
   setDoor(doors.find(d => d.name === 'main'), false, true);
   cam.fov = innerWidth < innerHeight ? 78 : 64; cam.updateProjectionMatrix(); ui();
-  history.replaceState(null, '', '#floor-' + n);
+  keep('#floor-' + n + (at ? '/' + room : ''));
   cutTo(); canvas.focus({preventScroll: true});
   if (!goFloor.told && !tourOn) { goFloor.told = true; say(touch ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys. You can also click doors, the TV and lamps', 6500); }
 }
 async function goOut() {
   if (!isWalk() || fly) return; cutFrom();
-  mode = 'out'; here = null; face = null; path = null; lawn?.show(false); if (am) am.mirror.visible = false; placeFloors(); shiftView(); cam.fov = innerWidth < innerHeight ? 62 : 46; cam.updateProjectionMatrix(); orbit.d = orbit.td * .7; mirrors.forEach(m => m.visible = false); ui();
-  history.replaceState(null, '', location.pathname + location.search); cutTo();
+  mode = 'out'; floor = 0; here = null; face = null; path = null; lawn?.show(false); if (am) am.mirror.visible = false; placeFloors(); shiftView(); cam.fov = innerWidth < innerHeight ? 62 : 46; cam.updateProjectionMatrix(); orbit.d = orbit.td * .7; mirrors.forEach(m => m.visible = false); ui();
+  keep(''); cutTo();
 }
 /* ---------- places on the ground ---------- */
 async function goPlace(p) {
@@ -365,7 +385,7 @@ async function goPlace(p) {
     await flyTo(new THREE.Vector3(x + Math.sin(ang) * 9, 3, z + Math.cos(ang) * 9), new THREE.Quaternion().setFromEuler(new THREE.Euler(-.06, ang, 0, 'YXZ'))); }
   cutFrom(); mode = 'ground'; fly = null; floor = 0; placeFloors(); shiftView(); mirrors.forEach(m => m.visible = false);
   pos.set(x, 0, z); if (!free(x, z)) { const q = nearFree(x, z); pos.set(q[0], 0, q[1]); } yaw = ang; pitch = p.pitch ?? -.03; path = null; here = null; face = null; vel = 0;
-  cam.fov = innerWidth < innerHeight ? 78 : 66; cam.updateProjectionMatrix(); ui(); if (p.id) history.replaceState(null, '', '#' + p.id);
+  cam.fov = innerWidth < innerHeight ? 78 : 66; cam.updateProjectionMatrix(); ui(); if (p.id) keep('#' + p.id);
   cutTo(); canvas.focus({preventScroll: true});
   if (!goPlace.told && !tourOn) { goPlace.told = true; say(touch ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys or the buttons. Click a car, a floor or the ground to go there', 6500); }
 }
@@ -480,8 +500,8 @@ $('b-map').textContent = L(mapOn ? 'Hide plan' : 'Show plan', 'Plan');
 
 /* ---------- phone layout: round stick, icon menu ---------- */
 const sv = {x: 0, y: 0, id: null};
+document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('tog').append(...['b-night', 'b-lamp', 'b-car', 'b-map', 'b-help'].map($)); $('b-places').textContent = 'Places'; $('b-out').textContent = 'Outside'; $('b-help').textContent = 'Help'; $('b-lamp').textContent = 'Lights'; $('bar').append($('b-out'));
 if (touch) {
-  document.body.classList.add('ph'); $('tog').append(...['b-night', 'b-lamp', 'b-car', 'b-map', 'b-help'].map($)); $('b-places').textContent = 'Places'; $('b-out').textContent = 'Outside'; $('b-help').textContent = 'Help'; $('b-lamp').textContent = 'Lights'; $('bar').append($('b-out'));
   const st = $('stick'), kn = st.firstElementChild, mv = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sv.x = x; sv.y = y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; }, off = () => { sv.x = sv.y = 0; sv.id = null; kn.style.transform = ''; };
   st.addEventListener('pointerdown', e => { e.preventDefault(); sv.id = e.pointerId; st.setPointerCapture(e.pointerId); path = null; face = null; ring.visible = false; mv(e); }); st.addEventListener('pointermove', e => e.pointerId === sv.id && mv(e));
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, off); addEventListener('blur', off); st.addEventListener('contextmenu', e => e.preventDefault());
@@ -582,10 +602,10 @@ function walk(dt) {
   if (face && !path) { let a = Math.atan2(-(face.x - pos.x), -(face.z - pos.z)) - yaw; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; yaw += a * (1 - Math.exp(-4 * dt)); pitch = damp(pitch, -.16, 3, dt); if (Math.abs(a) < .02 || ptr.size || f || t) face = null; }
   if (moving && !calm) bob += dt * 8.2;
   cam.position.set(pos.x, (gnd ? Y0 : flat.position.y) + eye + (calm ? 0 : Math.sin(bob) * .012), pos.z); cam.rotation.set(pitch, yaw, 0, 'YXZ');
-  if (gnd) { const n = areaName(pos.x, pos.z); if (n !== here) { here = n; $('wroom').textContent = n; } am.mirror.visible = areaAt(pos.x, pos.z) === 'gym'; mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawSite(); } return; }
+  if (gnd) { const n = areaName(pos.x, pos.z); if (n !== here) { here = n; $('wroom').textContent = n; } am.mirror.visible = mirrorsReady && areaAt(pos.x, pos.z) === 'gym'; mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawSite(); } return; }
   const r = roomAt(pos.x, pos.z);
   if (r && r !== here) { here = r; $('wroom').textContent = ROOM[r] || ''; }
-  for (const m of mirrors) m.visible = m.userData.room === here || (here === 'passW' || here === 'passE' ? false : Math.hypot(m.position.x - pos.x, m.position.z - pos.z) < 2.2 && m.userData.room === here);
+  for (const m of mirrors) m.visible = mirrorsReady && m.userData.room === here;
   mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawMap(); }
 }
 function frame() {
@@ -625,7 +645,7 @@ if (touch) { // keep the phone awake while the tour is open, and recover if the 
 }
 
 /* ---------- start ---------- */
-let pending = 0;
+let tourSoon = false, pending = 0, pendingRoom = '';
 (async () => {
   try {
     const sizes = await (await fetch('assets/sizes.json')).json();
@@ -640,23 +660,24 @@ let pending = 0;
     tvTex = await tex('tv.jpg');
     renderer.compile(scene, cam);
     renderer.setAnimationLoop(frame);
-    const pl = PLACES.find(p => '#' + p.id === location.hash); if (pl) pendingPlace = pl; const m = location.hash.match(/^#floor-(\d+)$/); if (m && m[1] >= 1 && m[1] <= FLOORS) pending = +m[1];
+    const pl = PLACES.find(p => '#' + p.id === location.hash); if (pl) pendingPlace = pl; if (location.hash === '#evening') setNight(true); if (location.hash === '#tour') tourSoon = true; const m = location.hash.match(/^#floor-(\d+)(?:\/(\w+))?$/); if (m && m[1] >= 1 && m[1] <= FLOORS) { pending = +m[1]; pendingRoom = m[2]; }
     await wait(60); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 650);
     const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch: true}); placeFloors(); setTV('gym', true); setTV('games', true); await prepare(am.g); await prepare(site.all); am.set_ = true; try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
       await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games']].map(async c => { try { addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
     // furniture and people follow while the visitor looks at the building
     const fb = await bytes('assets/furn.glb', false); addFurniture((await parse(fb)).scene); setTV('hall', true); nearFirst(); await prepare(flat);
-    { ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p); } }
+    { ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p, pendingRoom); } }
     await Promise.all(CAST.map(async c => { try { addPerson(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } }));
     await Promise.all(site.kids.map(async ([n, x, y, z, a]) => { try { // sunlit people on the grounds
       const g = await parse(await bytes('assets/' + n + '.glb', false)), w = new THREE.Group(); w.add(g.scene); w.position.set(x, y, z); w.rotation.y = a * Math.PI / 180;
       g.scene.traverse(o => { if (o.isMesh) { const q = o.material; o.material = outdoor({map: q.map, color: q.color, name: q.name}); o.castShadow = true; o.frustumCulled = false; if (/opacity/.test(o.material.name)) { o.material.alphaTest = .35; o.material.transparent = false; o.material.side = THREE.DoubleSide; } } });
       scene.add(w); const mx = new THREE.AnimationMixer(g.scene); mx.w = w; mx.clipAction(g.animations[0]).setLoop(THREE.LoopPingPong).play(); outside.push(mx);
     } catch (e) { console.warn(n, e); } }));
-    buildCars({scene, parse, bytes, touch: true}).then(c => { cars = c; ui(); }).catch(e => console.warn('cars', e));
-    ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p); }
-    grounds.then(() => buildLife({scene, flat, parse, inside: m => { return interiorMaterial(m, 'person', 'hall', 'env'); }})).then(l => life = l).catch(e => console.warn('people', e));
+    const carsIn = buildCars({scene, parse, bytes, touch: true}).then(c => { cars = c; ui(); }).catch(e => console.warn('cars', e));
+    ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p, pendingRoom); }
+    const lifeIn = grounds.then(() => buildLife({scene, flat, parse, inside: m => { return interiorMaterial(m, 'person', 'hall', 'env'); }})).then(l => life = l).catch(e => console.warn('people', e));
+    Promise.all([carsIn, lifeIn]).then(() => prepare(scene)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; if (tourSoon) { tourSoon = false; startTour(); } }); // mirrors draw everything a second way: they start once all of it is ready
   } catch (e) { console.error(e); $('ltext') && ($('ltext').textContent = 'The 3D view could not load. Check your connection and reload the page.'); }
 })();
 // small hook used by the automated checks
-window.tour = {get life() { return life; }, get glide() { return glide; }, get cine() { return cine; }, startTour, stopTour, watchCar, goPlace, PLACES, goCar, outsideHit, get am() { return am; }, get site() { return site; }, THREE, free: (x, z) => free(x, z), get cars() { return cars; }, goFloor, setNight, setLamps, act, route, get state() { return {mode, floor, here, ready, x: pos.x, z: pos.z, yaw, frames, probes: 0, doors: doors.map(d => [d.name, d.open]), tv: tvOn, info: renderer.info.render}; }, look(x, z, y, p = 0) { pos.set(x, 0, z); yaw = y; pitch = p; path = null; }, orbit};
+window.tour = {renderer, scene, cam, get life() { return life; }, get glide() { return glide; }, get cine() { return cine; }, startTour, stopTour, watchCar, goPlace, PLACES, goCar, outsideHit, get am() { return am; }, get site() { return site; }, THREE, free: (x, z) => free(x, z), get cars() { return cars; }, goFloor, setNight, setLamps, act, route, get state() { return {mode, floor, here, ready, x: pos.x, z: pos.z, yaw, frames, all: mirrorsReady, doors: doors.map(d => [d.name, d.open]), tv: tvOn, info: renderer.info.render}; }, look(x, z, y, p = 0) { pos.set(x, 0, z); yaw = y; pitch = p; path = null; }, orbit};
