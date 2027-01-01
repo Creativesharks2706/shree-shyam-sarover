@@ -122,7 +122,7 @@ for (const [id, n, a, b, c, d, k, n2] of R) { const e = el('rect', { class: 'r' 
 $('fl').append(...Array.from({ length: 15 }, (_, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1; b.setAttribute('aria-label', ord(i + 1) + ' floor'); b.setAttribute('aria-pressed', i + 1 === fl); b.onclick = () => { fl = i + 1; [...$('fl').children].forEach((c, k) => c.setAttribute('aria-pressed', k === i)); show(); }; return b; })); show();
 
 // fetch the first part of the 3D quietly once the page is up, so that it opens quickly
-addEventListener('load', () => setTimeout(() => { if (navigator.connection?.saveData) return; for (const u of ['assets/p/shell.bin', 'app.js?v=21', 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; if (u[0] === 'h') l.crossOrigin = ''; document.head.append(l); } }, 2500));
+addEventListener('load', () => setTimeout(() => { if (navigator.connection?.saveData) return; for (const u of ['assets/p/shell.bin', 'app.js?v=22', 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; if (u[0] === 'h') l.crossOrigin = ''; document.head.append(l); } }, 2500));
 }</script>
 </body>
 </html>

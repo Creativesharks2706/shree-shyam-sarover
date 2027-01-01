@@ -216,7 +216,7 @@ function addMirrors() {
 // a mirror draws the room a second time: do that on every third picture only, and leave out what stands far outside
 function easy(r, far) {
   const draw = r.onBeforeRender; let n = 2;
-  r.onBeforeRender = (...q) => { if (++n % 3) return; const hid = [...others, lawn?.mesh, ...(far ? scene.children.filter(o => o.isInstancedMesh) : [site.all, am?.g])].filter(o => o?.visible); hid.forEach(o => o.visible = false); draw(...q); hid.forEach(o => o.visible = true); };
+  r.onBeforeRender = (...q) => { if (r.userData.now) n = 2; if (++n % 3) return; const hid = [...others, lawn?.mesh, ...(far ? scene.children.filter(o => o.isInstancedMesh) : [site.all, am?.g])].filter(o => o?.visible); hid.forEach(o => o.visible = false); draw(...q); hid.forEach(o => o.visible = true); };
 }
 
 /* ---------- TV ---------- */
@@ -320,7 +320,8 @@ async function warm(part) { // everything goes to the graphics chip while the bu
 const LAY = 7, dotCam = new THREE.PerspectiveCamera(); let mirrorsReady = false;
 async function rehearse(part) {
   const all = part === scene, kinds = [mirrors[0], all && am && am.mirror].filter(Boolean).map(m => m.getRenderTarget()); // the gym mirror is made differently from the ones in the flat
-  const list = []; part.traverse(o => { if (o.isMesh && !o.isReflector && (all || !o.userData.met)) list.push(o); }); scene.traverse(o => o.isLight && o.layers.enable(LAY));
+  const list = []; part.traverse(o => { if (o.isMesh && !o.isReflector && !o.userData.met) list.push(o); });
+  scene.traverse(o => { if (o.isLight) o.layers.enable(LAY); }); // without the lights the parts would be prepared in a form that is never used
   dotCam.layers.set(LAY); dotCam.far = 9000; dotCam.updateProjectionMatrix();
   while (list.length) {
     const t0 = performance.now();
@@ -332,9 +333,15 @@ async function rehearse(part) {
     }
     await new Promise(r => requestAnimationFrame(r));
   }
-  if (all) for (const m of [am?.mirror, ...mirrors]) if (m) { // and each mirror once by itself, seen as one dot
-    const v = m.visible, pv = []; for (let q = m.parent; q; q = q.parent) { pv.push([q, q.visible]); q.visible = true; } m.layers.enable(LAY); m.visible = true; m.updateWorldMatrix(true, false); dotCam.position.set(0, 0, 2).applyMatrix4(m.matrixWorld); dotCam.lookAt(m.getWorldPosition(new THREE.Vector3())); dotCam.updateMatrixWorld();
-    const far = dotCam.far; dotCam.far = 3; dotCam.updateProjectionMatrix(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.autoClear = false; renderer.render(scene, dotCam); renderer.autoClear = true; renderer.setScissorTest(false); dotCam.far = far; dotCam.updateProjectionMatrix(); m.layers.disable(LAY); m.visible = v; pv.forEach(([q, w]) => q.visible = w); await new Promise(r => requestAnimationFrame(r));
+  if (all && !mirrorsReady) for (const m of [am?.mirror, ...mirrors]) if (m) { // and each mirror by itself, seen as one dot, with what it shows added bit by bit
+    const see = [], eyeM = m.camera; (m === am?.mirror ? am.g : m === mirrors[0] ? flat : m).traverse(o => { if (o.isMesh && !o.isReflector) see.push(o); }); scene.traverse(o => { if (o.isLight) o.layers.enable(LAY - 1); });
+    while (see.length || eyeM.layers.mask !== 1) {
+      const few = see.splice(0, 60); if (few.length) { eyeM.layers.set(LAY - 1); few.forEach(o => o.layers.enable(LAY - 1)); } else eyeM.layers.set(0);
+      const v = m.visible, pv = []; for (let q = m.parent; q; q = q.parent) { pv.push([q, q.visible]); q.visible = true; }
+      m.layers.enable(LAY); m.visible = true; m.userData.now = true; m.updateWorldMatrix(true, false); dotCam.position.set(0, 0, 3).applyMatrix4(m.matrixWorld); dotCam.lookAt(m.getWorldPosition(new THREE.Vector3())); dotCam.updateMatrixWorld();
+      renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.autoClear = false; renderer.render(scene, dotCam); renderer.autoClear = true; renderer.setScissorTest(false);
+      m.layers.disable(LAY); m.visible = v; m.userData.now = false; pv.forEach(([q, w]) => q.visible = w); few.forEach(o => o.layers.disable(LAY - 1)); await new Promise(r => requestAnimationFrame(r));
+    }
   }
 }
 // every change of place is a flight seen from outside: nothing ever goes dark
@@ -676,7 +683,7 @@ let tourSoon = false, pending = 0, pendingRoom = '';
     const carsIn = buildCars({scene, parse, bytes, touch: true}).then(c => { cars = c; ui(); }).catch(e => console.warn('cars', e));
     ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p, pendingRoom); }
     const lifeIn = grounds.then(() => buildLife({scene, flat, parse, inside: m => { return interiorMaterial(m, 'person', 'hall', 'env'); }})).then(l => life = l).catch(e => console.warn('people', e));
-    Promise.all([carsIn, lifeIn]).then(() => prepare(scene)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; if (tourSoon) { tourSoon = false; startTour(); } }); // mirrors draw everything a second way: they start once all of it is ready
+    Promise.all([carsIn, grounds]).then(() => prepare(scene)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; if (tourSoon) { tourSoon = false; startTour(); } return lifeIn; }).then(() => prepare(scene)).catch(e => console.warn('prepare', e)); // mirrors draw everything a second way: they start once the building is ready, people who arrive later are prepared after that
   } catch (e) { console.error(e); $('ltext') && ($('ltext').textContent = 'The 3D view could not load. Check your connection and reload the page.'); }
 })();
 // small hook used by the automated checks
