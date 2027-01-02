@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-title" content="Keshav Apartments">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=40">
+<link rel="stylesheet" href="app.css?v=41">
 <link rel="stylesheet" href="loc.css?v=1">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -48,11 +48,12 @@
   <button id="b-night" type="button" aria-pressed="false">Night</button>
   <button id="b-lamp" type="button" aria-pressed="true" hidden>Lights</button>
   <button id="b-map" type="button" aria-pressed="true" hidden>Plan</button>
-  <button id="b-stat" type="button" aria-pressed="false">Sold or free</button>
+  <button id="b-stat" type="button" aria-pressed="false">Status</button>
   <button id="b-loc" type="button">Location</button>
   <button id="b-snd" type="button" aria-pressed="false">Music</button>
   <button id="b-design" type="button" hidden>Design</button>
   <button id="b-help" type="button">Help</button>
+  <button id="b-more" type="button" aria-expanded="false">More</button>
 </nav>
 <nav id="tog" aria-label="Options"></nav>
 <div id="stick" role="application" aria-label="Move to walk" hidden><i></i></div>
@@ -72,7 +73,7 @@
 </section>
 
 <section id="places" hidden aria-label="Places to visit">
-  <div class="top"><h2>Where would you like to go?</h2><button id="places-x" type="button" aria-label="Close">✕</button></div>
+  <div class="top"><h2>Places to visit</h2><button id="places-x" type="button" aria-label="Close">✕</button></div>
   <div id="plist"></div>
 </section>
 
@@ -104,7 +105,7 @@
   <div class="top"><div><h2 id="d-n"></h2><p id="d-k"></p></div><button id="deal-x" type="button" aria-label="Close">✕</button></div>
   <p id="d-s"></p><p id="d-p"></p><p id="d-e"></p>
   <div class="two"><button id="d-go" type="button">Walk inside</button><button id="d-lift" type="button">Go by lift</button></div>
-  <button id="d-tour" type="button">Show me this flat</button>
+  <button id="d-tour" type="button">Automatic tour of this flat</button>
   <a id="d-wa" target="_blank" rel="noopener"></a>
   <div class="two"><a id="d-v" target="_blank" rel="noopener">Book a site visit</a><button id="d-cmp" type="button" aria-pressed="false">Add to compare</button></div>
   <table id="d-t"></table>
@@ -143,6 +144,6 @@
 
 <div id="load"><div><img src="assets/logo-mark.svg" alt="" width="110" height="120"><p id="ltext">Keshav Apartments</p><div id="ltrack"><i id="lbar"></i></div><p id="lnum">0 MB</p></div></div>
 
-<script type="module" src="app.js?v=40"></script>
+<script type="module" src="app.js?v=41"></script>
 </body>
 </html>

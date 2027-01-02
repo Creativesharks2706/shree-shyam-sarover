@@ -1,13 +1,13 @@
 // Entrance lobby, gym, games room and covered parking: baked light, room reflections, places to visit.
 import * as THREE from 'three';
-import {extraArea, NAMES, LAP} from './shops.js?v=9';
-import {WEST_PLACES, CX} from './west.js?v=9';
-import {TOWER} from './towers.js?v=9';
+import {extraArea, NAMES, LAP} from './shops.js?v=10';
+import {WEST_PLACES, CX} from './west.js?v=10';
+import {TOWER} from './towers.js?v=10';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 export const Y0 = .13;
 // name, walk-in spot, what to face, footprint for clicking on it from outside
 export const PLACES = [
-  {id: 'gate', name: 'Entrance gate', at: [13.4, 44.6], look: [9, 60], box: [2, 20, 56, 62, 9]},
+  {id: 'gate', name: 'Entrance gate', at: [11, 43.6], look: [11, 60], box: [2, 20, 56, 62, 9]},
   {id: 'lobby', name: 'Tower A lobby', at: [11, 10.8], look: [11.4, 2], box: [3, 19, 11.5, 21.5, 4]},
   WEST_PLACES[0],
   {id: 'parking', name: 'Car parking', at: [31.4, -20.4], look: [6, -36], box: [-12.4, 34.4, -46.4, -17.6, 3.8]},
@@ -45,8 +45,9 @@ export async function buildAmenities({scene, parse, bytes, tex, plan, rooms, sha
       else if (kind === 'T') { mat = new THREE.MeshBasicMaterial({color: 0x050608}); mat.userData.tv = room; tvMats.push(mat); }
       else mat = interiorMaterial(src, mk, /^(ver|sv|cv)$/.test(room) ? 'ext' : room, m.geometry.getAttribute('aLM') ? 'lm' : m.geometry.getAttribute('aLD') ? 'vl' : 'env', set);
       if (/^products/.test(mk)) { mat.alphaTest = .5; mat.transparent = false; mat.side = THREE.DoubleSide; mat.map.anisotropy = touch ? 2 : 8; }
+      if (room === 'lob' && mk === 'ceil') mat.color.setRGB(1.1, 1.1, 1.12);
       const o = new THREE.Mesh(m.geometry, mat); o.userData = {kind, room, mk, name: mk}; if (kind === 'G') o.renderOrder = 2; g.add(o); if (kind !== 'G') pick.push(o);
-      if (room === 'lob') { const c = new THREE.Mesh(m.geometry, kind === 'G' ? mat : interiorMaterial(src, mk, 'lobB', m.geometry.getAttribute('aLM') ? 'lm' : m.geometry.getAttribute('aLD') ? 'vl' : 'env', set)); c.position.x = TOWER.B.dx; c.userData = {kind, room: 'lobB', mk, name: mk}; c.renderOrder = o.renderOrder; g.add(c); if (kind !== 'G') pick.push(c); } // the second tower has the same lobby
+      if (room === 'lob') { const c = new THREE.Mesh(m.geometry, kind === 'G' ? mat : interiorMaterial(src, mk, 'lobB', m.geometry.getAttribute('aLM') ? 'lm' : m.geometry.getAttribute('aLD') ? 'vl' : 'env', set)); c.position.x = TOWER.B.dx; if (mk === 'ceil') c.material.color.copy(mat.color); c.userData = {kind, room: 'lobB', mk, name: mk}; c.renderOrder = o.renderOrder; g.add(c); if (kind !== 'G') pick.push(c); } // the second tower has the same lobby
       if (file === 'ext.glb' && room !== 'ext' && kind !== 'S' && kind !== 'G') { m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()); far.push([o, c.x < 0 ? -33 : 53, c.x < 0 ? -15 : -35]); }
     }
     return set;

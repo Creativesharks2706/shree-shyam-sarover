@@ -1,8 +1,8 @@
 // Both towers from outside: every flat is one small building block, repeated, with a picture of its real rooms behind the glass.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {outdoor} from './light.js?v=9';
-import {FLOORS, BASE, STOREY, TYPES, TYPE, POOL_FLOORS, TOWER, ZC, CW, floorY, allFlats} from './flats.js?v=9';
+import {outdoor} from './light.js?v=10';
+import {FLOORS, BASE, STOREY, TYPES, TYPE, POOL_FLOORS, TOWER, ZC, CW, floorY, allFlats} from './flats.js?v=10';
 export {FLOORS, BASE, STOREY, TYPES, TYPE, POOL_FLOORS, TOWER, ZC, CW, floorY, allFlats};
 
 export function buildTowers({scene, all, T, rep, U, flats, touch, pics}) {
@@ -37,7 +37,7 @@ export function buildTowers({scene, all, T, rep, U, flats, touch, pics}) {
     for (const [e, s] of [[a, -1], [b, 1]]) { const o = s < 0 ? [e - .12, e - .02] : [e + .02, e + .12], u = (z0, z1, m, d = 0) => put(m, box(o[0] - (s < 0 ? d : 0), o[1] + (s > 0 ? d : 0), BASE - .4, top, z0, z1)); u(-8.3, ZC - .1, 'wall'); u(ZC + CW + .1, 14.1, 'wall'); u(-6.6, -4.4, 'stone', .08); u(-1.4, .3, 'stone', .08); u(5.6, 7.3, 'stone', .08); u(10.6, 12.8, 'stone', .08);
       for (let f = 1; f <= FLOORS; f++) { const y = floorY(f); put('wall', box(...o, y - .4, y + .5, ZC - .1, ZC + CW + .1)); put('wall', box(...o, y + 2.5, y + 3.1, ZC - .1, ZC + CW + .1)); put('lit', box(o[0] + .03, o[1] - .03, y + .5, y + 2.5, ZC - .1, ZC + CW + .1)); put('dark', box(o[0] - .02, o[1] + .02, y + .5, y + 2.5, ZC + CW / 2 - .03, ZC + CW / 2 + .03)); } }
     put('stone', box(c0, c1, BASE - .4, top, -8.3, -8.1)); for (let x = c0 + .5; x < c1 - .3; x += .62) put('dark', box(x, x + .12, BASE, top, -8.5, -8.3)); for (let f = 1; f <= FLOORS; f++) put('lit', box((c0 + c1) / 2 - .8, (c0 + c1) / 2 + .8, floorY(f) + .6, floorY(f) + 2.4, -8.32, -8.29));
-    put('wall', box(a - .12, b + .12, 3.95, 4.2, -8.3, 14.1)); put('dark', box(a - .2, b + .2, top, top + .12, -8.4, 14.2)); put('wall', box(a - .1, b + .1, top + .1, top + .4, -8.3, 14.1));
+    put('wall', box(a - .12, b + .12, 4.1, 4.2, -8.3, 14.1)); put('dark', box(a - .2, b + .2, top, top + .12, -8.4, 14.2)); put('wall', box(a - .1, b + .1, top + .1, top + .4, -8.3, 14.1));
     for (const w of [[a - .1, b + .1, -8.3, -8.1], [a - .1, b + .1, 13.9, 14.1], [a - .1, a + .1, -8.1, 13.9], [b - .1, b + .1, -8.1, 13.9]]) put('wall', box(w[0], w[1], top + .4, top + 1.5, w[2], w[3]));
     put('wall', box(c0 - .5, c1 + .5, top + .4, top + 4.2, -3.5, 2.2)); put('dark', box(c0 - .8, c1 + .8, top + 4.2, top + 4.5, -3.8, 2.5)); for (const s of [0, 1]) { const px = s ? b - 15 : a + 4; for (let i = 0; i < 8; i++) put('dark', box(px + i * 1.42, px + i * 1.42 + .16, top + 3.1, top + 3.35, 4.6, 13.2)); for (const x of [px, px + 10]) for (const z of [5, 12.8]) put('dark', box(x, x + .28, top + .4, top + 3.1, z, z + .28)); put('deck', box(px - .3, px + 10.6, top + .4, top + .5, 4.4, 13.4)); put('green', box(px - .2, px + 10.5, top + .5, top + 1, 4.5, 4.9)); }
     for (const x of pillars(k)) for (const z of [-7.4, 13.2]) put('stone', box(x, x + .7, 0, 4, z, z + .7));

@@ -1,7 +1,7 @@
 // Party lawn, jogging track and car charging: drawn with the same merged, one-mesh-per-colour parts as the rest of the grounds.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {TRACK, LAP, LAWN, TABLES, PAVE} from './shops.js?v=9';
+import {TRACK, LAP, LAWN, TABLES, PAVE} from './shops.js?v=10';
 
 export function buildExtras({all, std, box, rod, disc, put, mat, tube, bench, sign, board, small, lampAt, T, rep}) {
   mat('front', {map: rep(T.paver, 1, 1, 3), color: 0xf0ddc2}); mat('cloth', {color: 0xfbf6ec}); mat('blush', {color: 0xe9b7b0}); mat('carpet', {color: 0x8e1f2b}); mat('evg', {color: 0x1f9d57, emissive: 0x1f9d57, emissiveIntensity: .35}); mat('evw', {color: 0xf4f6f5, emissive: 0xffffff, emissiveIntensity: .25}); mat('evs', {color: 0x0c1a1c, emissive: 0x39e0a0, emissiveIntensity: .5});

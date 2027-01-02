@@ -1,9 +1,9 @@
 // Keshav Apartments grounds: entrance gate, signs, park, children's play area, sports court.
 import * as THREE from 'three';
-import {outdoor} from './light.js?v=9';
-import {buildExtras} from './extras.js?v=9';
-import {buildWest} from './west.js?v=9';
-import {extraKeep} from './shops.js?v=9';
+import {outdoor} from './light.js?v=10';
+import {buildExtras} from './extras.js?v=10';
+import {buildWest} from './west.js?v=10';
+import {extraKeep} from './shops.js?v=10';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const petal = r => matchMedia('(pointer:coarse)').matches ? new THREE.OctahedronGeometry(r * 1.1) : new THREE.SphereGeometry(r, 6, 5); // six hundred flowers: keep them light on phones

@@ -150,3 +150,17 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offs
 .lap .touch{display:none}.lap #lift,.lap #deal,.lap #design{top:18px}.touring #twr,.touring #tog{display:none}
 @media(min-width:701px){body:has(#lift:not([hidden])) #map,body:has(#deal:not([hidden])) #map,body:has(#design:not([hidden])) #map{visibility:hidden}}
 @media(min-width:900px){.lap:has(#deal:not([hidden])) #bar,.lap:has(#design:not([hidden])) #bar{left:calc(50% - 200px)}.lap:has(#lift:not([hidden])) #bar{left:calc(50% - 290px)}.lap:has(:is(#deal,#design,#lift):not([hidden])) :is(#pad,#zoom){display:none!important}}
+
+/* phones: less on top of the picture */
+#b-more{display:none}#pl-t small{font-weight:500;font-size:13px;color:#c8d3cf;margin-left:10px;display:inline!important}.lap #pl-t small{display:none!important}
+#b-deal{display:flex;align-items:center;gap:8px;white-space:nowrap}#b-deal::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 0 2px #fff8}#deal th{white-space:nowrap}.top{align-items:center;margin-bottom:10px}#deal .top{align-items:start}
+.ph:not(.lap) #map{pointer-events:auto}
+.ph:not(.lap) #tog #b-more{display:flex;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z'/%3E%3C/svg%3E")}
+.ph:not(.lap) #tog:not(.open) button:not(#b-more):not(#b-design):not(#b-stat){display:none}.ph:not(.lap) #tog:not(.open) #b-night{display:flex}.ph:not(.lap) #tog:not(.open):has(#b-design:not([hidden])) #b-night{display:none}
+.ph:not(.lap) #b-deal{left:98px;top:calc(var(--pt) + 74px);min-height:44px;padding:0 14px}
+.sheet.ph:not(.lap) :is(#tog,#b-deal,#stick,#zoom,#twr,#legend,#map),.moving.ph:not(.lap) :is(#tog,#b-deal,#zoom,#map){visibility:hidden}
+.panel.ph:not(.lap) #note{top:calc(var(--pt) + 74px);bottom:auto}
+@media(max-width:700px){#filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}#filt button{flex:none}#plate{min-width:590px}#lift .scroll{margin-inline:-16px;padding-inline:16px}.cnt{gap:4px 14px;font-size:15px;margin:10px 0 8px}#lift h3{margin:10px 0 6px}#keys{margin-inline:-16px;padding-inline:16px}#places{padding:14px 16px max(16px,env(safe-area-inset-bottom));max-height:80%}.top h2{font-size:24px}#design .chips button,#design .sw button{min-height:44px}}
+.lap #tog #b-more{display:none}
+.ph:not(.lap) #tog:not(.open) #b-car[aria-pressed=true]:not([hidden]){display:flex!important}
+@media(orientation:landscape) and (max-height:500px){.ph:not(.lap) #b-deal{left:12px}}

@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {buildSite} from './site.js?v=9';
-import {buildCars, CAR} from './cars.js?v=9';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=9';
-import {shopWalls, clearGround, openLawn, lawnBare, TRACK} from './shops.js?v=9';
-import {loadSales, STATUS, KIND, ORDN, crore, lakh, rupees, emi, parkFacing} from './sales.js?v=9';
-import {FLOORS, BASE, STOREY, TOWER, TYPE, POOL_FLOORS, allFlats, floorY, ZC, CW} from './towers.js?v=9';
-import {makeInside, makeLift, numbers, writeNumbers, WALLS, FLOOR_SETS, STYLES, KEYS} from './inside.js?v=9';
-import {westWalls, westGrass, westBare} from './west.js?v=9';
-import {buildLawn} from './lawn.js?v=9';
-import {buildLife} from './life.js?v=9';
-import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=9';
+import {buildSite} from './site.js?v=10';
+import {buildCars, CAR} from './cars.js?v=10';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=10';
+import {shopWalls, clearGround, openLawn, lawnBare, TRACK} from './shops.js?v=10';
+import {loadSales, STATUS, KIND, ORDN, crore, lakh, rupees, emi, parkFacing} from './sales.js?v=10';
+import {FLOORS, BASE, STOREY, TOWER, TYPE, POOL_FLOORS, allFlats, floorY, ZC, CW} from './towers.js?v=10';
+import {makeInside, makeLift, numbers, writeNumbers, WALLS, FLOOR_SETS, STYLES, KEYS} from './inside.js?v=10';
+import {westWalls, westGrass, westBare} from './west.js?v=10';
+import {buildLawn} from './lawn.js?v=10';
+import {buildLife} from './life.js?v=10';
+import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=10';
 
 /* ---------- basics ---------- */
 const $ = id => document.getElementById(id);
@@ -209,7 +209,7 @@ function ui() {
   const inn = mode === 'in', gnd = mode === 'ground', walk_ = inn || gnd, fl = inn && !!slot, c = (id, on) => $(id).classList.toggle('on', on);
   $('intro').hidden = mode !== 'out' || watch; $('twr').hidden = mode !== 'out' || watch || tourOn; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? 'Stop' : 'See a car'; $('b-car').setAttribute('aria-pressed', watch); $('where').hidden = !walk_ || doll; c('b-out', !walk_ && !tourOn); c('b-lift', inn && !tourOn); c('b-places', gnd && !tourOn); c('b-tour', tourOn); $('b-tour').textContent = tourOn ? 'Stop' : 'Tour';
   $('stick').hidden = !touch || !walk_ || tourOn || doll || !!held; document.body.classList.toggle('touring', tourOn); $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_; $('map').hidden = !(walk_ && mapOn) || doll; $('b-design').hidden = !fl; $('b-stat').hidden = walk_ || !sales; $('b-loc').hidden = walk_; $('b-stat').setAttribute('aria-pressed', statOn); $('b-snd').setAttribute('aria-pressed', !!music && !music.paused);
-  site?.towers.veil(statOn && mode === 'out'); $('legend').hidden = !(statOn && mode === 'out'); $('b-deal').hidden = !(fl && sales) || doll; if (fl && sales) { const s = sales.status(slot); $('b-deal').textContent = s === 'sold' ? 'Sold. See details' : crore(sales.price(slot).total) + ', ' + STATUS[s][0].toLowerCase(); } $('ctl').hidden = !tourOn;
+  site?.towers.veil(statOn && mode === 'out'); $('legend').hidden = !(statOn && mode === 'out'); $('b-deal').hidden = !(fl && sales) || doll; if (fl && sales) { const s = sales.status(slot); $('b-deal').textContent = s === 'sold' ? 'Sold' : crore(sales.price(slot).total); $('b-deal').style.setProperty('--k', STATUS[s][1]); $('b-deal').setAttribute('aria-label', `${STATUS[s][0]}. See price and details`); } document.body.classList.toggle('moving', !!held); menu(); $('ctl').hidden = !tourOn;
   $('wfloor').textContent = gnd ? 'Ground level' : slot ? `Flat ${slot.id}` : floor ? `${ORDN(floor)} floor, Tower ${tower}` : ''; document.body.classList.toggle('walking', walk_); document.body.classList.toggle('doll', doll); $('b-lift').textContent = 'Flats'; $('doll-x').hidden = !doll;
   const n = picks.length; $('cmp').hidden = !n || tourOn || mode !== 'out'; $('cmp').textContent = n === 1 ? 'Compare: 1 flat, add one more' : `Compare ${n} flats`;
 }
@@ -259,7 +259,7 @@ const spot = r => { // a good place to stand in a room, and what to look at
   const P = S.plan, R = P.rooms[r], m = P.main, mx = (m[0] + m[1]) / 2, cx = (R[0] + R[1]) / 2, cz = (R[2] + R[3]) / 2, d = P.doors.find(q => q.name === r);
   if (r === 'living') return {at: [Math.min(Math.max(mx, R[0] + .7), R[1] - .7), Math.max(1.3, R[2] + .5)], look: [cx, 9], tilt: -.08}; if (r === 'balcony') return S.key === 'p' ? {at: [1.5, 11.2], look: [8.2, 14.6], tilt: -.16} : {at: [cx, 10.95], look: [cx + 2, 40], tilt: -.1};
   if (r === 'kitchen') return {at: [R[1] + .5, 1.75], look: [.9, .9], tilt: -.16}; if (r === 'pooja') return {at: [cx, 2.9], look: [cx, .2], tilt: -.06}; if (r === 'pass') return {at: [R[0] + .5, cz], look: [R[1], cz]}; if (!d) return {at: [cx, cz], look: [cx, R[3]]};
-  const s = d.p?.c ?? d.c, mid = (d.a + d.b) / 2, big = /^(bed|master)/.test(r); if (d.ax === 'x') { const k = cz > s ? 1 : -1; return {at: [mid, s + k * (big ? .7 : .55)], look: big ? [cx + (cx - mid) * .5, cz + .6] : [cx + (cx - mid) * .4, cz - k * .1], tilt: -.16}; } const k = cx > s ? 1 : -1; return {at: [s + k * (big ? 1.3 : .55), mid + (big ? .1 : 0)], look: big ? [cx - k * .4, cz + 1.2] : [cx - k * .3, cz + .1], tilt: -.16}; };
+  const s = d.p?.c ?? d.c, mid = (d.a + d.b) / 2, big = /^(bed|master)/.test(r); if (d.ax === 'x') { const k = cz > s ? 1 : -1; if (r === 'bathM') return {at: [mid, s + k], look: [mid - 1.35, s - 2], tilt: -.3}; return {at: [mid, s + k * (big ? .7 : .55)], look: big ? [cx + (cx - mid) * .9, cz + .5] : [cx + (cx - mid) * .4, cz - k * .1], tilt: -.16}; } const k = cx > s ? 1 : -1; return {at: [s + k * (big ? 1.3 : 1), mid + (big ? .1 : 0)], look: big ? [cx + k * .9, cz + 1.1] : [cx - k * .3, cz + .1], tilt: -.16}; };
 function stand(p) { let [x, z] = p.at; if (!free(x, z)) [x, z] = nearFree(x, z); pos.set(x, 0, z); yaw = Math.atan2(-(p.look[0] - x), -(p.look[1] - z)); pitch = p.tilt ?? -.05; path = null; vel = 0; }
 async function goFlat(f, room, cut) { // straight into a flat: fly to its balcony, then stand inside
   if (fly) return; stopWatch(); closeAll(); if (!ready) { pending = [f, room]; say('Opening the flats, one moment', 60000); return; } fly = true;
@@ -287,12 +287,12 @@ let pressed = null;
 async function ride(want) { // call the lift, step in, press a button, watch the floors go by, step out
   if (held || fly) return; await lift.ready; if (!lift.cab) return; fly = true; const g = mode === 'ground', t = g ? (pos.x < -56 ? 'B' : 'A') : tower, h = lift.halls[(g ? 'G' : 'C') + t], from = g ? 'G' : floor; hold();
   const i = Math.abs(held.x - h.g.position.x - h.lifts[0]) <= Math.abs(held.x - h.g.position.x - h.lifts[1]) ? 0 : 1, X = h.g.position.x + h.lifts[i], Z = h.g.position.z + h.z; await dolly(X, Z + 1.35, {to: 0, tilt: 0});
-  lift.call(h, true); blip(880, .07); lift.park(h, i); if (lift.floor !== from) { lift.floor = from === 'G' ? 2 : from > 2 ? from - 2 : from + 2; await lift.travel(from, () => true); } else await wait(450); ding(); lift.call(h, false); await lift.doors(1); $('wroom').textContent = 'Lift'; here = 'cab'; await dolly(X + .1, Z - .9, {to: 0, tilt: 0, ms: 1300}); await dolly(X + .2, Z - 1.16, {to: 2.42, tilt: -.33, ms: 1200});
+  lift.call(h, true); blip(880, .07); lift.park(h, i); if (lift.floor !== from) { lift.floor = from === 'G' ? 2 : from > 2 ? from - 2 : from + 2; await lift.travel(from, () => true); } else await wait(450); ding(); lift.call(h, false); await lift.doors(1); $('wroom').textContent = 'Lift'; here = 'cab'; await dolly(X + .1, Z - .9, {to: 0, tilt: 0, ms: 1300}); await dolly(X - .42, Z - 1.08, {to: 2.87, tilt: -.37, ms: 1300}); document.body.classList.add('panel');
   let to = want; if (to == null) { fly = null; say('Tap a floor button', 60000); ui(); to = await new Promise(ok => pressed = ok); pressed = null; fly = true; $('note').hidden = true; } else await wait(420);
-  lift.lit.add(to); lift.panel(); blip(1040, .06); await wait(520); const shut = lift.doors(0); await wait(250); const turnIt = dolly(held.x, held.z + .1, {to: Math.PI, tilt: .1, ms: 1300}); await Promise.all([shut, turnIt]);
+  document.body.classList.remove('panel'); lift.lit.add(to); lift.panel(); blip(1040, .06); await wait(520); const shut = lift.doors(0); await wait(250); const turnIt = dolly(X, held.z, {to: Math.PI, tilt: .1, ms: 1300}); await Promise.all([shut, turnIt]);
   let H = h; if (to !== from) { const rel = [held.x - X, held.z - Z]; if (to === 'G') { mode = 'ground'; S = null; slot = null; corr = null; floor = 0; H = lift.halls['G' + t]; } else { const c = await openCorridor(t, to); mode = 'in'; S = c; slot = null; floor = to; tower = t; H = c.hall; }
     lift.park(H, i); held.set(H.g.position.x + H.lifts[i] + rel[0], baseY() + eye, H.g.position.z + H.z + rel[1]); dress(); lift.cab.g.visible = true; lift.hum = hum(true); await lift.travel(to, () => true); hum(false); }
-  lift.lit.clear(); lift.panel(); ding(); await lift.doors(1); await dolly(H.g.position.x + H.lifts[i], H.g.position.z + H.z + 1.25, {to: Math.PI, tilt: -.02, ms: 1700}); release(); fly = null; here = null; walkFov(); ui(); keep('');
+  lift.lit.clear(); lift.panel(); ding(); await lift.doors(1); await dolly(H.g.position.x + H.lifts[i], H.g.position.z + H.z + .7, {to: Math.PI, tilt: -.02, ms: 1100}); await dolly(H.g.position.x + (to === 'G' ? H.lifts[i] : (H.lifts[0] + H.lifts[1]) / 2), H.g.position.z + H.z + (to === 'G' ? 1.6 : 1.15), {to: Math.PI, tilt: -.02, ms: 1100}); release(); fly = null; here = null; walkFov(); ui(); keep('');
   lift.doors(0).then(() => { if (!held) lift.cab.g.visible = false; }); if (!tourOn && mode === 'in') say(`${ORDN(floor)} floor. ${touch ? 'Tap' : 'Click'} a door to go in`, 4500);
 }
 async function byLift(f) { // the whole way: lobby, lift, corridor, front door
@@ -312,6 +312,7 @@ let sales = null, deal = null, statOn = false, pf = 4, kindF = '', only = new Se
 const pass = f => (!kindF || f.t === kindF) && (!only.has('free') || sales.status(f) === 'available') && (!only.has('corner') || f.corner) && (!only.has('park') || parkFacing(f));
 const SHEETS = ['lift', 'help', 'places', 'deal', 'cmpbox', 'design', 'plan2']; function closeAll(but) { for (const k of SHEETS) if (k !== but) $(k).hidden = true; if (but !== 'deal' && deal) { deal = null; hover(null); } }
 function closeDeal() { closeAll(); }
+{ const see = new MutationObserver(() => document.body.classList.toggle('sheet', SHEETS.some(k => !$(k).hidden))); for (const k of SHEETS) see.observe($(k), {attributes: true, attributeFilter: ['hidden']}); } // however a sheet is closed, the buttons come back
 const row = (a, b, c = '') => `<tr class="${c}"><th scope="row">${a}</th><td>${b}</td></tr>`;
 function openDeal(f) {
   if (!sales) return goFlat(f); if (fly || held) return; stopWatch(); label(null); closeAll('deal'); deal = f; hover(null); pf = f.floor; if (mode === 'out') setTower(f.tower, orbit.to.x !== AIM[f.tower][0]); const D = sales.D, s = sales.status(f), sold = s === 'sold', P = sales.price(f);
@@ -332,7 +333,7 @@ function openCompare() {
 $('c-t').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) goFlat(site.towers.by.get(b.dataset.go)); else { picks = picks.filter(p => p !== b.dataset.rm); picks.length > 1 ? openCompare() : closeAll(); ui(); } };
 // the floor plate: every flat of one floor, coloured by status
 function drawPlate() {
-  if (!units || !$('plate')) return; const T = TOWER[tower], L = flats.filter(f => f.tower === tower && f.floor === pf), W = T.w, st = f => sales ? sales.status(f) : 'available'; $('pl-t').textContent = `${ORDN(pf)} floor, Tower ${tower}`;
+  if (!units || !$('plate')) return; const T = TOWER[tower], L = flats.filter(f => f.tower === tower && f.floor === pf), W = T.w, st = f => sales ? sales.status(f) : 'available'; $('pl-t').innerHTML = `${ORDN(pf)} floor, Tower ${tower}<small class="touch">Slide for more flats</small>`;
   let s = `<rect x="0" y="10" width="${W}" height="2.2" fill="#f6f1e7" opacity=".25"/><rect x="${T.coreX[0]}" y="0" width="${T.coreX[1] - T.coreX[0]}" height="10" fill="#f6f1e7" opacity=".16"/><text x="${(T.coreX[0] + T.coreX[1]) / 2}" y="6" class="c">Lifts</text>`;
   for (const f of L) { const x = f.x0 - T.x, y = f.back ? 0 : 12.2, h = 10, k = STATUS[st(f)][1], ok = !sales || pass(f); s += `<g role="button" tabindex="0" data-f="${f.id}" aria-label="Flat ${f.id}, ${KIND[f.t]}, ${STATUS[st(f)][0]}" opacity="${ok ? 1 : .22}"><rect x="${x + .12}" y="${y + .12}" width="${f.w - .24}" height="${h - .24}" rx=".5" fill="${k}"/>${f.t === 'p' ? `<rect x="${x + .6}" y="22.5" width="${f.w - 1.2}" height="3" rx=".5" fill="#4fc0d4"/>` : ''}<text x="${x + f.w / 2}" y="${y + 4.7}" class="n">${f.floor * 100 + f.n}</text><text x="${x + f.w / 2}" y="${y + 7.3}" class="t">${f.t === 's' ? 'Studio' : f.t === 'p' ? '3 BHK, pool' : KIND[f.t]}</text></g>`; }
   const v = $('plate'); v.setAttribute('viewBox', `-.4 -.4 ${W + .8} 26.4`); v.innerHTML = s;
@@ -366,10 +367,13 @@ function measure(on) { meas = on ? [] : null; mLine.visible = mDot[0].visible = 
 const feet = m => { const i = Math.round(m * 39.37); return `${Math.floor(i / 12)} ft ${i % 12} in`; };
 function markPoint(p) { if (meas.length === 2) { meas = []; mLine.visible = mDot[1].visible = false; $('ruler').hidden = true; } meas.push(p.clone()); const i = meas.length - 1; mDot[i].position.copy(p); mDot[i].visible = true; if (i) { mLine.geometry.setFromPoints(meas); mLine.visible = true; $('ruler').textContent = `${feet(meas[0].distanceTo(meas[1]))}, ${meas[0].distanceTo(meas[1]).toFixed(2)} m`; $('ruler').hidden = false; } }
 // the flat seen from above with its ceilings off
-function setDoll(on) { if (on === doll || !slot) return; closeAll(); cutFrom(); doll = on; for (const o of S.roof) o.visible = !on; for (const p of S.people) p.visible = !on && S.furnished; site.towers.far(!on); dollA = .5; dollE = 1.02; dollD = Math.max(S.plan.w * (innerWidth < innerHeight ? 2.7 : 1.3), innerWidth < innerHeight ? 25 : 18); cam.fov = 45; cam.updateProjectionMatrix(); if (!on) walkFov(); ui(); cutTo(); if (on) say('Drag to turn the flat', 3000); }
+function setDoll(on) { if (on === doll || !slot) return; closeAll(); cutFrom(); doll = on; for (const o of S.roof) o.visible = !on; for (const p of S.people) p.visible = !on && S.furnished; site.towers.far(!on); { const tall = innerWidth < innerHeight; dollA = tall && S.plan.w > 9 ? 1.45 : tall ? .12 : .5; dollE = tall ? 1.18 : 1.02; } dollD = innerWidth < innerHeight ? Math.max(S.plan.w > 9 ? S.plan.w * 2 : S.plan.w * 2.9, S.key === 'p' ? 33 : 24) : Math.max(S.plan.w * 1.3, 18); cam.fov = 45; cam.updateProjectionMatrix(); if (!on) walkFov(); ui(); cutTo(); if (on) say('Drag to turn the flat', 3000); }
 function placeDoll() { const P = S.plan, [x, z] = inside.out(S, P.w / 2, 5.6), y = S.g.position.y, a = dollA + turned(); cam.position.set(x + Math.sin(a) * Math.cos(dollE) * dollD, y + Math.sin(dollE) * dollD, z + Math.cos(a) * Math.cos(dollE) * dollD); cam.lookAt(x, y + .4, z); }
 
-let mapOn = true, tourOn = false;
+let mapOn = true, tourOn = false, menuOn = false;
+// phones: the menu keeps to its first button and "More" until it is wanted
+function menu(on = menuOn) { menuOn = on; const t = $('tog'); t.classList.toggle('open', on); $('b-more').setAttribute('aria-expanded', on); $('b-more').textContent = on ? 'Less' : 'More'; }
+$('map').onclick = () => { if (mode === 'in' && slot && !tourOn) $('g-2').onclick(); else if (mode === 'ground' && !tourOn) toggle('places'); };
 async function goOut() {
   if (!isWalk() || fly || held && !pressed) return; cutFrom(); if (S && doll) { for (const o of S.roof) o.visible = true; site.towers.far(true); } const t = mode === 'in' ? tower : pos.x < -56 ? 'B' : 'A'; pressed = null; closeAll(); leave(); mode = 'out'; dress(); setTower(t); orbit.tgt.copy(orbit.to); shiftView(); cam.fov = innerWidth < innerHeight ? 62 : 46; cam.updateProjectionMatrix(); orbit.d = orbit.td * .7; ui(); keep(''); cutTo();
 }
@@ -481,7 +485,7 @@ $('b-map').onclick = () => { mapOn = !mapOn; $('b-map').setAttribute('aria-press
 
 /* ---------- phone layout: round stick, icon menu ---------- */
 const sv = {x: 0, y: 0, id: null};
-document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('tog').append(...['b-design', 'b-night', 'b-lamp', 'b-car', 'b-map', 'b-stat', 'b-loc', 'b-snd', 'b-help'].map($)); $('bar').append($('b-out'));
+document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('tog').append(...['b-design', 'b-night', 'b-lamp', 'b-car', 'b-map', 'b-stat', 'b-loc', 'b-snd', 'b-help', 'b-more'].map($)); $('b-more').onclick = () => menu(!menuOn); $('tog').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'b-more') menu(false); }); $('bar').append($('b-out'));
 if (touch) {
   const st = $('stick'), kn = st.firstElementChild, mv = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sv.x = x; sv.y = y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; }, off = () => { sv.x = sv.y = 0; sv.id = null; kn.style.transform = ''; };
   st.addEventListener('pointerdown', e => { e.preventDefault(); sv.id = e.pointerId; st.setPointerCapture(e.pointerId); path = null; face = null; ring(false); mv(e); }); st.addEventListener('pointermove', e => e.pointerId === sv.id && mv(e));
@@ -551,10 +555,10 @@ const mctx = $('map').getContext('2d'), F_ = v => Math.round(v * 3.2808);
 function drawMap(c = mctx, w = 460, h = 352, big = false) {
   const R = S.plan.rooms, K = Object.keys(R), x0 = Math.min(...K.map(k => R[k][0])), x1 = Math.max(...K.map(k => R[k][1])), z0 = Math.min(...K.map(k => R[k][2])), z1 = Math.max(...K.map(k => R[k][3])), corr_ = S.key.length > 1, m = corr_ ? 9 : 0, a = corr_ ? Math.max(x0, Math.min(x1 - m * 2, pos.x - m)) : x0, b = corr_ ? a + m * 2 : x1, s = Math.min((w - 20) / (b - a), (h - 20) / (z1 - z0)), ox = (w - (b - a) * s) / 2, oz = (h - (z1 - z0) * s) / 2, X = x => ox + (x - a) * s, Z = z => oz + (z - z0) * s;
   c.clearRect(0, 0, w, h); c.fillStyle = big ? '#dfe5e1' : '#0e3234ee'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.beginPath(); c.rect(4, 4, w - 8, h - 8); c.clip();
-  for (const k of K) { const [p, q, u, v] = R[k]; c.fillStyle = k === here && !big ? '#d9b26a' : k === 'balcony' ? '#d8c3a2' : /^bath/.test(k) ? '#cfe0e2' : '#f6f1e7'; c.fillRect(X(p) + 1.5, Z(u) + 1.5, (q - p) * s - 3, (v - u) * s - 3); c.fillStyle = '#142223'; const t = {living: 'Living', master: 'Master', bed2: 'Bed 2', bed3: 'Bed 3', bed4: 'Bed 4', bathM: 'Bath', bath2: 'Bath 2', bath3: 'Bath 3', bath4: 'Bath 4', kitchen: 'Kitchen', pooja: 'Pooja', pass: '', foyer: 'Entry', balcony: S.key === 'p' ? 'Pool deck' : 'Balcony', corr: '', lift: 'Lifts'}[k] ?? '', f = big ? s * .5 : 19; c.font = `600 ${Math.min(f, (q - p) * s / Math.max(4, t.length) * 1.7)}px Mukta,sans-serif`; c.fillText(t, X((p + q) / 2), Z((u + v) / 2) - (big ? s * .24 : 0)); if (big && t) { c.font = `500 ${Math.min(s * .4, (q - p) * s / 6.5)}px Mukta,sans-serif`; c.fillText(`${F_(q - p)} × ${F_(v - u)} ft`, X((p + q) / 2), Z((u + v) / 2) + s * .32); } }
+  for (const k of K) { const [p, q, u, v] = R[k]; c.fillStyle = k === here && !big ? '#d9b26a' : k === 'balcony' ? '#d8c3a2' : /^bath/.test(k) ? '#cfe0e2' : '#f6f1e7'; c.fillRect(X(p) + 1.5, Z(u) + 1.5, (q - p) * s - 3, (v - u) * s - 3); c.fillStyle = '#142223'; const t = {living: 'Living', master: 'Master', bed2: 'Bed 2', bed3: 'Bed 3', bed4: 'Bed 4', bathM: 'Bath', bath2: 'Bath 2', bath3: 'Bath 3', bath4: 'Bath 4', kitchen: 'Kitchen', pooja: 'Pooja', pass: '', foyer: 'Entry', balcony: S.key === 'p' ? 'Pool deck' : 'Balcony', corr: '', lift: 'Lifts'}[k] ?? '', f = big ? s * .5 : 19; c.font = `600 ${Math.min(f, (q - p) * s / Math.max(4, t.length) * 1.7)}px Mukta,sans-serif`; if (big || !touch) c.fillText(t, X((p + q) / 2), Z((u + v) / 2) - (big ? s * .24 : 0)); if (big && t) { c.font = `500 ${Math.min(s * .4, (q - p) * s / 6.5)}px Mukta,sans-serif`; c.fillText(`${F_(q - p)} × ${F_(v - u)} ft`, X((p + q) / 2), Z((u + v) / 2) + s * .32); } }
   if (S.key === 'p') { c.fillStyle = '#4fc0d4'; c.fillRect(X(.75), Z(12.5), (S.plan.w - 1.5) * s, 3.4 * s); }
   if (corr_) { c.font = '600 20px Mukta,sans-serif'; for (const f of S.plan.flats) { c.fillStyle = '#d9b26a'; c.fillRect(X(f.door), Z(f.r ? .0 : CW) - 4, s, 8); c.fillStyle = '#f6f1e7'; c.fillText(floor * 100 + f.n, X(f.door + .5), Z(f.r ? 0 : CW) + (f.r ? -18 : 20)); } }
-  if (!big) { c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#b3261e'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill(); } c.restore();
+  if (!big) { c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#b3261e'; c.strokeStyle = '#fff'; c.lineWidth = 3; if (touch) c.scale(1.8, 1.8); c.beginPath(); c.moveTo(0, -15); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill(); } c.restore();
 }
 function drawSite() {
   const c = mctx, k = 2.14, X = x => 12 + (x + 130) * k, Z = z => 34 + (z + 70) * k, box = (r, col) => { c.fillStyle = col; c.fillRect(X(r[0]), Z(r[2]), (r[1] - r[0]) * k, (r[3] - r[2]) * k); }, ring_ = (x, z, a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(X(x), Z(z), a * k, b * k, 0, 0, 7); c.stroke(); };
@@ -562,8 +566,8 @@ function drawSite() {
   for (const r of [[7.5, 14.5, 44, 66], [-9, 31, -8, 26], [1, 21, -18, -8], [-97.5, -90.5, 20, 66], [-107, -81, 0, 27], [-62, -57, -30, 30]]) box(r, '#d9c7ab'); c.fillStyle = '#d9c7ab'; c.beginPath(); c.arc(X(11), Z(36), 13 * k, 0, 7); c.fill(); ring_(-29, 41, 19.5, 13, '#d9c7ab', 4); c.fillStyle = '#3f8f99'; c.beginPath(); c.ellipse(X(-33), Z(8), 16 * k, 11.6 * k, 0, 0, 7); c.fill();
   c.strokeStyle = '#b5503a'; c.lineWidth = 4; c.beginPath(); TRACK.forEach(q => c.lineTo(X(q[0]), Z(q[1]))); c.closePath(); c.stroke();
   for (const [r, col] of [[[-46, -19, -58, -28], '#7ba356'], [[40.3, 65.7, -44.6, -26], '#b88a4c'], [[-48, -18, -21, -13], '#a86f4a'], [[41, 55, 12, 28], '#4fc0d4'], [[38, 66, 38, 53], '#c0603c'], [[-12, 34, -46, -18], '#6d7b84'], [[37, 66, -20, -2], '#a98d6a'], [[-128, -101, 34, 50], '#2b6ea3'], [[-79, -65, 23, 31], '#b98a54'], [[-127, -101, -64, -22], '#7f9f4c'], [[-97, -62, -62, -24], '#8fb06a'], [[-18, 37.2, -8, 14], '#f6f1e7'], [[-121, -64, -8, 14], '#f6f1e7']]) box(r, col); c.fillStyle = '#e3d3b8'; c.beginPath(); c.arc(X(-71), Z(46), 11 * k, 0, Math.PI); c.fill();
-  c.fillStyle = '#fff'; c.font = '600 15px Mukta,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 51, -11], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Party lawn', -32.5, -43], ['Club', 53, -35], ['Tennis', -114, 42], ['Yoga', -72, 27], ['Stage', -71, 50], ['Pets', -114, -43], ['Seniors', -80, -43]]) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText('Tower A', X(9), Z(3)); c.fillText('Tower B', X(-92), Z(3));
-  c.save(); c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#e0301f'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 4); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
+  c.fillStyle = '#fff'; c.font = `600 ${touch ? 26 : 15}px Mukta,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 51, -11], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Party lawn', -32.5, -43], ['Club', 53, -35], ['Tennis', -114, 42], ['Yoga', -72, 27], ['Stage', -71, 50], ['Pets', -114, -43], ['Seniors', -80, -43]]) if (!touch) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText(touch ? 'A' : 'Tower A', X(9), Z(3)); c.fillText(touch ? 'B' : 'Tower B', X(-92), Z(3));
+  c.save(); c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#e0301f'; c.strokeStyle = '#fff'; c.lineWidth = 3; if (touch) c.scale(1.8, 1.8); c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 4); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 
 /* ---------- frame ---------- */

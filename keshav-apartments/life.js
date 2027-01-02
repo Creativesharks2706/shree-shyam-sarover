@@ -1,4 +1,4 @@
-import {TRACK} from './shops.js?v=9';
+import {TRACK} from './shops.js?v=10';
 // People out and about: walking in the garden, playing on the court, running in the play area, and moving through the flat.
 // The models and walk cycles are the ones the Vigyan Nagar tour already uses, so nothing is stored twice.
 import * as T from 'three';

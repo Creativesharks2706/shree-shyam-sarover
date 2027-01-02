@@ -30,8 +30,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:1.55mm 0;border-bottom:.
 <section><h2>How far is it?</h2><p class="lead">By road from a spot on Madhyam Marg, near City Park.</p><div class="two near" id="near"></div><p class="ft">Distance and time from Google Maps, in usual daytime traffic. The site shown is an example spot near City Park, Mansarovar.</p></section>
 <section><h2>Prices and free flats</h2><div class="two pz"><div><table id="rates"></table><div class="qr"><img src="brochure/qr.png" alt="Code that opens the 3D walkthrough"><div><b>Walk through it in 3D</b>Scan with your phone. Ride the lift, open your flat and look out from the balcony.</div></div></div><div><div id="mx"></div><p class="lg" id="lg"></p></div></div><p class="ft" id="sm"></p></section>
 <script type="module">
-import {loadSales, STATUS, KIND, crore, lakh} from './sales.js?v=9';
-import {allFlats, TYPES} from './flats.js?v=9';
+import {loadSales, STATUS, KIND, crore, lakh} from './sales.js?v=10';
+import {allFlats, TYPES} from './flats.js?v=10';
 const $ = i => document.getElementById(i), ft = v => Math.round(v * 3.2808), row = (c, t = 'td') => '<tr>' + c.map(x => `<${t}>${x}</${t}>`).join('') + '</tr>';
 const [S, U, L] = await Promise.all([loadSales(), fetch('assets/units.json').then(r => r.json()), fetch('assets/location.json').then(r => r.json())]), D = S.D, FL = allFlats(U);
 const N = {living: 'Living', master: 'Master', bed2: 'Bed 2', bed3: 'Bed 3', bed4: 'Bed 4', bathM: 'Bath', bath2: 'Bath', bath3: 'Bath', bath4: 'Bath', kitchen: 'Kitchen', pooja: 'Pooja', foyer: 'Entry', balcony: 'Balcony'};
