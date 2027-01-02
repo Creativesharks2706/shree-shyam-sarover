@@ -1,6 +1,6 @@
 {
  "_how": "Flats not listed under status are available. Write booked or sold next to a flat number and the page and the 3D tour follow within about 10 seconds of the file going live. rate: rupees a sq ft for each tower. rise: added per sq ft for every floor up. corner, park, pool, parking: rupees added. phone: digits with country code, e.g. 919800000000. sheet: link of a Google Sheet published as CSV with two columns, flat number and status; it then decides the status. Set sample to false when the numbers are real.",
- "phone": "",
+ "phone": "919460860371",
  "sample": true,
  "sheet": "",
  "rate": {
