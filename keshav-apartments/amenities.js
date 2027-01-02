@@ -1,12 +1,15 @@
 // Entrance lobby, gym, games room and covered parking: baked light, room reflections, places to visit.
 import * as THREE from 'three';
-import {extraArea, NAMES, LAP} from './shops.js?v=8';
+import {extraArea, NAMES, LAP} from './shops.js?v=9';
+import {WEST_PLACES, CX} from './west.js?v=9';
+import {TOWER} from './towers.js?v=9';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 export const Y0 = .13;
 // name, walk-in spot, what to face, footprint for clicking on it from outside
 export const PLACES = [
   {id: 'gate', name: 'Entrance gate', at: [13.4, 44.6], look: [9, 60], box: [2, 20, 56, 62, 9]},
-  {id: 'lobby', name: 'Entrance lobby', at: [11, 10.8], look: [11.4, 2], box: [3, 19, 11.5, 21.5, 4]},
+  {id: 'lobby', name: 'Tower A lobby', at: [11, 10.8], look: [11.4, 2], box: [3, 19, 11.5, 21.5, 4]},
+  WEST_PLACES[0],
   {id: 'parking', name: 'Car parking', at: [31.4, -20.4], look: [6, -36], box: [-12.4, 34.4, -46.4, -17.6, 3.8]},
   {id: 'garden', name: 'Garden', at: [-9.6, 41], look: [-29, 41], box: [-52, -6, 26, 57, 2.2]},
   {id: 'pool', name: 'Swimming pool', at: [47.6, 30.4], look: [48, 10], box: [37, 59, 8, 32, 1]},
@@ -19,14 +22,15 @@ export const PLACES = [
   {id: 'track', name: 'Jogging track', at: [-15.4, -28.5], look: [-15.7, -60], box: [-49.5, 67.6, -63.2, -60.8, .6]},
   {id: 'ev', name: 'EV charging', at: [-6.3, -36.8], look: [-6.0, -46], box: [-11.3, -.8, -46, -40.8, 1.2]},
   {id: 'kids', name: 'Kids play area', at: [-17.6, 14.6], look: [-34, 5], box: [-51, -16, -5, 21, 3.4]},
-  {id: 'court', name: 'Basketball court', at: [41.5, 50.4], look: [60, 42.5], box: [38, 66, 38, 53, 3]}];
-export const areaAt = (x, z) => extraArea(x, z) || (x > 3 && x < 19 && z > 1.6 && z < 11.6 ? 'lob' : x > 37 && x < 51 && z > -20 && z < -5 ? 'gym' : x > 51 && x < 66 && z > -20 && z < -5 ? 'games' : x > -12.2 && x < 34.2 && z > -46.2 && z < -17.8 ? 'park' : null);
-const IN = {lob: 'Entrance lobby', gym: 'Gym', games: 'Games room', park: 'Car parking', ...NAMES};
+  {id: 'court', name: 'Basketball court', at: [41.5, 50.4], look: [60, 42.5], box: [38, 66, 38, 53, 3]}, ...WEST_PLACES.slice(1)];
+export const areaAt = (x, z) => extraArea(x, z) || (x > 3 && x < 19 && z > 1.6 && z < 11.6 ? 'lob' : x > CX - 8 && x < CX + 8 && z > 1.6 && z < 11.6 ? 'lobB' : x > 37 && x < 51 && z > -20 && z < -5 ? 'gym' : x > 51 && x < 66 && z > -20 && z < -5 ? 'games' : x > -12.2 && x < 34.2 && z > -46.2 && z < -17.8 ? 'park' : null);
+const IN = {lob: 'Tower A lobby', lobB: 'Tower B lobby', gym: 'Gym', games: 'Games room', park: 'Car parking', ...NAMES};
 export function areaName(x, z) { const a = areaAt(x, z); if (a === 'park' && x < -.8 && z < -35) return 'EV charging'; if (a) return IN[a]; for (const p of PLACES) { const [a0, a1, b0, b1] = p.box; if (x > a0 - 1 && x < a1 + 1 && z > b0 - 1 && z < b1 + 1) return p.name; } return z > 25 && x > -4 && x < 26 ? 'Driveway' : 'Keshav Apartments'; }
 
 export async function buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch, tvMats, board}) {
   const am = await (await fetch('assets/plan_am.json')).json(), ex = await (await fetch('assets/plan_ext.json')).json(), g = new THREE.Group(); g.position.y = Y0; scene.add(g);
   for (const [k, b] of Object.entries(am.rooms)) rooms[k] = {mats: [], rt: null, box: [...b, Y0, Y0 + (k === 'park' ? 3.35 : k === 'lob' ? 3.9 : 3.66)]};
+  { const b = am.rooms.lob, d = TOWER.B.dx; rooms.lobB = {mats: [], rt: null, box: [b[0] + d, b[1] + d, b[2], b[3], Y0, Y0 + 3.9]}; }
   for (const [k, b] of Object.entries(ex.rooms)) rooms[k] = {mats: [], rt: null, box: [...b, Y0, Y0 + (/^[sc][a-e]$/.test(k) ? 3.44 : 4.16)]};
   const pick = [], far = [];
   const load = async (day, dark, file, rng) => {
@@ -42,6 +46,7 @@ export async function buildAmenities({scene, parse, bytes, tex, plan, rooms, sha
       else mat = interiorMaterial(src, mk, /^(ver|sv|cv)$/.test(room) ? 'ext' : room, m.geometry.getAttribute('aLM') ? 'lm' : m.geometry.getAttribute('aLD') ? 'vl' : 'env', set);
       if (/^products/.test(mk)) { mat.alphaTest = .5; mat.transparent = false; mat.side = THREE.DoubleSide; mat.map.anisotropy = touch ? 2 : 8; }
       const o = new THREE.Mesh(m.geometry, mat); o.userData = {kind, room, mk, name: mk}; if (kind === 'G') o.renderOrder = 2; g.add(o); if (kind !== 'G') pick.push(o);
+      if (room === 'lob') { const c = new THREE.Mesh(m.geometry, kind === 'G' ? mat : interiorMaterial(src, mk, 'lobB', m.geometry.getAttribute('aLM') ? 'lm' : m.geometry.getAttribute('aLD') ? 'vl' : 'env', set)); c.position.x = TOWER.B.dx; c.userData = {kind, room: 'lobB', mk, name: mk}; c.renderOrder = o.renderOrder; g.add(c); if (kind !== 'G') pick.push(c); } // the second tower has the same lobby
       if (file === 'ext.glb' && room !== 'ext' && kind !== 'S' && kind !== 'G') { m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()); far.push([o, c.x < 0 ? -33 : 53, c.x < 0 ? -15 : -35]); }
     }
     return set;

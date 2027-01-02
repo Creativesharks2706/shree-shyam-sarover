@@ -12,7 +12,7 @@ export async function buildCars({scene, parse, bytes, touch, gate}) {
     s.fragmentShader = 'varying vec3 vW; varying vec3 vC; varying vec2 vRM;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vC;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max( vRM.x, .05 );').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n float roof = smoothstep( -17., -21., vW.z ) * step( -12.4, vW.x ) * step( vW.x, 34.4 ) * step( -46.4, vW.z ); reflectedLight.indirectDiffuse *= 1. - roof * .62; reflectedLight.indirectSpecular *= 1. - roof * .5;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y * .85;');
   };
   // where each one stands: [model, x, z, heading]; heading 0 points along +x
-  const plaza = [['rolls_ghost', -6.3, .8, Math.PI], ['range_rover', -6.3, 4, Math.PI], ['audi_a7', 28.2, .8, 0], ['mercedes_g', 28.2, 4, 0]];
+  const plaza = [['rolls_ghost', -6.3, .8, Math.PI], ['range_rover', -6.3, 4, Math.PI], ['audi_a7', 28.2, .8, 0], ['mercedes_g', 28.2, 4, 0], ['bmw_m4', -110.5, 3, Math.PI], ['mercedes_e', -110.5, 6.4, Math.PI], ['range_rover', -78, 3, 0], ['mercedes_s', -78, 6.4, 0]];
   const parked = [...plaza.map(p => [...p, .06]), ...(await (await fetch('assets/cars/parked.json')).json()).map(p => [...p, .14])].map(p => [sw(p[0]), ...p.slice(1)]);
   const traffic = Array.from({length: touch ? 6 : 12}, (_, i) => ({k: sw(all[(i * 4 + 1) % 9]), x: -420 + i * 73 % 860, z: i % 2 ? 73.4 : 76.4, v: -(8 + i * 37 % 40 / 10), dir: Math.PI}));
   const guests = ['bmw_m4', 'mercedes_s', 'audi_a7', 'rolls_ghost', 'mercedes_eqe', 'audi_rs5', 'range_rover'].map(sw);

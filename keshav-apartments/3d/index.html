@@ -19,19 +19,21 @@
 <meta name="apple-mobile-web-app-title" content="Keshav Apartments">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=40">
 <link rel="stylesheet" href="loc.css?v=1">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="3D view of the 15-storey tower"></canvas>
+<canvas id="view" tabindex="0" aria-label="3D view of the two towers"></canvas>
 
 <header id="intro">
   <h1><img src="assets/logo-mark.svg" alt="" width="92" height="100"><span>Keshav<small>Apartments</small></span></h1>
-  <p>15 floors, one 4 BHK flat on each. <span class="ck">Click</span> a floor, a car or a place to go there.</p>
+  <p>Two towers, 330 flats, studio to 4 BHK. <span class="ck">Click</span> a flat, a car or a place to go there.</p>
 </header>
 
-<div id="tag" hidden></div>
+<div id="twr" role="group" aria-label="Tower"><button type="button" data-tower="A" aria-pressed="true">Tower A</button><button type="button" data-tower="B" aria-pressed="false">Tower B</button></div>
+
+<div id="tag" hidden></div><div id="ruler" hidden></div>
 
 <div id="where" hidden>
   <strong id="wfloor"></strong><span id="wroom"></span>
@@ -39,24 +41,34 @@
 
 <nav id="bar" aria-label="Views">
   <button id="b-tour" type="button">Tour</button>
-  <button id="b-lift" type="button">Choose floor</button>
-  <button id="b-places" type="button">Places to visit</button>
-  <button id="b-out" type="button" hidden>View from outside</button>
+  <button id="b-lift" type="button">Flats</button>
+  <button id="b-places" type="button">Places</button>
+  <button id="b-out" type="button" >Outside</button>
   <button id="b-car" type="button" hidden>Watch a car arrive</button>
   <button id="b-night" type="button" aria-pressed="false">Night</button>
-  <button id="b-lamp" type="button" aria-pressed="true" hidden>Lights off</button>
-  <button id="b-map" type="button" aria-pressed="true" hidden>Hide plan</button>
-  <button id="b-stat" type="button" aria-pressed="false">Availability</button>
+  <button id="b-lamp" type="button" aria-pressed="true" hidden>Lights</button>
+  <button id="b-map" type="button" aria-pressed="true" hidden>Plan</button>
+  <button id="b-stat" type="button" aria-pressed="false">Sold or free</button>
   <button id="b-loc" type="button">Location</button>
-  <button id="b-help" type="button">How to move</button>
+  <button id="b-snd" type="button" aria-pressed="false">Music</button>
+  <button id="b-design" type="button" hidden>Design</button>
+  <button id="b-help" type="button">Help</button>
 </nav>
 <nav id="tog" aria-label="Options"></nav>
 <div id="stick" role="application" aria-label="Move to walk" hidden><i></i></div>
 <div id="cap" role="status" hidden></div>
+<div id="ctl" role="group" aria-label="Tour" hidden><button id="t-pause" type="button">Pause</button><button id="t-next" type="button">Next</button><button id="t-stop" type="button">Stop</button></div>
+<button id="doll-x" type="button" hidden>Back inside</button>
+<button id="cmp" type="button" hidden></button>
 
-<section id="lift" hidden aria-label="Lift">
-  <div class="top"><h2>Which floor?</h2><button id="lift-x" type="button" aria-label="Close">✕</button></div>
-  <div id="keys"></div>
+<section id="lift" hidden aria-label="Flats">
+  <div class="top"><h2>Find a flat</h2><button id="lift-x" type="button" aria-label="Close">✕</button></div>
+  <div class="seg"><button type="button" data-tower="A" aria-pressed="true">Tower A</button><button type="button" data-tower="B" aria-pressed="false">Tower B</button></div>
+  <div id="filt"><button type="button" data-k="" aria-pressed="true">All types</button><button type="button" data-k="s">Studio</button><button type="button" data-k="1">1 BHK</button><button type="button" data-k="2">2 BHK</button><button type="button" data-k="3">3 BHK</button><button type="button" data-k="4">4 BHK</button><button type="button" data-k="p">With pool</button><button type="button" data-o="free">Available</button><button type="button" data-o="corner">Corner</button><button type="button" data-o="park">Park facing</button></div>
+  <div id="pl-c" class="cnt"></div>
+  <div id="keys" role="group" aria-label="Floor"></div>
+  <h3 id="pl-t"></h3>
+  <div class="scroll"><svg id="plate" role="group" aria-label="Flats on this floor"></svg></div>
 </section>
 
 <section id="places" hidden aria-label="Places to visit">
@@ -73,7 +85,7 @@
     <dt>Mouse or finger</dt><dd>Drag to look around</dd>
     <dt>+ −</dt><dd>Zoom in and out. The mouse wheel works too</dd>
     <dt>Click the ground</dt><dd>Walk to that spot</dd>
-    <dt>Click things</dt><dd>Go to a car, a floor, the pool or the gym. Open doors, switch the TV and lamps, call the lift</dd>
+    <dt>Click things</dt><dd>Go to a car, a flat, the pool or the gym. Open doors and curtains, switch the TV and lamps, call the lift and press its buttons</dd>
   </dl>
   <dl class="touch">
     <dt>Tour</dt><dd>Sit back and see everything, one place after another</dd>
@@ -81,20 +93,40 @@
     <dt>One finger</dt><dd>Drag anywhere to look around</dd>
     <dt>+ −</dt><dd>Zoom in and out. From outside you can pinch too</dd>
     <dt>Tap the floor</dt><dd>Walk to that spot</dd>
-    <dt>Tap things</dt><dd>Go to a car, a floor or a place. Open doors, switch the TV and lamps, call the lift</dd>
+    <dt>Tap things</dt><dd>Go to a car, a flat or a place. Open doors and curtains, switch the TV and lamps, call the lift and press its buttons</dd>
   </dl>
   <h3>Model and photo credits</h3>
   <p class="cr">Product photos in the shops: contributors of <a href="https://world.openfoodfacts.org">Open Food Facts</a>, <a href="https://world.openbeautyfacts.org">Open Beauty Facts</a> and <a href="https://world.openproductsfacts.org">Open Products Facts</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, cut out for the shelves (<a href="assets/product-photos.json">full list</a>). Brands belong to their owners and are shown only as shelf goods. Furniture: <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>, © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (simplified for the web).  Cars, from Sketchfab, CC BY 4.0, simplified: <a href="https://sketchfab.com/3d-models/1b9a4e0b06b546449a32c0b33d52b4ff">BMW M4 Competition</a> by samsidparty, <a href="https://sketchfab.com/3d-models/8a045bc6d5744992828026d7ff78c735">Audi A7</a> by daelus, <a href="https://sketchfab.com/3d-models/75d636ab26b1423ca61ffd0fd758fd0a">Audi RS5</a> by WillisChiejina, <a href="https://sketchfab.com/3d-models/8095e37cc664438d9e0995481280da97">Mercedes S-class</a> by SipanBareyan, <a href="https://sketchfab.com/3d-models/119c5e10733142b197aa53b86f6aeb04">Mercedes E Class</a> by Peter_D, <a href="https://sketchfab.com/3d-models/1f1dfa0adfc943039d3870a5b958f069">Mercedes EQE</a> by Casacade Models, <a href="https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c">Mercedes G-class</a> by Lexyc16, <a href="https://sketchfab.com/3d-models/d0820434bec045a2b141a4e1f71d192e">Range Rover Sport</a> by Weitstern, <a href="https://sketchfab.com/3d-models/1f614e803fc24946b83bdc2dd9926d62">Rolls Royce Ghost</a> by kurojishi. Car names belong to their makers, who are not connected with this project. Gym and games, from Sketchfab, CC BY 4.0, simplified: <a href="https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89">Treadmill Machine</a> by Sousinho, <a href="https://sketchfab.com/3d-models/15582d113ced44c4ad308aba2d9cefee">Billiard Concept</a> by Nilay Dindar, <a href="https://sketchfab.com/3d-models/b70954caef624015a7ab415189c7088f">Pool Table</a> by EpicRatt, <a href="https://sketchfab.com/3d-models/1303a318d4584639acef729b9fd296fc">Foosball Table</a> by owestgate, <a href="https://sketchfab.com/3d-models/868439c605cf441e83d54a5fcfd64ab6">Dumbbell Rack</a> by MH, <a href="https://sketchfab.com/3d-models/8e3109a049274de2941e7a2e014aa10d">Squat Rack With Bar</a> by Sousinho, <a href="https://sketchfab.com/3d-models/df5e938192244b82a1e59c7145030ee0">Gym Multiple</a> by Francesco Coldesina, <a href="https://sketchfab.com/3d-models/ebab27ba3cd14c75a36643919d3c2a71">Elliptical trainer</a> by r.m.kowalewski, <a href="https://sketchfab.com/3d-models/a914bf3651e3496ea708dc0782eca212">arcade machine</a> by Logotyp, <a href="https://sketchfab.com/3d-models/444b485039474d818aa661ca13ff4dff">Arcade Machine</a> by Nikita Borovkov, <a href="https://sketchfab.com/3d-models/57203e19a1514e57929000c9bb4a10df">Carrom</a> by mfb64, <a href="https://sketchfab.com/3d-models/90151fb0fb294e56b45e52b001a884db">Wooden Chess Set</a> by cmzw, <a href="https://sketchfab.com/3d-models/f92f1a8a1f5f4f8ab955d4e7ea9398af">Dartboard</a> by Russell Anderson, <a href="https://sketchfab.com/3d-models/dc73006f2e1d439b9d080e88c3225a24">Deck Chair</a> by Ruslan Malovsky, <a href="https://sketchfab.com/3d-models/c95b90fa1f24468783004cc34bdf7878">Bench Press</a> by sami uddin, <a href="https://sketchfab.com/3d-models/33d7aecfa8504b52b4740e684eb0eaca">Kettlebell</a> by Ya. People: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © Microsoft, MIT. Plants, decor, floors and sky: <a href="https://polyhaven.com">Poly Haven</a> and <a href="https://ambientcg.com">ambientCG</a>, CC0.</p>
 </section>
 
 <button id="b-deal" type="button" hidden></button>
-<section id="deal" hidden aria-label="Flat on this floor">
-  <div class="top"><h2 id="d-n"></h2><button id="deal-x" type="button" aria-label="Close">✕</button></div>
+<section id="deal" hidden aria-label="Flat">
+  <div class="top"><div><h2 id="d-n"></h2><p id="d-k"></p></div><button id="deal-x" type="button" aria-label="Close">✕</button></div>
   <p id="d-s"></p><p id="d-p"></p><p id="d-e"></p>
-  <dl><dt>Flat</dt><dd id="d-f"></dd><dt>Area</dt><dd id="d-a"></dd><dt>Balcony</dt><dd id="d-b"></dd></dl>
-  <a id="d-wa" target="_blank" rel="noopener"></a><button id="d-go" type="button">Walk inside</button><a id="d-br" href="Keshav-Apartments-Brochure.pdf" target="_blank" rel="noopener">Brochure (PDF)</a>
+  <div class="two"><button id="d-go" type="button">Walk inside</button><button id="d-lift" type="button">Go by lift</button></div>
+  <button id="d-tour" type="button">Show me this flat</button>
+  <a id="d-wa" target="_blank" rel="noopener"></a>
+  <div class="two"><a id="d-v" target="_blank" rel="noopener">Book a site visit</a><button id="d-cmp" type="button" aria-pressed="false">Add to compare</button></div>
+  <table id="d-t"></table>
+  <div id="d-more">
+    <details><summary>Full price</summary><table id="d-price"></table></details>
+    <details><summary>Payment plan</summary><table id="d-plan"></table></details>
+    <details><summary>Loan instalment</summary><p class="em"><b id="e-m"></b> a month</p><label>You pay first <output id="e-do"></output><input id="e-d" type="range" min="10" max="60" step="5"></label><label>Years <output id="e-yo"></output><input id="e-y" type="range" min="5" max="30"></label><label>Interest <output id="e-ro"></output><input id="e-r" type="range" min="7" max="12" step="0.1"></label><p class="sm">An estimate. Your bank decides the final rate.</p></details>
+  </div>
+  <a id="d-br" href="Keshav-Apartments-Brochure.pdf" target="_blank" rel="noopener">Brochure (PDF)</a>
   <p class="sm" id="d-m"></p>
 </section>
+<section id="cmpbox" hidden aria-label="Compare flats"><div class="top"><h2>Compare flats</h2><button id="cmpbox-x" type="button" aria-label="Close">✕</button></div><div class="scroll"><table id="c-t"></table></div></section>
+<section id="design" hidden aria-label="Design this flat">
+  <div class="top"><h2>Design this flat</h2><button id="design-x" type="button" aria-label="Close">✕</button></div>
+  <div class="sw"><button id="g-d" type="button" aria-pressed="true">Doors open</button><button id="g-c" type="button" aria-pressed="false">Curtains closed</button><button id="g-l" type="button" aria-pressed="true">Lights on</button><button id="g-e" type="button" aria-pressed="false">Empty flat</button></div>
+  <h3>Furniture</h3><div id="g-s" class="chips"></div>
+  <h3>Walls</h3><div id="g-w" class="chips dot"></div>
+  <h3>Floor</h3><div id="g-f" class="chips dot"></div>
+  <h3>Look closer</h3><div class="sw"><button id="g-3" type="button">3D plan</button><button id="g-2" type="button">Floor plan</button><button id="g-m" type="button" aria-pressed="false">Measure</button></div>
+  <h3>View from another floor</h3><div class="step"><button id="g-dn" type="button" aria-label="One floor down">−</button><b id="g-fl"></b><button id="g-up" type="button" aria-label="One floor up">+</button></div>
+</section>
+<section id="plan2" hidden aria-label="Floor plan"><div class="top"><h2 id="p2-t"></h2><button id="plan2-x" type="button" aria-label="Close">✕</button></div><canvas id="p2-c" width="1400" height="1100"></canvas></section>
 <div id="legend" hidden></div>
 <section id="loc" hidden aria-label="Location and distances"><div id="loc-in"></div><button id="loc-x" type="button" aria-label="Close">✕</button></section>
 
@@ -111,6 +143,6 @@
 
 <div id="load"><div><img src="assets/logo-mark.svg" alt="" width="110" height="120"><p id="ltext">Keshav Apartments</p><div id="ltrack"><i id="lbar"></i></div><p id="lnum">0 MB</p></div></div>
 
-<script type="module" src="app.js?v=31"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>

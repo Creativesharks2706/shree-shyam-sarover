@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 export const shared = {sun: {value: 1}, lamp: {value: 1}, lmD: {value: null}, lmN: {value: null}, rng: {value: new THREE.Vector2(4, 2.5)}, y: {value: 0}, sky: {value: 1}, probes: null, skyEnv: null, boxes: [], env: {value: null}, skyTex: {value: null}, skyGain: {value: 1}, skyTurn: {value: 0}};
 
-import {PALETTE} from './facade.js?v=8';
+const PALETTE = {ext: 0xcdb592, ext_dark: 0x3a2c22, ext_stone: 0xf0dcb8, club_ext: 0xcdb592, club_dark: 0x35281f};
 const dot1 = () => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 export const WHITE = dot1();
 

@@ -1,8 +1,9 @@
 // Keshav Apartments grounds: entrance gate, signs, park, children's play area, sports court.
 import * as THREE from 'three';
-import {outdoor} from './light.js?v=8';
-import {buildExtras} from './extras.js?v=8';
-import {extraKeep} from './shops.js?v=8';
+import {outdoor} from './light.js?v=9';
+import {buildExtras} from './extras.js?v=9';
+import {buildWest} from './west.js?v=9';
+import {extraKeep} from './shops.js?v=9';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const petal = r => matchMedia('(pointer:coarse)').matches ? new THREE.OctahedronGeometry(r * 1.1) : new THREE.SphereGeometry(r, 6, 5); // six hundred flowers: keep them light on phones
@@ -32,8 +33,8 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
   const signs = []; const board = (t, w, h, x, y, z, ry = 0, trans = false) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), outdoor({map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .06, roughness: .5, transparent: trans, alphaTest: trans ? .25 : 0})); m.position.set(x, y, z); m.rotation.y = ry; all.add(m); signs.push(m.material); return m; };
   const small = (t, sub) => sign(768, 384, '#0e3234', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 6; x.strokeRect(12, 12, 744, 360); x.textAlign = 'center'; x.font = '92px ' + face; x.fillStyle = '#f6f1e7'; x.fillText(t, 384, 165); x.font = '44px ' + face; x.fillStyle = '#d9b26a'; x.fillText(sub, 384, 270); });
   // name on the roof, front and back, and over the lobby canopy
-  box('dark', 4.6, 17.4, TOP + 4.55, TOP + 4.7, 6.3, 6.5); for (let i = 0; i < 7; i++) rod('dark', [5 + i * 2, TOP + 3.9, 6.4], [5 + i * 2, TOP + 7.0, 6.4], .05);
-  box('teal', 4.2, 17.8, TOP + 4.6, TOP + 7.2, 6.34, 6.46); board(wide, 13.6, 2.55, 11, TOP + 5.9, 6.49); board(wide, 13.6, 2.55, 11, TOP + 5.9, 6.31, Math.PI); board(wide, 8.6, 1.6, 11, 4.55, 21.55);
+  for (const [d, w] of [[-1.4, wide], [-103.5, wide]]) { box('dark', d + 4.6, d + 17.4, TOP + 1.4, TOP + 1.6, 11.3, 11.5); for (let i = 0; i < 7; i++) rod('dark', [d + 5 + i * 2, TOP + .4, 11.4], [d + 5 + i * 2, TOP + 4.1, 11.4], .05); box('teal', d + 4.2, d + 17.8, TOP + 1.7, TOP + 4.3, 11.34, 11.46); board(w, 13.6, 2.55, d + 11, TOP + 3, 11.49); board(w, 13.6, 2.55, d + 11, TOP + 3, 11.31, Math.PI); }
+  board(wide, 8.6, 1.6, 11, 4.55, 21.55);
   box('teal', 6.5, 15.5, 3.62, 5.48, 21.3, 21.53);
 
   /* ---- grand gate at z = 60 ---- */
@@ -115,18 +116,18 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), std({map: t, roughness: .8})); m.position.set((x0 + x1) / 2, .08, (z0 + z1) / 2); m.receiveShadow = true; all.add(m);
     for (const s of [-1, 1]) { const x = 52 + s * 13.2, z = 45.5; tube('dark', [[x, 0, z], [x, 2.4, z], [x - s * .5, 3.2, z], [x - s * 1.3, 3.4, z]], .08); put('white', new THREE.BoxGeometry(.06, 1.05, 1.8), x - s * 1.35, 3.5, z); put('orange', new THREE.TorusGeometry(.23, .02, 6, 20).rotateX(Math.PI / 2), x - s * 1.65, 3.05, z); } for (let x = 38; x <= 66; x += 4) for (const z of [37.6, 53.4]) rod('dark', [x, 0, z], [x, 3, z], .035); for (const z of [37.6, 53.4]) for (const y of [1, 2, 3]) rod('dark', [38, y, z], [66, y, z], .018, 5); }
 
-  buildExtras({all, std, box, rod, disc, put, mat, tube, bench, sign, board, small, lampAt, T, rep});
+  buildExtras({all, std, box, rod, disc, put, mat, tube, bench, sign, board, small, lampAt, T, rep}); buildWest({all, std, box, rod, disc, put, mat, tube, bench, sign, board, small, lampAt, T, rep});
 
   for (const k in bin) { const m = new THREE.Mesh(mergeGeometries(bin[k]), mats[k]); m.castShadow = k !== 'lamp'; m.receiveShadow = true; all.add(m); }
   /* night lighting: a few real lamps plus soft pools on the ground under the small ones */
-  const lights = [[11, 9, 66, 420], [11, 7, 40, 480], [KX, 11, KZ, 620], [PX, 9, PZ, 520], [47, 9, 24, 420], [52, 10, 45, 420], [-32.5, 9, -43, 560]].map(([x, y, z, i]) => { const l = new THREE.PointLight(0xffd6a0, 0, 60, 1.7); l.position.set(x, y, z); l.userData.i = i; scene.add(l); return l; });
+  const LS = [[11, 9, 66, 420], [11, 7, 40, 480], [KX, 11, KZ, 620], [PX, 9, PZ, 520], [47, 9, 24, 420], [52, 10, 45, 420], [-32.5, 9, -43, 560], [-94, 9, 30, 620], [-71, 9, 40, 520], [-114, 11, 42, 560], [-96, 10, -40, 620]], lights = LS.slice(0, 7).map(([x, y, z, i]) => { const l = new THREE.PointLight(0xffd6a0, 0, 60, 1.7); l.position.set(x, y, z); l.userData.i = i; scene.add(l); return l; }); let isOn = false, lc = 0; // seven lamps, always the ones closest to the visitor
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; { const x = gc.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,205,140,.75)'); g.addColorStop(.4, 'rgba(255,190,120,.28)'); g.addColorStop(1, 'rgba(255,180,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
   const spots = []; for (let i = 0; i < 60; i++) spots.push([-360 + i * 12.5, 66.6, 13]); for (const p of lampAt) spots.push([p[0], p[1], 7]);
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .3}), spots.length); { const M = new THREE.Matrix4(); spots.forEach(([x, z, d], i) => pools.setMatrixAt(i, M.makeScale(d, 1, d).setPosition(x, .2, z))); } pools.frustumCulled = false; pools.visible = false; all.add(pools);
   let t = 0;
   return {
-    gate, night(on) { pools.visible = on; for (const l of lights) l.intensity = on ? l.userData.i : 0; mats.lamp.emissiveIntensity = on ? 4 : 0; mats.evg.emissiveIntensity = on ? .5 : .35; for (const s of signs) s.emissiveIntensity = on ? 1.1 : .06; },
-    tick(dt) { t += dt; gate.tick(dt); SW.forEach((g, i) => g.rotation.x = Math.sin(t * 2.05 + i * 1.3) * [.42, .1, .3][i]); seesaw.rotation.z = Math.sin(t * 1.4) * .17; mgr.rotation.y += dt * .7; },
+    gate, night(on) { pools.visible = on; isOn = on; lc = 0; for (const l of lights) l.intensity = on ? l.userData.i : 0; mats.lamp.emissiveIntensity = on ? 4 : 0; mats.evg.emissiveIntensity = on ? .5 : .35; for (const s of signs) s.emissiveIntensity = on ? 1.1 : .06; },
+    tick(dt, cam) { t += dt; if (isOn && cam && (lc -= dt) < 0) { lc = .8; const p = cam.position; [...LS].sort((a, b) => Math.hypot(a[0] - p.x, a[2] - p.z) - Math.hypot(b[0] - p.x, b[2] - p.z)).slice(0, 7).forEach((q, i) => { lights[i].position.set(q[0], q[1], q[2]); lights[i].intensity = q[3]; }); } gate.tick(dt); SW.forEach((g, i) => g.rotation.x = Math.sin(t * 2.05 + i * 1.3) * [.42, .1, .3][i]); seesaw.rotation.z = Math.sin(t * 1.4) * .17; mgr.rotation.y += dt * .7; },
     kids: [['guard', 19.7, .06, 55.6, -90], ['gardener', -20.2, .02, 34.2, 40], ['kid_g', KX + 3.2, .08, KZ + .4, 25], ['kid_b', KX + 4.7, .08, KZ + 1.6, -40], ['bench_w', KX + 14.1, .0, KZ - 5.45, -69], ['chef', -33.4, .14, -16.6, 4], ['balcony_w', -44.4, .14, -15.4, 200]]
   };
 }
