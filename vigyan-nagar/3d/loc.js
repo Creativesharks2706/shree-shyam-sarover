@@ -6,7 +6,7 @@ let lib; const maplibre = () => lib ||= new Promise((ok, no) => { const l = mk('
 const dir = (to, from) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to[1] + ',' + to[0] + (from ? '&origin=' + from[1] + ',' + from[0] : '');
 
 export async function mountLocation(root, { heading = 'h2', first = 'airport', page = false } = {}) {
-  const D = await (await fetch(new URL('assets/location.json?v=2', HERE))).json(), all = D.groups.flatMap(g => g.p), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const D = await (await fetch(new URL('assets/location.json?v=3', HERE))).json(), all = D.groups.flatMap(g => g.p), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const box = mk('div', 'loc'), mapBox = mk('div', 'loc-map'), side = mk('div', 'loc-side'), head = mk('div', 'loc-head'), list = mk('div', 'loc-list'), foot = mk('div', 'loc-foot'), row = mk('div', 'r'), go = mk('a', '', 'Directions from me'), see = mk('a', '', 'Open Google Maps');
   head.append(mk(heading, '', 'How far is it?'), mk('p', '', 'By road to the entrance gate. Pick a place to see the way.'));
   for (const g of D.groups) { list.append(mk('h4', '', g.t)); for (const p of g.p) { const b = mk('button'); b.type = 'button'; b.append(mk('b', '', p.n), mk('strong', '', p.km), mk('small', '', p.s), mk('small', '', p.t)); b.onclick = () => pick(p); p.b = b; list.append(b); } }

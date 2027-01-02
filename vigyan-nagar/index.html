@@ -118,7 +118,7 @@ $('play').onclick = () => start('3d/index.html', !wide.matches); $('big').onclic
 document.querySelectorAll('[data-3d]').forEach(a => a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); start(a.getAttribute('href'), true); }));
 
 // the location map loads when it is about to be seen
-new IntersectionObserver((q, o) => { if (!q.some(e => e.isIntersecting)) return; o.disconnect(); import('./3d/loc.js?v=2').then(m => m.mountLocation($('where'), { heading: 'h3', page: true })); }, { rootMargin: '600px' }).observe($('where'));
+new IntersectionObserver((q, o) => { if (!q.some(e => e.isIntersecting)) return; o.disconnect(); import('./3d/loc.js?v=3').then(m => m.mountLocation($('where'), { heading: 'h3', page: true })); }, { rootMargin: '600px' }).observe($('where'));
 // the plan
 const BK = [['All', ''], ['Block A', 'A'], ['Block B', 'B'], ['Block C', 'C'], ['Shops', 'S']], SZ = [['Any size', 0, 1e9], ['Up to 100 sq yd', 0, 100], ['101 to 130', 100.001, 130], ['131 to 160', 130.001, 160], ['Above 160', 160.001, 1e9]];
 const FC = ['Any facing', 'East', 'North', 'West', 'South', 'Corner']; let D, fc = 0, sf = 0, SOLD = null, bk = 0, sz = 0, cur = -1, els = []; const ok = p => (!BK[bk][1] || p.b === BK[bk][1]) && p.a >= SZ[sz][1] && p.a <= SZ[sz][2] && (!fc || (fc === 5 ? p.corner : p.face === FC[fc])) && (!sf || !SOLD || SOLD.has(bare(p.n)) === (sf === 2)), bare = n => String(n).toUpperCase().replace(/SHOP/, 'S').replace(/[^A-Z0-9]/g, ''), ft = v => { const i = Math.round(v * 12); return i % 12 ? `${Math.floor(i / 12)}′ ${i % 12}″` : `${i / 12}′`; };
