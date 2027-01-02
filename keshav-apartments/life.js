@@ -1,4 +1,4 @@
-import {TRACK} from './shops.js?v=10';
+import {TRACK} from './shops.js?v=11';
 // People out and about: walking in the garden, playing on the court, running in the play area, and moving through the flat.
 // The models and walk cycles are the ones the Vigyan Nagar tour already uses, so nothing is stored twice.
 import * as T from 'three';
@@ -21,7 +21,7 @@ const OUT = [
   ['reader', 'm_walk_neutral_01', 1, [[-90.6, 56], [-90.6, 27], [-90.6, 18]], .4], ['bench_w', 'f_walk_stroll_01', 1, [[-60, 29], [-60, -27]], .6], ['runner', 'm_run_slow_01', .9, [[-121, 40], [-119, 45], [-122, 39], [-117.5, 41]], .1], ['tt_m', 'm_run_slow_01', .9, [[-110, 41], [-108, 45], [-111, 43], [-107, 39]], .7], ['phone_m', 'm_walk_stroll_01', 1, [[-87.5, -45.5], [-87.5, -38], [-88, -31]], .2], ['kid_b', 'm_run_slow_01', .85, ring(-112, -41, 3.2), .1]];
 const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(8,8,6,.55)'); g.addColorStop(1, 'rgba(8,8,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false}); })(), blobG = new T.PlaneGeometry(.95, .75).rotateX(-PI / 2);
 
-export async function buildLife({scene, parse, inside}) {
+export async function buildLife({scene, parse, inside, pause = async () => {}}) {
   const clips = await (await fetch(DIR + 'clips.json')).json(), folk = [], models = {};
   const clip = (name, m) => { const c = clips[name], tr = [], even = n => Float32Array.from({length: n}, (_, i) => i / max(1, n - 1) * c.d);
     for (const b in c.b) { if (b === 'root' && c.own) continue; const n = c.b[b].length / 4; tr.push(new T.QuaternionKeyframeTrack((b === 'root' ? m.pre : m.pre + '_' + b.replace(/ /g, '_')) + '.quaternion', even(n), Float32Array.from(c.b[b], v => v / 32767))); }
@@ -35,8 +35,9 @@ export async function buildLife({scene, parse, inside}) {
     const mx = new T.AnimationMixer(s), a = mx.clipAction(clip(c, m)); a.play(); a.time = Math.random() * a.getClip().duration;
     folk.push({g, mx, a, P, L, shut, home, s: at * L[L.length - 1], dir: 1, y: y ?? (home ? 0 : .1), hop: hop || 0, t: at * 9, q: 1, pace, v: SPEED[c] * pace * k, yaw: null});
   }
-  for (const w of OUT) await add(w, false).catch(e => console.warn(w[0], e));
-  return {folk, add, clear(home) { for (let i = folk.length; i--;) if (folk[i].home === home) folk.splice(i, 1); }, step(u, dt, eye) { // walk on; wait while the visitor stands in the way
+  for (const w of OUT) { await pause(); await add(w, false).catch(e => console.warn(w[0], e)); }
+  async function visitor(n = 'tt_m') { const m = await load(n), s = clone(m.s), g = new T.Group(); s.scale.setScalar(1.74 / m.h); s.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; const src = o.material, cut = /opacity/.test(src.name); o.material = inside(src); if (cut) { o.material.alphaTest = .4; o.material.transparent = false; o.material.side = T.DoubleSide; } }); g.add(s); g.visible = false; scene.add(g); const mx = new T.AnimationMixer(s), a = mx.clipAction(clip('m_walk_stroll_01', m)); a.play(); a.time = .28 * a.getClip().duration; mx.update(0); return {g, mx, a}; }
+  return {folk, visitor, add, clear(home) { for (let i = folk.length; i--;) if (folk[i].home === home) folk.splice(i, 1); }, step(u, dt, eye) { // walk on; wait while the visitor stands in the way
     const end = u.L[u.L.length - 1], p = u.g.position, y = u.y + (u.hop ? Math.abs(sin((u.t += dt) * 4.4)) * u.hop : 0), d = hypot(eye.x - p.x, eye.z - p.z), near = Math.abs(eye.y - 1.7) < 2;
     const ahead = near && d < 1.5 && (eye.x - p.x) * sin(u.yaw || 0) + (eye.z - p.z) * cos(u.yaw || 0) > 0; u.q += ((ahead ? 0 : 1) - u.q) * min(1, dt * 5); u.g.visible = !(near && d < .75);
     u.s += u.v * u.dir * u.q * dt; if (u.shut) u.s = (u.s % end + end) % end; else if (u.s > end || u.s < 0) { u.s = max(0, min(end, u.s)); u.dir *= -1; }

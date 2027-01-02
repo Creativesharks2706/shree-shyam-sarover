@@ -1,6 +1,6 @@
 // The ground around the second tower: its own gate and forecourt, tennis, yoga deck, amphitheatre, seniors' garden and pet park.
 import * as THREE from 'three';
-import {TOWER, pillars} from './towers.js?v=10';
+import {TOWER, pillars} from './towers.js?v=11';
 export const WEST = {x0: -130, x1: -56}, CX = -94;
 const inBox = (x, z, b, p = 0) => x > b[0] - p && x < b[1] + p && z > b[2] - p && z < b[3] + p;
 export const TENNIS = [-128.5, -100.5, 34, 50], AMPHI = [-71, 46], YOGA = [-79, -65, 23.5, 31.5], PETS = [-127, -101, -64, -22], SENIOR = [-97, -62, -62, -24];

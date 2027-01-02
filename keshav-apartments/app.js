@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {buildSite} from './site.js?v=10';
-import {buildCars, CAR} from './cars.js?v=10';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=10';
-import {shopWalls, clearGround, openLawn, lawnBare, TRACK} from './shops.js?v=10';
-import {loadSales, STATUS, KIND, ORDN, crore, lakh, rupees, emi, parkFacing} from './sales.js?v=10';
-import {FLOORS, BASE, STOREY, TOWER, TYPE, POOL_FLOORS, allFlats, floorY, ZC, CW} from './towers.js?v=10';
-import {makeInside, makeLift, numbers, writeNumbers, WALLS, FLOOR_SETS, STYLES, KEYS} from './inside.js?v=10';
-import {westWalls, westGrass, westBare} from './west.js?v=10';
-import {buildLawn} from './lawn.js?v=10';
-import {buildLife} from './life.js?v=10';
-import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=10';
+import {buildSite} from './site.js?v=11';
+import {buildCars, CAR} from './cars.js?v=11';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=11';
+import {shopWalls, clearGround, openLawn, lawnBare, TRACK} from './shops.js?v=11';
+import {loadSales, STATUS, KIND, ORDN, crore, lakh, rupees, emi, parkFacing} from './sales.js?v=11';
+import {FLOORS, BASE, STOREY, TOWER, TYPE, POOL_FLOORS, allFlats, floorY, ZC, CW} from './towers.js?v=11';
+import {makeInside, makeLift, numbers, writeNumbers, WALLS, FLOOR_SETS, STYLES, hurry} from './inside.js?v=11';
+import {makeMirrors} from './mirror.js?v=11';
+import {saved, swipeDown, board, askMenu, visitForm} from './kit.js?v=11';
+import {westWalls, westGrass, westBare} from './west.js?v=11';
+import {buildLawn} from './lawn.js?v=11';
+import {buildLife} from './life.js?v=11';
+import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=11';
 
 /* ---------- basics ---------- */
 const $ = id => document.getElementById(id);
@@ -20,10 +22,13 @@ const touch = matchMedia('(pointer:coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas = $('view');
 const strain = touch ? +(sessionStorage.getItem('ks-lost') || 0) : 0; // how often this phone ran out of graphics memory just now
-const PR = strain ? 1 : touch ? 1.5 : 1.75;
+const PR = strain ? 1 : touch ? (navigator.deviceMemory || 8) <= 4 ? 1.25 : 1.5 : 1.75;
 // a touch more colour and contrast, done inside the picture itself: a CSS filter would cost phones a whole extra pass
 THREE.ShaderChunk.colorspace_fragment += `
 if ( linearToOutputTexel( vec4( .5 ) ).r > .6 ) { vec3 g = gl_FragColor.rgb; g = mix( vec3( dot( g, vec3( .213, .715, .072 ) ) ), g, 1.22 ); gl_FragColor.rgb = clamp( ( g - .5 ) * 1.07 + .5, 0., 1. ); }`;
+if (touch) { const k = 'shadowmap_pars_fragment', s = THREE.ShaderChunk[k], i = s.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); if (i > 0 && j > i) THREE.ShaderChunk[k] = s.slice(0, i) + `#if defined( SHADOWMAP_TYPE_PCF )
+      vec2 tx = vec2( .9 ) / shadowMapSize; shadow = ( texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( -.5, -1. ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( 1., -.5 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( .5, 1. ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + tx * vec2( -1., .5 ), shadowCoord.z ) ) * .25;
+    ` + s.slice(j); } // four soft shadow samples on phones instead of seventeen
 const renderer = new THREE.WebGLRenderer({canvas, antialias: !strain, powerPreference: 'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, PR));
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -89,7 +94,7 @@ function floatAttr(a, name) { // merge needs one array type per attribute
 
 // what is drawn: the grounds from outside and on foot, only the rooms you are in when you are upstairs
 function dress() {
-  if (am) { am.g.visible = mode !== 'in'; for (const o of am.g.children) if (o.userData.kind === 'I' || o.isGroup) o.visible = mode === 'ground'; }
+  if (am) { am.g.visible = mode !== 'in'; for (const o of am.g.children) if (o.userData.kind === 'I' || o.isGroup) o.visible = mode === 'ground'; else if (touch && o.isMesh && !o.isReflector) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const u = o.userData; u.small ??= o.visible && (g.boundingSphere.radius < 2.2 || /^(lob|lobB|gym|games|park)$/.test(u.room || '') && /^(led|trim|panel|walnut|line|blackmetal|gold|chrome|steel|yellow)/.test(u.mk || '')); if (u.small) o.visible = mode === 'ground'; } }
   for (const k of ['lgA', 'lgB']) if (lift?.[k]) lift[k].visible = mode !== 'in';
   for (const c of inside ? inside.cache.values() : []) c.g.visible = mode === 'in' && (c === S || c === corr && !slot) || c === lift?.cab && c.g.visible;
   site?.towers.hide(mode === 'in' && slot ? slot : null); nearFirst();
@@ -185,13 +190,16 @@ function route(tx, tz) { // A* on a 10 cm lattice
 
 
 /* ---------- outside camera ---------- */
-const AIM = {A: [9.6, 24, 6], B: [-92.5, 24, 6]}, orbit = {a: .62, e: .2, d: 128, ta: .62, te: .2, td: 128, tgt: new THREE.Vector3(...AIM.A), to: new THREE.Vector3(...AIM.A)};
+let both = false; const AIM = {A: [9.6, 24, 6], B: [-92.5, 24, 6]}, orbit = {a: .62, e: .2, d: 128, ta: .62, te: .2, td: 128, tgt: new THREE.Vector3(...AIM.A), to: new THREE.Vector3(...AIM.A)};
+const clearOf = p => { // lifts the camera over any building it would touch
+  if (!site) return p; for (const [x, z, w, d, h] of site.blocks) { const gap = Math.max(Math.abs(p.x - x) - w, Math.abs(p.z - z) - d); if (gap > 16 || p.y > h + 6) continue; const k = 1 - Math.max(0, gap - 5) / 11; p.y = Math.max(p.y, p.y + (h + 6 - p.y) * Math.min(1, k * k * (3 - 2 * k) * 1.02)); } return p; };
 function placeOrbit(dt) {
   const k = 1 - Math.exp(-dt * 5); orbit.a += (orbit.ta - orbit.a) * k; orbit.e += (orbit.te - orbit.e) * k; orbit.d += (orbit.td - orbit.d) * k; orbit.tgt.lerp(orbit.to, 1 - Math.exp(-dt * 2.6));
-  const t = orbit.tgt, c = Math.cos(orbit.e);
-  cam.position.set(t.x + Math.sin(orbit.a) * c * orbit.d, Math.max(1.7, t.y + Math.sin(orbit.e) * orbit.d), t.z + Math.cos(orbit.a) * c * orbit.d); cam.lookAt(t);
+  const t = orbit.tgt, c = Math.cos(orbit.e), sx = Math.sin(orbit.a), sz = Math.cos(orbit.a); let d = orbit.d;
+  if (site) for (const [x, z, w, q, h] of site.blocks.slice(0, 2)) if (Math.abs(t.x - x) < w && t.y + Math.sin(orbit.e) * d < h + 8) { const ox = (sx > 0 ? x + w - t.x : t.x - x + w) / Math.max(1e-4, Math.abs(sx)), oz = (sz > 0 ? z + q - t.z : t.z - z + q) / Math.max(1e-4, Math.abs(sz)); d = Math.max(d, (Math.min(ox, oz) + 17) / c); } // zooming in stops in front of the balconies
+  cam.position.set(t.x + sx * c * d, Math.max(8, t.y + Math.sin(orbit.e) * d), t.z + sz * c * d); const own = site?.blocks.find(b => Math.abs(t.x - b[0]) < b[2]); const y = cam.position.y; if (site) for (const b of site.blocks) if (b !== own) { const gap = Math.max(Math.abs(cam.position.x - b[0]) - b[2], Math.abs(cam.position.z - b[1]) - b[3]); if (gap < 18 && y < b[4] + 6) { const q = 1 - Math.max(0, gap - 4) / 14; cam.position.y = Math.max(cam.position.y, y + (b[4] + 6 - y) * Math.min(1, q * q * (3 - 2 * q) * 1.02)); } } cam.lookAt(t);
 }
-function setTower(k, move = true) { tower = k; if (move) orbit.to.set(...AIM[k]); for (const b of document.querySelectorAll('[data-tower]')) b.setAttribute('aria-pressed', b.dataset.tower === k); drawPlate(); }
+function setTower(k, move = true) { tower = k; both = false; if (move) { orbit.to.set(...AIM[k]); orbit.td = Math.min(orbit.td, 150); } for (const b of document.querySelectorAll('[data-tower]')) b.setAttribute('aria-pressed', b.dataset.tower === k); }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function aim(e) { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, cam); }
 const name = f => f.id, nice = f => `${f.id}, ${KIND[f.t]}`;
@@ -202,32 +210,36 @@ function hover(f, e) { const q = f || (mode === 'out' ? deal : null); site?.towe
 const keep = h => history.replaceState(null, '', location.pathname + location.search + h); // the address always opens the place you are in
 let fly = null; const look = new THREE.Vector3(9, 1.5, 62);
 function stopWatch() { if (!watch) return; watch = false; shiftView(); cam.fov = innerWidth < innerHeight ? 62 : 46; cam.updateProjectionMatrix(); ui(); }
-function watchCar() { if (watch) return stopWatch(); if (!cars) return; watch = true; hover(0); $('lift').hidden = $('help').hidden = $('places').hidden = true; label(null); cars.time = cars.drive.gate - 6; look.set(4, 1.5, 68); cam.clearViewOffset(); cam.fov = innerWidth < innerHeight ? 78 : 58; cam.updateProjectionMatrix(); ui(); }
+function watchCar() { if (watch) return stopWatch(); if (!cars) return; watch = true; hover(0); closeAll(); label(null); cars.time = cars.drive.gate - 6; look.set(4, 1.5, 68); cam.clearViewOffset(); cam.fov = innerWidth < innerHeight ? 78 : 58; cam.updateProjectionMatrix(); ui(); }
 function say(t, ms = 3800) { const n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => n.hidden = true, ms); }
 
+const MAIN = {out: ['b-stat', 'b-nav', 'b-saved'], flat: ['b-design', 'b-view', 'b-walk'], in: ['b-walk', 'b-view'], ground: ['b-nav', 'b-walk', 'b-view']};
 function ui() {
-  const inn = mode === 'in', gnd = mode === 'ground', walk_ = inn || gnd, fl = inn && !!slot, c = (id, on) => $(id).classList.toggle('on', on);
-  $('intro').hidden = mode !== 'out' || watch; $('twr').hidden = mode !== 'out' || watch || tourOn; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? 'Stop' : 'See a car'; $('b-car').setAttribute('aria-pressed', watch); $('where').hidden = !walk_ || doll; c('b-out', !walk_ && !tourOn); c('b-lift', inn && !tourOn); c('b-places', gnd && !tourOn); c('b-tour', tourOn); $('b-tour').textContent = tourOn ? 'Stop' : 'Tour';
-  $('stick').hidden = !touch || !walk_ || tourOn || doll || !!held; document.body.classList.toggle('touring', tourOn); $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_; $('map').hidden = !(walk_ && mapOn) || doll; $('b-design').hidden = !fl; $('b-stat').hidden = walk_ || !sales; $('b-loc').hidden = walk_; $('b-stat').setAttribute('aria-pressed', statOn); $('b-snd').setAttribute('aria-pressed', !!music && !music.paused);
-  site?.towers.veil(statOn && mode === 'out'); $('legend').hidden = !(statOn && mode === 'out'); $('b-deal').hidden = !(fl && sales) || doll; if (fl && sales) { const s = sales.status(slot); $('b-deal').textContent = s === 'sold' ? 'Sold' : crore(sales.price(slot).total); $('b-deal').style.setProperty('--k', STATUS[s][1]); $('b-deal').setAttribute('aria-label', `${STATUS[s][0]}. See price and details`); } document.body.classList.toggle('moving', !!held); menu(); $('ctl').hidden = !tourOn;
-  $('wfloor').textContent = gnd ? 'Ground level' : slot ? `Flat ${slot.id}` : floor ? `${ORDN(floor)} floor, Tower ${tower}` : ''; document.body.classList.toggle('walking', walk_); document.body.classList.toggle('doll', doll); $('b-lift').textContent = 'Flats'; $('doll-x').hidden = !doll;
-  const n = picks.length; $('cmp').hidden = !n || tourOn || mode !== 'out'; $('cmp').textContent = n === 1 ? 'Compare: 1 flat, add one more' : `Compare ${n} flats`;
+  const inn = mode === 'in', gnd = mode === 'ground', walk_ = inn || gnd, fl = inn && !!slot, c = (id, on) => $(id).classList.toggle('on', on), P = (id, on) => $(id).setAttribute('aria-pressed', !!on), B = document.body.classList;
+  $('intro').hidden = mode !== 'out' || watch; $('twr').hidden = mode !== 'out' || watch || tourOn; $('where').hidden = !walk_ || doll; c('b-out', !walk_ && !tourOn); c('b-lift', inn && !tourOn); c('b-places', gnd && !tourOn); c('b-tour', tourOn); $('b-tour').textContent = tourOn ? 'Stop' : 'Tour';
+  const show = {'b-design': fl, 'b-stat': !!sales, 'b-nav': !inn, 'b-walk': walk_, 'b-view': true, 'b-saved': true, 'b-lamp': inn, 'b-map': walk_, 'b-car': !walk_ && !!cars, 'b-loc': !inn}, M = watch ? ['b-car'] : MAIN[fl ? 'flat' : mode]; for (const b of $('tog').children) { if (b.id in show) b.hidden = !show[b.id]; b.classList.toggle('m', M.includes(b.id)); }
+  $('b-car').textContent = watch ? 'Stop' : 'See a car'; P('b-car', watch); P('b-walk', auto); $('b-walk').textContent = auto ? 'Stop' : 'Auto walk'; P('b-snd', !!music && !music.paused); P('b-stat', statOn);
+  $('stick').hidden = !touch || !walk_ || tourOn || doll || !!held; $('map').hidden = !(walk_ && mapOn) || doll; site?.towers.veil(statOn && mode === 'out'); $('legend').hidden = !(statOn && mode === 'out'); $('b-deal').hidden = !(fl && sales) || doll; if (fl && sales) { const s = sales.status(slot); $('b-deal').textContent = s === 'sold' ? 'Sold' : crore(sales.price(slot).total); $('b-deal').style.setProperty('--k', STATUS[s][1]); $('b-deal').setAttribute('aria-label', `${STATUS[s][0]}. See price and details`); }
+  B.toggle('touring', tourOn); B.toggle('moving', !!held); B.toggle('walking', walk_); B.toggle('doll', doll); menu(); $('ctl').hidden = !tourOn; $('doll-x').hidden = !doll; if (!walk_ || held) { $('do').hidden = $('vbar').hidden = true; } wayBar();
+  $('wfloor').textContent = gnd ? 'Ground level' : slot ? `Flat ${slot.id}` : floor ? `${ORDN(floor)} floor, Tower ${tower}` : ''; const n = picks.length; $('cmp').hidden = !n || tourOn || mode !== 'out'; $('cmp').textContent = n === 1 ? 'Compare: 1 flat, add one more' : `Compare ${n} flats`;
 }
 
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const wait = async ms => { const t = performance.now(); do await new Promise(r => setTimeout(r, hurry.on ? 0 : Math.min(40, ms))); while (!hurry.on && performance.now() - t < ms); };
 // changing place: the picture you were looking at stays up and melts into the new one
 const snap = $('snap'), sx = snap.getContext('2d'); let cutT = 0;
 function cutFrom() { renderer.render(scene, cam); snap.width = canvas.width; snap.height = canvas.height; sx.drawImage(canvas, 0, 0); snap.style.transition = 'none'; snap.style.opacity = 1; snap.hidden = false; clearTimeout(cutT); }
 function cutTo() { requestAnimationFrame(() => requestAnimationFrame(() => { snap.style.transition = calm ? 'none' : 'opacity .32s ease-out'; snap.style.opacity = 0; cutT = setTimeout(() => snap.hidden = true, 380); })); }
 
-async function warm(part) { // everything goes to the graphics chip while the building is seen from outside, a little in each picture
+// loading goes on behind the picture, but never while a finger is on the screen or the camera is flying
+let lastTouch = -1e9; const quiet = async () => { const t = performance.now(); while ((ptr.size || sv.id !== null || fly || performance.now() - lastTouch < 450) && performance.now() - t < 7000) await new Promise(r => setTimeout(r, 90)); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
+async function warm(part, back) { // everything goes to the graphics chip while the building is seen from outside, a little in each picture
   const seen = new Set(), list = []; part.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap']) { const t = m[k]; if (t?.isTexture && t.image && !seen.has(t.source)) { seen.add(t.source); list.push(t); } } });
-  for (const t of list) { const s = performance.now(); try { renderer.initTexture(t); } catch { } if (performance.now() - s > 3) await new Promise(r => requestAnimationFrame(r)); }
+  for (const t of list) { const s = performance.now(); try { renderer.initTexture(t); } catch { } if (performance.now() - s > 3) await (back ? quiet() : new Promise(r => requestAnimationFrame(r))); }
 }
 
 let mirrorsReady = false; const outFov = () => innerWidth < innerHeight ? 62 : 50;
-async function prepare(part) { // shaders are built side by side in the background where the device allows it
-  await warm(part); await Promise.race([renderer.compileAsync(part, cam, scene).catch(() => {}), wait(5000)]);
+async function prepare(part, back) { // shaders are built side by side in the background where the device allows it
+  await warm(part, back); await Promise.race([renderer.compileAsync(part, cam, scene).catch(() => {}), wait(5000)]);
 }
 // every change of place is a flight seen from outside: nothing ever goes dark
 const S3 = new THREE.Vector3(), front = (f, d = 15.5, up = 2.4) => new THREE.Vector3((f.x0 + f.x1) / 2, floorY(f.floor) + up, f.z + (f.back ? -1 : 1) * d);
@@ -235,25 +247,25 @@ function takeOff() { const was = mode; if (was === 'out') return; cutFrom();
   const p = was === 'in' ? slot ? front(slot, 21) : new THREE.Vector3(TOWER[tower].x + TOWER[tower].w / 2, floorY(floor || 1) + 4, 34) : new THREE.Vector3(pos.x + Math.sin(yaw) * 9, 15, pos.z + Math.cos(yaw) * 9), t = was === 'in' ? slot ? front(slot, 5, 1.2) : new THREE.Vector3(p.x, p.y - 3, 8) : new THREE.Vector3(pos.x, 1, pos.z);
   leave(); mode = 'out'; dress(); cam.clearViewOffset(); cam.fov = outFov(); cam.near = .4; cam.position.copy(p); cam.lookAt(t); cam.updateProjectionMatrix(); cutTo();
 }
-function leave() { path = null; face = null; here = null; held = null; slot = null; S = null; floor = 0; doll = false; measure(false); lawn?.show(false); if (am) am.mirror.visible = false; if (lift?.cab) lift.cab.g.visible = false; }
+function leave() { if (auto) { auto = false; autoId++; glide = null; } path = null; face = null; here = null; held = null; slot = null; S = null; floor = 0; doll = false; measure(false); lawn?.show(false); if (am) am.mirror.visible = false; if (lift?.cab) lift.cab.g.visible = false; }
 
 async function flyTo(b, qb) { // up, across and down again, like a drone
   const a = cam.position.clone(), qa = cam.quaternion.clone(), d = a.distanceTo(b), lift = Math.min(26, d * .2), f0 = cam.fov, f1 = outFov();
-  await tween(Math.min(1700, 850 + d * 7), t => { const s = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; cam.position.lerpVectors(a, b, s); cam.position.y += Math.sin(Math.PI * s) * lift; cam.quaternion.slerpQuaternions(qa, qb, Math.min(1, s * 1.1)); cam.fov = f0 + (f1 - f0) * s; cam.updateProjectionMatrix(); });
+  await tween(Math.min(1700, 850 + d * 7), t => { const s = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; cam.position.lerpVectors(a, b, s); cam.position.y += Math.sin(Math.PI * s) * lift; if (s < .97) { const y = cam.position.y; clearOf(cam.position); cam.position.y = y + (cam.position.y - y) * Math.min(1, (1 - s) * 5, s * 5); } cam.quaternion.slerpQuaternions(qa, qb, Math.min(1, s * 1.1)); cam.fov = f0 + (f1 - f0) * s; cam.updateProjectionMatrix(); });
 }
 
-function tween(ms, f) { return new Promise(ok => { const t0 = performance.now(); (function go() { const t = Math.min(1, (performance.now() - t0) / ms); f(t); t < 1 ? requestAnimationFrame(go) : ok(); })(); }); }
+function tween(ms, f) { return new Promise(ok => { const t0 = performance.now(); (function go() { const t = hurry.on ? 1 : Math.min(1, (performance.now() - t0) / ms); f(t); t < 1 ? requestAnimationFrame(go) : ok(); })(); }); }
 const easeIO = t => t * t * (3 - 2 * t), near2 = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* ---------- from space to space: doors and the lift ---------- */
 const baseY = () => mode === 'in' ? S.g.position.y : Y0, turned = () => mode === 'in' && S?.turn ? Math.PI : 0;
-function hold() { if (held) return; const w = mode === 'in' ? inside.out(S, pos.x, pos.z) : [pos.x, pos.z]; yaw += turned(); held = new THREE.Vector3(w[0], baseY() + eye, w[1]); path = null; face = null; glide = null; ring(false); ui(); }
-function release() { if (!held) return; const w = mode === 'in' ? inside.into(S, held.x, held.z) : [held.x, held.z]; pos.set(w[0], 0, w[1]); yaw -= turned(); held = null; vel = turn = 0; ui(); }
+function hold() { if (held) return; if (auto) { auto = false; autoId++; } const w = mode === 'in' ? inside.out(S, pos.x, pos.z) : [pos.x, pos.z]; yaw += turned(); held = new THREE.Vector3(w[0], baseY() + eye, w[1]); path = null; face = null; glide = null; ring(false); ui(); }
+function release() { if (!held) return; const w = mode === 'in' ? inside.into(S, held.x, held.z) : [held.x, held.z]; pos.set(w[0], 0, w[1]); yaw -= turned(); held = null; hurry.on = false; vel = turn = 0; ui(); }
 async function dolly(x, z, {to = yaw, tilt = -.03, ms} = {}) { // move the eye to a spot, turning on the way
   const a = held.clone(), y0 = yaw, p0 = pitch, dy = near2(to - yaw), d = Math.hypot(x - a.x, z - a.z); await tween(ms || 500 + d * 620, t => { if (!held) return; const k = easeIO(t); held.x = a.x + (x - a.x) * k; held.z = a.z + (z - a.z) * k; yaw = y0 + dy * easeIO(Math.min(1, t * 1.25)); pitch = p0 + (tilt - p0) * k; if (!calm && d > .5) bob += .09; });
 }
 const ring = on => { if (S) S.ring.visible = on; };
 async function roomsOf(f) { const c = await inside.load(f.t); await inside.look(c, look_); if (!c.grid) inside.walkable(c); if (!c.drawn) { await prepare(c.g); c.drawn = true; } return c; }
-function enter(f, c) { mode = 'in'; slot = f; S = c; corr = null; setFloor(f); inside.place(c, f.x, floorY(f.floor), f.z, f.back); for (const d of c.doors) setDoor(d, d.name !== 'main', true); fillFlat(c); dress(); keep('#flat-' + f.id); }
+function enter(f, c) { lastFlat = f; mode = 'in'; slot = f; S = c; corr = null; setFloor(f); inside.place(c, f.x, floorY(f.floor), f.z, f.back); for (const d of c.doors) setDoor(d, d.name !== 'main', true); fillFlat(c); dress(); keep('#flat-' + f.id); }
 function setFloor(f) { floor = f.floor; if (tower !== f.tower) setTower(f.tower, false); }
 const spot = r => { // a good place to stand in a room, and what to look at
   const P = S.plan, R = P.rooms[r], m = P.main, mx = (m[0] + m[1]) / 2, cx = (R[0] + R[1]) / 2, cz = (R[2] + R[3]) / 2, d = P.doors.find(q => q.name === r);
@@ -266,10 +278,10 @@ async function goFlat(f, room, cut) { // straight into a flat: fly to its balcon
   const t = setTimeout(() => say('Opening the flat, one moment', 20000), 350); let c; try { c = await roomsOf(f); } catch (e) { console.warn(e); fly = null; say('This flat could not load. Check your connection and try again'); return; } clearTimeout(t); $('note').hidden = true;
   if (!calm && !tourOn && !cut) { $('intro').hidden = true; takeOff(); cam.clearViewOffset(); const b = front(f, f.t === 'p' ? 19 : 15.2, 2), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(b, front(f, 4, 1.1), cam.up)); await flyTo(b, q); }
   cutFrom(); fly = null; held = null; lawn?.show(false); shiftView(); enter(f, c); stand(spot(room && c.plan.rooms[room] ? room : 'living')); walkFov(); ui(); cutTo(); canvas.focus({preventScroll: true});
-  if (!goFlat.told && !tourOn) { goFlat.told = true; say(touch ? 'Move the round stick to walk. Tap doors, curtains and lights' : 'Walk with the arrow keys. Click doors, curtains and lights', 6000); }
+  lastFlat = f; if (!goFlat.told && !tourOn) { goFlat.told = goPlace.told = 1; say(touch ? 'Use the round stick to walk' : 'Use the arrow keys to walk', 3500); }
 }
 const walkFov = () => { cam.fov = innerWidth < innerHeight ? 78 : 64; cam.updateProjectionMatrix(); };
-function stepFloor(d) { if (!slot || fly || held) return; let n = slot.floor + d; if (slot.t === 'p') n = POOL_FLOORS[POOL_FLOORS.indexOf(slot.floor) + d] || 0; const f = flats.find(q => q.tower === slot.tower && q.n === slot.n && q.floor === n); if (!f) return say(d > 0 ? 'This is the highest one' : 'This is the lowest one'); if (f.t !== slot.t) return goFlat(f, here, true); cutFrom(); enter(f, S); ui(); cutTo(); say(`${ORDN(f.floor)} floor, flat ${f.id}`); drawDesign(); }
+function stepFloor(d) { if (!slot || fly || held) return; let n = slot.floor + d; if (slot.t === 'p') n = POOL_FLOORS[POOL_FLOORS.indexOf(slot.floor) + d] || 0; const f = flats.find(q => q.tower === slot.tower && q.n === slot.n && q.floor === n); if (!f) return say(d > 0 ? 'This is the highest one' : 'This is the lowest one'); if (f.t !== slot.t) return goFlat(f, here, true); cutFrom(); enter(f, S); ui(); cutTo(); if (!$('design').hidden) drawDesign(); }
 // the corridor of one floor, with the right numbers on the doors
 async function openCorridor(t, n) { const c = await inside.load(TOWER[t].core); if (!c.no) { numbers(c); c.hall = lift.hall('C' + t, c.g, c.plan.lifts, c.plan.liftz); for (const q of c.hall.doors.flat()) q.traverse(o => o.isMesh && c.pick.push(o)); c.pick.push(c.hall.callMesh); inside.walkable(c); await prepare(c.g); } const q = k => c.plan.flats.find(f => f.n === k).t; writeNumbers(c, t, n, k => KIND[q(k) === 'p' && !POOL_FLOORS.includes(n) ? '3' : q(k)].replace(' with pool', ' + pool')); inside.place(c, TOWER[t].x, floorY(n), ZC, false); for (const d of c.doors) d.pv.visible = true; lift.say(); corr = c; return c; }
 async function throughDoor(f) { // from the corridor into the flat
@@ -293,7 +305,7 @@ async function ride(want) { // call the lift, step in, press a button, watch the
   let H = h; if (to !== from) { const rel = [held.x - X, held.z - Z]; if (to === 'G') { mode = 'ground'; S = null; slot = null; corr = null; floor = 0; H = lift.halls['G' + t]; } else { const c = await openCorridor(t, to); mode = 'in'; S = c; slot = null; floor = to; tower = t; H = c.hall; }
     lift.park(H, i); held.set(H.g.position.x + H.lifts[i] + rel[0], baseY() + eye, H.g.position.z + H.z + rel[1]); dress(); lift.cab.g.visible = true; lift.hum = hum(true); await lift.travel(to, () => true); hum(false); }
   lift.lit.clear(); lift.panel(); ding(); await lift.doors(1); await dolly(H.g.position.x + H.lifts[i], H.g.position.z + H.z + .7, {to: Math.PI, tilt: -.02, ms: 1100}); await dolly(H.g.position.x + (to === 'G' ? H.lifts[i] : (H.lifts[0] + H.lifts[1]) / 2), H.g.position.z + H.z + (to === 'G' ? 1.6 : 1.15), {to: Math.PI, tilt: -.02, ms: 1100}); release(); fly = null; here = null; walkFov(); ui(); keep('');
-  lift.doors(0).then(() => { if (!held) lift.cab.g.visible = false; }); if (!tourOn && mode === 'in') say(`${ORDN(floor)} floor. ${touch ? 'Tap' : 'Click'} a door to go in`, 4500);
+  lift.doors(0).then(() => { if (!held) lift.cab.g.visible = false; });
 }
 async function byLift(f) { // the whole way: lobby, lift, corridor, front door
   closeAll(); if (!ready || !am?.set_) return say('Opening the lobby, one moment'); if (slot) await outOfFlat(); if (mode === 'in' && tower !== f.tower || mode === 'out' || mode === 'ground' && Math.hypot(pos.x - 11 - TOWER[f.tower].dx, pos.z - 8) > 9) await goPlace({at: [11 + TOWER[f.tower].dx, 10], look: [11 + TOWER[f.tower].dx, 3]}); if (fly) return;
@@ -308,18 +320,18 @@ function hum(on) { const a = audio(); if (!a || !navigator.userActivation?.hasBe
 let music = null; function setMusic() { if (!music) { music = new Audio('assets/music.mp3'); music.loop = true; music.volume = .4; } music.paused ? music.play().catch(() => {}) : music.pause(); setTimeout(ui, 60); }
 
 /* ---------- prices, sold and free flats, comparing ---------- */
-let sales = null, deal = null, statOn = false, pf = 4, kindF = '', only = new Set(), picks = [];
-const pass = f => (!kindF || f.t === kindF) && (!only.has('free') || sales.status(f) === 'available') && (!only.has('corner') || f.corner) && (!only.has('park') || parkFacing(f));
-const SHEETS = ['lift', 'help', 'places', 'deal', 'cmpbox', 'design', 'plan2']; function closeAll(but) { for (const k of SHEETS) if (k !== but) $(k).hidden = true; if (but !== 'deal' && deal) { deal = null; hover(null); } }
-function closeDeal() { closeAll(); }
+let sales = null, deal = null, statOn = false, kindF = '2', towF = '', only = new Set(), many = 20, kindS = '', picks = [];
+const pass = f => !kindS || f.t === kindS;
+const SHEETS = ['lift', 'help', 'places', 'deal', 'cmpbox', 'design', 'plan2', 'status', 'navi', 'saves', 'visit']; function closeAll(but) { $('wab').hidden = true; if (menuOn) menu(false); for (const k of SHEETS) if (k !== but) $(k).hidden = true; if (but !== 'deal' && deal) { deal = null; hover(null); } }
+for (const k of SHEETS) { swipeDown($(k), () => { closeAll(); ui(); }); $(k).querySelector('.top button').onclick = () => { closeAll(); ui(); }; } swipeDown($('loc'), () => showLoc(false));
 { const see = new MutationObserver(() => document.body.classList.toggle('sheet', SHEETS.some(k => !$(k).hidden))); for (const k of SHEETS) see.observe($(k), {attributes: true, attributeFilter: ['hidden']}); } // however a sheet is closed, the buttons come back
 const row = (a, b, c = '') => `<tr class="${c}"><th scope="row">${a}</th><td>${b}</td></tr>`;
 function openDeal(f) {
-  if (!sales) return goFlat(f); if (fly || held) return; stopWatch(); label(null); closeAll('deal'); deal = f; hover(null); pf = f.floor; if (mode === 'out') setTower(f.tower, orbit.to.x !== AIM[f.tower][0]); const D = sales.D, s = sales.status(f), sold = s === 'sold', P = sales.price(f);
-  $('deal').style.setProperty('--k', STATUS[s][1]); $('d-n').textContent = 'Flat ' + f.id; $('d-k').textContent = `${KIND[f.t]}, ${ORDN(f.floor)} floor, Tower ${f.tower}`; $('d-s').textContent = STATUS[s][0]; $('d-p').textContent = crore(P.total); $('d-e').textContent = `About ${lakh(sales.monthly(f))} a month on a loan`; $('d-p').hidden = $('d-e').hidden = $('d-more').hidden = sold;
+  if (!sales) return goFlat(f); if (fly || held) return; stopWatch(); label(null); closeAll('deal'); deal = f; hover(null); if (mode === 'out') setTower(f.tower, orbit.to.x !== AIM[f.tower][0]); const D = sales.D, s = sales.status(f), sold = s === 'sold', P = sales.price(f);
+  $('deal').style.setProperty('--k', STATUS[s][1]); $('d-i').src = `img/s/t_${f.t}.webp`; $('d-i').alt = KIND[f.t] + ' in the 3D model'; $('d-n').textContent = 'Flat ' + f.id; $('d-k').textContent = `${KIND[f.t]}, ${ORDN(f.floor)} floor, Tower ${f.tower}`; $('d-s').textContent = STATUS[s][0]; $('d-p').textContent = crore(P.total); $('d-e').textContent = `About ${lakh(sales.monthly(f))} a month on a loan`; $('d-p').hidden = $('d-e').hidden = $('d-more').hidden = sold;
   $('d-t').innerHTML = row('Area with balcony', `About ${sales.area(f).toLocaleString('en-IN')} sq ft`) + row('Faces', sales.facing(f)) + row('Sunlight', sales.sun(f)) + row('View', sales.view(f)) + row('Position', f.corner ? 'Corner flat' : 'Middle of the floor');
   $('d-price').innerHTML = P.lines.map(l => row(l[0], rupees(l[1]))).join('') + row('Total', rupees(P.total), 'sum'); $('d-plan').innerHTML = sales.plan(f).map(l => row(`${l[0]} (${l[1]}%)`, rupees(l[2]))).join(''); $('e-d').value = 100 - D.loan.share; $('e-y').value = D.loan.years; $('e-r').value = D.loan.rate; drawEmi();
-  $('d-wa').href = sales.whatsapp(f); $('d-wa').textContent = sold ? 'Ask for a similar flat' : 'I like this, send on WhatsApp'; $('d-v').href = sales.whatsapp(f, `Hello, I would like to visit Keshav Apartments and see flat ${f.id} (${KIND[f.t]}). Which day suits you?`); $('d-go').hidden = $('d-lift').hidden = slot === f; $('d-tour').hidden = false; drawPick(); $('d-m').textContent = D.sample ? 'Sample prices and availability.' : ''; $('deal').hidden = false; $('deal').scrollTop = 0; ui();
+  $('d-wa').href = sales.whatsapp(f); $('d-wa').textContent = sold ? 'Ask for a similar flat' : 'Ask about this flat on WhatsApp'; drawSave(); $('d-go').hidden = $('d-lift').hidden = slot === f; $('d-tour').hidden = false; drawPick(); $('d-m').textContent = D.sample ? 'Sample prices and availability.' : ''; $('deal').hidden = false; $('deal').scrollTop = 0; ui();
 }
 function drawEmi() { const p = sales.price(deal).total, d = +$('e-d').value, y = +$('e-y').value, r = +$('e-r').value; $('e-do').textContent = `${d}%, ${lakh(p * d / 100)}`; $('e-yo').textContent = y; $('e-ro').textContent = r.toFixed(1) + '%'; $('e-m').textContent = lakh(emi(p * (1 - d / 100), y, r)); }
 const drawPick = () => { const on = picks.includes(deal.id); $('d-cmp').textContent = on ? 'Remove from compare' : 'Add to compare'; $('d-cmp').setAttribute('aria-pressed', on); };
@@ -331,44 +343,90 @@ function openCompare() {
   $('cmpbox').hidden = false; ui();
 }
 $('c-t').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) goFlat(site.towers.by.get(b.dataset.go)); else { picks = picks.filter(p => p !== b.dataset.rm); picks.length > 1 ? openCompare() : closeAll(); ui(); } };
-// the floor plate: every flat of one floor, coloured by status
-function drawPlate() {
-  if (!units || !$('plate')) return; const T = TOWER[tower], L = flats.filter(f => f.tower === tower && f.floor === pf), W = T.w, st = f => sales ? sales.status(f) : 'available'; $('pl-t').innerHTML = `${ORDN(pf)} floor, Tower ${tower}<small class="touch">Slide for more flats</small>`;
-  let s = `<rect x="0" y="10" width="${W}" height="2.2" fill="#f6f1e7" opacity=".25"/><rect x="${T.coreX[0]}" y="0" width="${T.coreX[1] - T.coreX[0]}" height="10" fill="#f6f1e7" opacity=".16"/><text x="${(T.coreX[0] + T.coreX[1]) / 2}" y="6" class="c">Lifts</text>`;
-  for (const f of L) { const x = f.x0 - T.x, y = f.back ? 0 : 12.2, h = 10, k = STATUS[st(f)][1], ok = !sales || pass(f); s += `<g role="button" tabindex="0" data-f="${f.id}" aria-label="Flat ${f.id}, ${KIND[f.t]}, ${STATUS[st(f)][0]}" opacity="${ok ? 1 : .22}"><rect x="${x + .12}" y="${y + .12}" width="${f.w - .24}" height="${h - .24}" rx=".5" fill="${k}"/>${f.t === 'p' ? `<rect x="${x + .6}" y="22.5" width="${f.w - 1.2}" height="3" rx=".5" fill="#4fc0d4"/>` : ''}<text x="${x + f.w / 2}" y="${y + 4.7}" class="n">${f.floor * 100 + f.n}</text><text x="${x + f.w / 2}" y="${y + 7.3}" class="t">${f.t === 's' ? 'Studio' : f.t === 'p' ? '3 BHK, pool' : KIND[f.t]}</text></g>`; }
-  const v = $('plate'); v.setAttribute('viewBox', `-.4 -.4 ${W + .8} 26.4`); v.innerHTML = s;
-  $('keys').innerHTML = Array.from({length: FLOORS}, (_, i) => FLOORS - i).map(n => { const q = flats.filter(f => f.tower === tower && f.floor === n && (!sales || pass(f) && sales.status(f) === 'available')).length; return `<button type="button" data-n="${n}" aria-current="${n === pf}">${n}<small>${q} free</small></button>`; }).join('');
-  if (sales) { const A = flats.filter(pass); $('pl-c').innerHTML = ['available', 'booked', 'sold'].map(k => `<span style="--k:${STATUS[k][1]}">${sales.count(A, k)} ${STATUS[k][0].toLowerCase()}</span>`).join(''); }
-  for (const b of document.querySelectorAll('#filt button')) b.setAttribute('aria-pressed', b.dataset.k !== undefined ? b.dataset.k === kindF : only.has(b.dataset.o)); if (statOn) paintStat();
+const drawSave = () => { if (!deal) return; const on = saved.has(deal.id); $('d-save').textContent = on ? 'Saved' : 'Save flat'; $('d-save').setAttribute('aria-pressed', on); };
+// the list of free flats: pick a type, then tap a flat
+const card = f => { const s = sales.status(f); return `<button type="button" class="fl" data-f="${f.id}"><b>${f.id}</b><span class="p">${s === 'sold' ? '' : crore(sales.price(f).total)}</span><small>${KIND[f.t]}, ${ORDN(f.floor)} floor, ${sales.facing(f).toLowerCase()} facing${f.corner ? ', corner' : ''}</small><small style="color:${{available: '#1b7a44', booked: '#8a5a00', sold: '#b3261e'}[s]}">${STATUS[s][0]}</small></button>`; };
+function drawFinder() {
+  if (!sales || !flats.length) return; const T = ['s', '1', '2', '3', '4', 'p'], free = flats.filter(f => sales.status(f) === 'available'), low = l => Math.min(...l.map(f => sales.price(f).total));
+  $('kinds').innerHTML = T.map(t => { const l = free.filter(f => f.t === t); return `<button type="button" data-k="${t}" aria-pressed="${t === kindF}"><img src="img/s/t_${t}.webp" alt="" width="420" height="280"><b>${t === 'p' ? 'With pool' : KIND[t]}</b><small>${l.length ? `${l.length} available` : 'All sold'}</small><small>${l.length ? 'from ' + crore(low(l)) : ''}</small></button>`; }).join('');
+  const L = free.filter(f => f.t === kindF && (!towF || f.tower === towF) && (!only.has('corner') || f.corner) && (!only.has('park') || parkFacing(f))).sort((p, q) => sales.price(p).total - sales.price(q).total);
+  $('f-c').textContent = L.length ? `${KIND[kindF]}: ${L.length} available. ${touch ? 'Tap' : 'Click'} one to open it` : towF && !flats.some(f => f.t === kindF && f.tower === towF) ? `${KIND[kindF]} is in Tower ${towF === 'A' ? 'B' : 'A'}` : 'None available with these choices'; $('f-l').innerHTML = L.slice(0, many).map(card).join(''); $('f-m').hidden = L.length <= many;
+  for (const b of $('filt').children) b.setAttribute('aria-pressed', b.dataset.t !== undefined ? b.dataset.t === towF : only.has(b.dataset.o)); if (statOn) paintStat();
 }
-$('plate').addEventListener('click', e => { const g = e.target.closest('g'); if (g) openDeal(site.towers.by.get(g.dataset.f)); }); $('plate').addEventListener('keydown', e => { const g = e.target.closest('g'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDeal(site.towers.by.get(g.dataset.f)); } });
-$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pf = +b.dataset.n; drawPlate(); $('keys').querySelector('[aria-current=true]')?.scrollIntoView({block: 'nearest', inline: 'center'}); } });
-$('filt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k !== undefined) kindF = b.dataset.k; else only.has(b.dataset.o) ? only.delete(b.dataset.o) : only.add(b.dataset.o); drawPlate(); });
+const pickOn = id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) openDeal(site.towers.by.get(b.dataset.f)); }); pickOn('f-l'); pickOn('s-l');
+$('kinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('kinds').scrollLeft; kindF = b.dataset.k; many = 20; if (towF && !flats.some(f => f.t === kindF && f.tower === towF)) towF = ''; drawFinder(); $('kinds').scrollLeft = x; }; $('f-m').onclick = () => { many += 40; drawFinder(); };
+$('filt').onclick = e => { const b = e.target.closest('button'); if (!b) return; many = 20; if (b.dataset.t !== undefined) towF = b.dataset.t; else only.has(b.dataset.o) ? only.delete(b.dataset.o) : only.add(b.dataset.o); drawFinder(); };
+// every flat of both towers
+function drawStatus() { if (!sales) return; const L = flats.filter(pass); $('st-w').hidden = !sales.D.sample; $('st-k').innerHTML = [['', 'All'], ['s', 'Studio'], ['1', '1 BHK'], ['2', '2 BHK'], ['3', '3 BHK'], ['4', '4 BHK'], ['p', 'With pool']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === kindS}">${t}</button>`).join(''); $('st-n').innerHTML = ['available', 'booked', 'sold'].map(k => `<div style="--k:${STATUS[k][1]}"><b>${sales.count(L, k)}</b>${STATUS[k][0]}</div>`).join(''); board($('st-b'), {sales, flats, pass, pick: openDeal, now: slot?.id}); }
+$('st-k').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('st-k').scrollLeft; kindS = b.dataset.k; drawStatus(); $('st-k').scrollLeft = x; if (statOn) paintStat(); }; $('st-3').onclick = () => setStat(true);
+function drawSaves() { const L = saved.all.map(i => site?.towers.by.get(i)).filter(Boolean); $('s-l').innerHTML = L.length && sales ? L.map(card).join('') : '<p>Open a flat and press "Save flat". It will be kept here, on this phone.</p>'; } saved.onChange(() => { drawSaves(); drawSave(); });
 function paintStat() { const c = {}; for (const k in STATUS) c[k] = STATUS[k][1]; site.towers.paint(f => pass(f) ? c[sales.status(f)] : null); const A = flats.filter(pass); $('legend').innerHTML = ['available', 'booked', 'sold'].map(k => `<span style="--k:${STATUS[k][1]}">${sales.count(A, k)} ${STATUS[k][0].toLowerCase()}</span>`).join(''); }
-async function setStat(on) { if (!sales || !site) return; if (on && isWalk()) await goOut(); statOn = on; if (on) { paintStat(); closeAll(); say((touch ? 'Tap' : 'Click') + ' any flat to see its price', 4000); } ui(); }
-loadSales().then(s => { sales = s; s.onChange(() => { drawPlate(); if (statOn) paintStat(); if (deal) openDeal(deal); ui(); }); drawPlate(); if (location.hash === '#availability') soon.push(() => setStat(true)); ui(); }).catch(e => { console.warn('prices', e); $('b-stat').hidden = true; });
+async function setStat(on) { if (!sales || !site) return; if (on && isWalk()) await goOut(); closeAll(); statOn = on; if (on) { paintStat(); both = true; orbit.to.set(-41, 24, 6); orbit.ta = 0; orbit.te = .2; orbit.td = innerWidth < innerHeight ? 285 : 160; for (const b of $('twr').children) b.setAttribute('aria-pressed', false); say((touch ? 'Tap' : 'Click') + ' any flat to open it', 3500); } ui(); }
+loadSales().then(s => { sales = s; s.onChange(() => { drawFinder(); if (statOn) paintStat(); if (!$('status').hidden) drawStatus(); if (deal) openDeal(deal); ui(); }); drawFinder(); if (location.hash === '#availability') soon.push(() => toggle('status')); ui(); }).catch(e => { console.warn('prices', e); });
 const soon = [];
-let where = null; function showLoc(on) { if (on === !$('loc').hidden) return; if (on) { stopTour(); closeAll(); for (const k in keys) keys[k] = false; } $('loc').hidden = !on; if (on) where ||= import('./loc.js?v=7').then(m => m.mountLocation($('loc-in'))).catch(() => { where = null; showLoc(false); say('The map could not load. Check your connection and try again'); }); }
-$('deal-x').onclick = () => { closeAll(); ui(); }; $('d-go').onclick = () => goFlat(deal); $('d-lift').onclick = () => byLift(deal); $('d-tour').onclick = () => flatTour(deal); $('d-cmp').onclick = () => togglePick(deal); $('cmp').onclick = openCompare; $('cmpbox-x').onclick = () => { closeAll(); ui(); }; for (const i of ['e-d', 'e-y', 'e-r']) $(i).oninput = drawEmi;
-$('b-deal').onclick = () => openDeal(slot); $('b-stat').onclick = () => setStat(!statOn); $('b-loc').onclick = () => showLoc(true); $('loc-x').onclick = () => showLoc(false); $('b-snd').onclick = setMusic; for (const b of document.querySelectorAll('[data-tower]')) b.onclick = () => setTower(b.dataset.tower, mode === 'out');
+let where = null; function showLoc(on) { if (on === !$('loc').hidden) return; if (on) { stopTour(); closeAll(); for (const k in keys) keys[k] = false; } $('loc').hidden = !on; if (on) where ||= import('./loc.js?v=11').then(m => m.mountLocation($('loc-in'))).catch(() => { where = null; showLoc(false); say('The map could not load. Check your connection and try again'); }); }
+$('d-v').onclick = () => openVisit(deal); $('d-save').onclick = () => { if (saved.toggle(deal.id)) say('Saved. Find it under Saved', 2500); }; $('d-go').onclick = () => goFlat(deal); $('d-lift').onclick = () => byLift(deal); $('d-tour').onclick = () => flatTour(deal); $('d-cmp').onclick = () => togglePick(deal); $('cmp').onclick = openCompare; for (const i of ['e-d', 'e-y', 'e-r']) $(i).oninput = drawEmi;
+$('b-deal').onclick = () => openDeal(slot); $('b-stat').onclick = () => { if (statOn && mode === 'out') setStat(false); else toggle('status'); }; $('b-saved').onclick = () => toggle('saves'); $('b-visit').onclick = () => openVisit(slot); $('b-nav').onclick = () => toggle('navi'); $('b-view').onclick = () => goView(); $('b-walk').onclick = () => autoWalk(!auto);
+function openVisit(f) { if (!sales) return say('One moment'); const q = f; closeAll('visit'); $('visit').hidden = false; $('visit').scrollTop = 0; visitForm($('v-f'), {sales, flats, flat: q, done: () => setTimeout(() => { closeAll(); ui(); }, 400)}); }
+$('wa').onclick = () => { const on = $('wab').hidden; closeAll(); $('wab').hidden = !on || !sales; $('wa').setAttribute('aria-expanded', on); if (on && sales) askMenu($('wab'), {phone: sales.D.phone, flat: slot, sales, visit: () => openVisit(slot), close: () => $('wab').hidden = true}); }; addEventListener('pointerdown', e => { if (!$('wab').hidden && !e.target.closest('#wab,#wa')) $('wab').hidden = true; }, true);
+ $('b-loc').onclick = () => showLoc(true); $('loc-x').onclick = () => showLoc(false); $('b-snd').onclick = setMusic; for (const b of document.querySelectorAll('[data-tower]')) b.onclick = () => setTower(b.dataset.tower, mode === 'out');
 addEventListener('keydown', e => { if (e.key === 'Escape') { showLoc(false); closeAll(); if (doll) setDoll(false); measure(false); ui(); } });
 
 /* ---------- making the flat your own ---------- */
-let doll = false, dollA = .5, dollE = 1.0, dollD = 18, meas = null; const SWF = ['linear-gradient(135deg,#eee8dd 50%,#a8764a 50%)', '#eee8dd', '#a8764a', '#9b9a96'];
-function drawDesign() { if (!slot) return; $('g-w').innerHTML = `<button type="button" data-w="0" aria-pressed="${!look_.wall}" style="--c:linear-gradient(135deg,#efe9dd 50%,#a3b5c4 50%)">As designed</button>` + WALLS.map((w, i) => `<button type="button" data-w="${i + 1}" aria-pressed="${look_.wall === i + 1}" style="--c:${w[1]}">${w[0]}</button>`).join(''); $('g-f').innerHTML = FLOOR_SETS.map((w, i) => `<button type="button" data-f="${i}" aria-pressed="${look_.floor === i}" style="--c:${SWF[i]}">${w[0]}</button>`).join(''); $('g-s').innerHTML = Object.keys(STYLES).map(k => `<button type="button" data-s="${k}" aria-pressed="${look_.style === k}">${k}</button>`).join('');
-  $('g-e').setAttribute('aria-pressed', !look_.furnished); $('g-c').setAttribute('aria-pressed', !curtains); $('g-d').setAttribute('aria-pressed', S.doors.filter(d => d.name !== 'main').some(d => d.open)); $('g-l').setAttribute('aria-pressed', lamps); $('g-m').setAttribute('aria-pressed', !!meas); $('g-fl').textContent = `${ORDN(slot.floor)} floor`; }
+let doll = false, dollA = .5, dollE = 1.0, dollD = 18, meas = null;
+const FT = ['url(assets/fl_marble.webp)', 'url(assets/fl_marble.webp)', 'url(assets/fl_oak.webp)', 'url(assets/fl_grey.webp)'], SW = {Modern: 'linear-gradient(135deg,#1f3260 50%,#d8d2c6 50%)', Warm: 'linear-gradient(135deg,#a5694a 50%,#e2cba6 50%)', Bold: 'linear-gradient(135deg,#0f6b57 34%,#7c1f3c 34% 67%,#d9a12f 67%)'};
+function drawDesign() { if (!slot) return; const B = (k, v, on, c, t) => `<button type="button" data-${k}="${v}" aria-pressed="${on}" style="--c:${c}">${t}</button>`, keep = ['g-w', 'g-f', 'g-s'].map(i => $(i).scrollLeft);
+  $('g-w').innerHTML = B('w', 0, !look_.wall, 'linear-gradient(135deg,#efe9dd 50%,#a3b5c4 50%)', 'As designed') + WALLS.map((w, i) => B('w', i + 1, look_.wall === i + 1, w[1], w[0])).join(''); $('g-f').innerHTML = FLOOR_SETS.map((w, i) => B('f', i, look_.floor === i, i ? FT[i] : 'linear-gradient(135deg,#0000 50%,#a8764a 50%),' + FT[0], w[0])).join(''); $('g-s').innerHTML = Object.keys(STYLES).map(k => B('s', k, look_.style === k, SW[k], k)).join(''); ['g-w', 'g-f', 'g-s'].forEach((i, n) => $(i).scrollLeft = keep[n]);
+  const T = (id, on, y, n) => { $(id).textContent = on ? y : n; $(id).setAttribute('aria-pressed', on); }; T('g-l', lamps, 'Lights on', 'Lights off'); T('g-c', curtains, 'Curtains open', 'Curtains closed'); T('g-d', S.doors.filter(d => d.name !== 'main').some(d => d.open), 'Doors open', 'Doors closed'); T('g-e', look_.furnished, 'With furniture', 'Empty flat'); $('g-m').setAttribute('aria-pressed', !!meas); }
+$('g-t').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const q of $('g-t').children) q.setAttribute('aria-selected', q === b); for (const p of document.querySelectorAll('#design .pn')) p.hidden = p.dataset.p !== b.dataset.t; }; $('g-o').onclick = () => { Object.assign(look_, {wall: 0, floor: 0, style: 'Modern', furnished: true}); curtains = true; setLamps(true); restyle(); };
 const restyle = async () => { drawDesign(); await inside.look(S, look_); };
 $('design').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !slot) return; const d = b.dataset; if (d.w !== undefined) look_.wall = +d.w; else if (d.f !== undefined) look_.floor = +d.f; else if (d.s) look_.style = d.s; else return; restyle(); });
-$('b-design').onclick = () => { const on = $('design').hidden; closeAll(); $('design').hidden = !on; if (on) drawDesign(); ui(); }; $('design-x').onclick = () => $('design').hidden = true;
-$('g-e').onclick = () => { look_.furnished = !look_.furnished; restyle(); if (!free(pos.x, pos.z)) { const q = nearFree(pos.x, pos.z); pos.set(q[0], 0, q[1]); } }; $('g-c').onclick = () => { curtains = !curtains; drawDesign(); }; $('g-l').onclick = () => { setLamps(!lamps); drawDesign(); }; $('g-d').onclick = () => { const o = S.doors.filter(d => d.name !== 'main'), v = !o.some(d => d.open); o.forEach(d => setDoor(d, v)); drawDesign(); }; $('g-m').onclick = () => { measure(!meas); $('design').hidden = true; }; $('g-3').onclick = () => setDoll(true); $('g-2').onclick = () => { closeAll('plan2'); $('plan2').hidden = false; $('p2-t').textContent = `${nice(slot)}`; const R = Object.values(S.plan.rooms), w = S.plan.w, z = Math.max(...R.map(r => r[3])), c = $('p2-c'), k = Math.min(1300 / w, 1300 / z); c.width = w * k + 30; c.height = z * k + 30; c.style.maxWidth = w < 8 ? '420px' : ''; drawMap(c.getContext('2d'), c.width, c.height, true); }; $('plan2-x').onclick = () => $('plan2').hidden = true; $('g-up').onclick = () => stepFloor(1); $('g-dn').onclick = () => stepFloor(-1); $('doll-x').onclick = () => setDoll(false);
+$('b-design').onclick = () => { const on = $('design').hidden; closeAll(); $('design').hidden = !on; if (on) drawDesign(); ui(); };
+$('g-e').onclick = () => { look_.furnished = !look_.furnished; restyle(); if (!free(pos.x, pos.z)) { const q = nearFree(pos.x, pos.z); pos.set(q[0], 0, q[1]); } }; $('g-c').onclick = () => { curtains = !curtains; drawDesign(); }; $('g-l').onclick = () => { setLamps(!lamps); drawDesign(); }; $('g-d').onclick = () => { const o = S.doors.filter(d => d.name !== 'main'), v = !o.some(d => d.open); o.forEach(d => setDoor(d, v)); drawDesign(); }; $('g-m').onclick = () => { measure(!meas); $('design').hidden = true; }; $('g-3').onclick = () => setDoll(true); $('g-2').onclick = () => { closeAll('plan2'); $('plan2').hidden = false; $('p2-t').textContent = `${nice(slot)}`; const R = Object.values(S.plan.rooms), w = S.plan.w, z = Math.max(...R.map(r => r[3])), c = $('p2-c'), k = Math.min(1300 / w, 1300 / z); c.width = w * k + 30; c.height = z * k + 30; c.style.maxWidth = w < 8 ? '420px' : ''; drawMap(c.getContext('2d'), c.width, c.height, true); }; $('v-up').onclick = () => stepFloor(1); $('v-dn').onclick = () => stepFloor(-1); $('doll-x').onclick = () => setDoll(false);
 // measure between two points
 const mLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color: 0xff5a36, depthTest: false})), mDot = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(.028, 14, 10), new THREE.MeshBasicMaterial({color: 0xff5a36, depthTest: false}))); mLine.frustumCulled = false; for (const o of [mLine, ...mDot]) { o.renderOrder = 20; o.visible = false; scene.add(o); }
 function measure(on) { meas = on ? [] : null; mLine.visible = mDot[0].visible = mDot[1].visible = false; $('ruler').hidden = true; document.body.classList.toggle('measuring', on); if (on) say(`${touch ? 'Tap' : 'Click'} two points to measure between them`, 6000); }
 const feet = m => { const i = Math.round(m * 39.37); return `${Math.floor(i / 12)} ft ${i % 12} in`; };
 function markPoint(p) { if (meas.length === 2) { meas = []; mLine.visible = mDot[1].visible = false; $('ruler').hidden = true; } meas.push(p.clone()); const i = meas.length - 1; mDot[i].position.copy(p); mDot[i].visible = true; if (i) { mLine.geometry.setFromPoints(meas); mLine.visible = true; $('ruler').textContent = `${feet(meas[0].distanceTo(meas[1]))}, ${meas[0].distanceTo(meas[1]).toFixed(2)} m`; $('ruler').hidden = false; } }
 // the flat seen from above with its ceilings off
-function setDoll(on) { if (on === doll || !slot) return; closeAll(); cutFrom(); doll = on; for (const o of S.roof) o.visible = !on; for (const p of S.people) p.visible = !on && S.furnished; site.towers.far(!on); { const tall = innerWidth < innerHeight; dollA = tall && S.plan.w > 9 ? 1.45 : tall ? .12 : .5; dollE = tall ? 1.18 : 1.02; } dollD = innerWidth < innerHeight ? Math.max(S.plan.w > 9 ? S.plan.w * 2 : S.plan.w * 2.9, S.key === 'p' ? 33 : 24) : Math.max(S.plan.w * 1.3, 18); cam.fov = 45; cam.updateProjectionMatrix(); if (!on) walkFov(); ui(); cutTo(); if (on) say('Drag to turn the flat', 3000); }
+function setDoll(on) { if (on === doll || !slot) return; closeAll(); cutFrom(); doll = on; for (const o of S.roof) o.visible = !on; for (const p of S.people) p.visible = !on && S.furnished; site.towers.far(!on); { const tall = innerWidth < innerHeight; dollA = tall && S.plan.w > 9 ? 1.45 : tall ? .12 : .5; dollE = tall ? 1.18 : 1.02; } dollD = innerWidth < innerHeight ? Math.max(S.plan.w > 9 ? S.plan.w * 2 : S.plan.w * 2.9, S.key === 'p' ? 33 : 24) : Math.max(S.plan.w * 1.3, 18); cam.fov = 45; cam.updateProjectionMatrix(); if (!on) walkFov(); ui(); cutTo(); }
 function placeDoll() { const P = S.plan, [x, z] = inside.out(S, P.w / 2, 5.6), y = S.g.position.y, a = dollA + turned(); cam.position.set(x + Math.sin(a) * Math.cos(dollE) * dollD, y + Math.sin(dollE) * dollD, z + Math.cos(a) * Math.cos(dollE) * dollD); cam.lookAt(x, y + .4, z); }
+
+/* ---------- walking by itself, the view, the button for doors ---------- */
+let auto = false, autoId = 0, lastFlat = null, outdoorStop = null;
+async function autoWalk(on) { // keeps walking until told to stop: room after room, along the corridor, or round the grounds
+  const me = ++autoId; auto = on && isWalk(); glide = null; path = null; if (!auto) { ui(); return; } closeAll(); ui(); const live = () => auto && me === autoId && !held && !fly && isWalk(); let n = 0, where_ = S || mode;
+  while (live() && where_ === (S || mode)) { let st, pace = 1.55;
+    if (mode === 'ground') { const W = ['gate', 'garden', 'kids', 'shops', 'lawn', 'parking', 'pool', 'court'], at = W.indexOf(outdoorStop), k = at < 0 ? W.map((w, i) => [i, PLACES.find(p => p.id === w).at]).reduce((p, q) => Math.hypot(q[1][0] - pos.x, q[1][1] - pos.z) < Math.hypot(p[1][0] - pos.x, p[1][1] - pos.z) ? q : p)[0] : (at + 1) % W.length, p = PLACES.find(q => q.id === W[k]); outdoorStop = W[k]; st = {to: p.at, look: p.look, from: 4, stay: .5}; pace = 2.9; }
+    else if (slot) { const R = ORDER.filter(r => S.plan.rooms[r]), r = R[n++ % R.length], p = spot(r); if (!free(...p.at)) p.at = nearFree(...p.at); st = {to: p.at, look: p.look, from: 1.4, tilt: p.tilt ?? -.08, stay: .5}; }
+    else { const D = S.plan.flats.map(f => f.door), x = n++ % 2 ? Math.min(...D) + 1 : Math.max(...D); st = {to: [x, 1.1], stay: .4}; }
+    await Promise.race([planWalk([st], pace), (async () => { while (live()) await new Promise(r => setTimeout(r, 90)); })()]); await new Promise(r => setTimeout(r, 20)); }
+  if (me === autoId) { auto = false; glide = null; ui(); }
+}
+const stopAuto = () => { if (auto) autoWalk(false); };
+async function goView() { // from wherever you are to the balcony: by lift and through the door when you are not in a flat yet
+  stopAuto(); closeAll(); if (fly || held) return; if (!slot) { const f = lastFlat || flats.find(q => q.id === (sales && sales.status(flats.find(v => v.id === 'A-903')) === 'sold' ? 'A-902' : 'A-903')); say(`Going up to flat ${f.id}`, 3500); await byLift(f); if (!slot) return; }
+  if (here === 'balcony') return; const p = spot('balcony'); if (!free(...p.at)) p.at = nearFree(...p.at); auto = true; const me = ++autoId; ui(); await Promise.race([planWalk([{to: p.at, look: p.look, from: 2.5, tilt: -.1, stay: .1}], 2.7), (async () => { while (me === autoId && auto) await new Promise(r => setTimeout(r, 90)); })()]); if (me === autoId) { auto = false; glide = null; ui(); }
+}
+let doing = null; function offer() { // the button that opens the door in front of you
+  let t = null, f = null; if (mode === 'in' && !held && !fly && !tourOn && !doll) { const ahead = (x, z, r) => { const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz); return d < r && (d < .8 || (dx * -Math.sin(yaw) + dz * -Math.cos(yaw)) / d > .25); };
+    if (slot) { const m = S.doors.find(d => d.name === 'main'), q = S.doors.find(d => d !== m && !d.open && ahead(d.p.ax === 'x' ? (d.p.a + d.p.b) / 2 : d.p.c, d.p.ax === 'x' ? d.p.c : (d.p.a + d.p.b) / 2, 1.9)); if (ahead((m.p.a + m.p.b) / 2, m.p.c, 2)) { t = 'Open the door and go out'; f = outOfFlat; } else if (q) { t = 'Open the door'; f = () => { setDoor(q, true); blip(220, .08, .03); }; } }
+    else if (S.plan.flats) { const q = flats.filter(v => v.tower === tower && v.floor === floor).find(v => ahead(v.door + .5 - S.g.position.x, v.back ? 0 : CW, 2.1)); if (q) { t = `Open the door, flat ${q.id}`; f = () => throughDoor(q); } else if (here === 'lift') { t = 'Call the lift'; f = () => ride(null); } } }
+  else if (mode === 'ground' && !held && !fly && !tourOn && /^lob/.test(areaAt(pos.x, pos.z) || '') && pos.z < 7) { t = 'Call the lift'; f = () => ride(null); }
+  doing = f; const b = $('do'), v = mode === 'in' && here === 'balcony' && slot && !held && !tourOn && !doll; if (b.hidden === !!t) b.hidden = !t; if (t && b.textContent !== t) b.textContent = t; if ($('vbar').hidden === !!v) $('vbar').hidden = !v; if (v) { const s = `${ORDN(slot.floor)} floor`; if ($('v-fl').textContent !== s) $('v-fl').textContent = s; }
+}
+$('do').onclick = () => { stopAuto(); doing?.(); };
+// finding the way on the grounds: a line on the ground and on the small map
+let way = null, wayMesh = null; const wayMat = new THREE.MeshBasicMaterial({color: 0x1f7cf0, transparent: true, opacity: .85, polygonOffset: true, polygonOffsetFactor: -6, side: THREE.DoubleSide});
+const wayFrom = () => $('n-a').value === 'me' && mode === 'ground' ? [pos.x, pos.z] : PLACES.find(p => p.id === ($('n-a').value === 'me' ? 'gate' : $('n-a').value)).at;
+function measureWay() { const b = PLACES.find(p => p.id === $('n-b').value), a_ = wayFrom(); if (!ground || !am?.set_) { $('n-i').textContent = 'Opening the grounds, one moment'; setTimeout(() => !$('navi').hidden && measureWay(), 900); return; } const was = mode, x = pos.x, z = pos.z; mode = 'ground'; pos.x = a_[0]; pos.z = a_[1]; if (!free(...a_)) { const q = nearFree(...a_); pos.x = q[0]; pos.z = q[1]; } const at = [pos.x, pos.z], r = route(...b.at); mode = was; pos.x = x; pos.z = z; if (!r || !r.length) { way = null; $('n-i').textContent = a_ === b.at ? 'You are already there' : 'No walking way was found'; return; }
+  const p = [at, ...r]; let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); way = {p, d, b}; $('n-i').textContent = `${Math.round(d / 5) * 5} m, about ${Math.max(1, Math.round(d / 75))} min on foot`; }
+function drawWay() { wayMesh && scene.remove(wayMesh); wayMesh?.geometry.dispose(); wayMesh = null; if (!way) return; const P = [], I = [], w = .2; way.p.forEach((q, i) => { const a_ = way.p[Math.max(0, i - 1)], b = way.p[Math.min(way.p.length - 1, i + 1)], l = Math.hypot(b[0] - a_[0], b[1] - a_[1]) || 1, nx = -(b[1] - a_[1]) / l * w, nz = (b[0] - a_[0]) / l * w; P.push(q[0] + nx, .24, q[1] + nz, q[0] - nx, .24, q[1] - nz); if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k, k - 1, k + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); wayMesh = new THREE.Mesh(g, wayMat); wayMesh.frustumCulled = false; wayMesh.renderOrder = 3; scene.add(wayMesh); }
+let wayOn = false; function wayBar() { $('way').hidden = !(wayOn && way && mode === 'ground' && !held && !tourOn); if (wayMesh) wayMesh.visible = wayOn && mode === 'ground'; if (wayOn && way) $('way-t').innerHTML = `${way.b.name}<small>${Math.round(way.d / 5) * 5} m</small>`; document.body.classList.toggle('wayon', !$('way').hidden); $('way-go').hidden = auto; }
+async function startWay(walk_) { measureWay(); if (!way) return; closeAll(); drawWay(); wayOn = true; if (walk_) goFlat.told = goPlace.told = 1; const a_ = way.p[0], n = way.p[1]; if (mode !== 'ground' || Math.hypot(pos.x - a_[0], pos.z - a_[1]) > 3) await goPlace({at: a_, look: n}); ui(); if (walk_) goWay(); }
+async function goWay() { if (!way || mode !== 'ground' || held || fly) return; const me = ++autoId; auto = true; ui(); await Promise.race([planWalk([{to: way.b.at, look: way.b.look, from: 5, stay: .1}], 4.6), (async () => { while (me === autoId && auto) await new Promise(r => setTimeout(r, 90)); })()]); if (me === autoId) { auto = false; glide = null; if (Math.hypot(pos.x - way.b.at[0], pos.z - way.b.at[1]) < 2.5) { wayOn = false; say(`You have reached: ${way.b.name}`, 3000); } ui(); } }
+$('n-go').onclick = () => startWay(true); $('n-me').onclick = () => startWay(false); $('way-go').onclick = goWay; $('way-x').onclick = () => { stopAuto(); wayOn = false; ui(); };
+{ const o = PLACES.map(p => `<option value="${p.id}">${p.name}</option>`).join(''); $('n-a').innerHTML = '<option value="me">Where I am</option>' + o; $('n-b').innerHTML = o; $('n-b').value = 'clubhouse'; $('n-a').onchange = $('n-b').onchange = measureWay; }
 
 let mapOn = true, tourOn = false, menuOn = false;
 // phones: the menu keeps to its first button and "More" until it is wanted
@@ -388,7 +446,7 @@ async function goPlace(p) {
   pos.set(x, 0, z); if (!free(x, z)) { const q = nearFree(x, z); pos.set(q[0], 0, q[1]); } yaw = ang; pitch = p.pitch ?? -.03; path = null; here = null; face = null; vel = 0;
   cam.fov = innerWidth < innerHeight ? 78 : 66; cam.updateProjectionMatrix(); ui(); if (p.id) keep('#' + p.id);
   cutTo(); canvas.focus({preventScroll: true});
-  if (!goPlace.told && !tourOn) { goPlace.told = true; say(touch ? 'Move the round stick to walk, drag to look around' : 'Walk with the arrow keys or the buttons. Click a car, a flat or the ground to go there', 6500); }
+  if (!goPlace.told && !tourOn) { goFlat.told = goPlace.told = 1; say(touch ? 'Use the round stick to walk' : 'Use the arrow keys to walk', 3500); }
 }
 function nearFree(x, z) { for (let r = .2; r < 9; r += .2) for (let a = 0; a < 6.28; a += .3) if (free(x + Math.cos(a) * r, z + Math.sin(a) * r)) return [x + Math.cos(a) * r, z + Math.sin(a) * r]; return [x, z]; }
 function goCar(c) { // stand beside the front wing and look at it
@@ -399,7 +457,7 @@ function goCar(c) { // stand beside the front wing and look at it
   goPlace({at, look: [x, z], pitch: -.2}); setTimeout(() => say(CAR[k]), 900);
 }
 let pendingPlace = null, extra = null; // the shops and the clubhouse are made ready last, one thing at a time
-async function openMore() { await extra; try { await prepare(am.g); } catch (e) { console.warn('shops', e); } am.more = true; dress(); if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); } }
+async function openMore() { await extra; try { await prepare(am.g, !pendingPlace); } catch (e) { console.warn('shops', e); } am.more = true; dress(); if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); } }
 function label(t, e) { const g = $('tag'); g.hidden = !t; if (t) { g.textContent = t; if (e) g.style.transform = `translate(${Math.min(innerWidth - 210, e.clientX + 18)}px,${Math.max(8, e.clientY - 46)}px)`; else g.style.transform = `translate(${innerWidth / 2 - 60}px,${innerHeight * .3}px)`; clearTimeout(label.t); if (!e) label.t = setTimeout(() => g.hidden = true, 3500); } }
 const bx = new THREE.Box3(), im = new THREE.Matrix4(), lr = new THREE.Ray(), hp = new THREE.Vector3();
 const place3 = () => PLACES.map(p => [p, new THREE.Box3(new THREE.Vector3(p.box[0], 0, p.box[2]), new THREE.Vector3(p.box[1], p.box[4], p.box[3]))]); const zones = place3();
@@ -423,8 +481,8 @@ function setDoor(d, open, now) { if (!d) return; d.open = open; if (now) d.now =
 function setNight(on) { night = on; if (on) lamps = true; document.body.classList.toggle('night', on); site.night(on); lightTarget(); $('b-night').textContent = on ? 'Day' : 'Night'; $('b-night').setAttribute('aria-pressed', on); lampLabel(); }
 function setLamps(on) { lamps = on; lightTarget(); lampLabel(); }
 function lampLabel() { $('b-lamp').textContent = 'Lights'; $('b-lamp').setAttribute('aria-pressed', lamps); }
-const lt = {sun: 1, lamp: 1};
-function lightTarget() { lt.sun = night ? .012 : 1; lt.lamp = lamps ? 1 : 0; }
+const lt = {sun: 1, lamp: 1, glow: 1}; // with the lamps off, daylight or moonlight still fills the rooms
+function lightTarget() { lt.sun = night ? .02 : 1.1; lt.lamp = lamps ? 1 : night ? .24 : .4; lt.glow = lamps ? 1 : 0; }
 
 /* ---------- clicks on things ---------- */
 const LAMP = /led|B07374|B073772|B07B4SC6SS|B07376|B07HKCRWJH|B07QHJZLR9|B075X2FW6F|B0824FBQF3|B07MF1RQV5/;
@@ -439,7 +497,7 @@ function act(w) {
 
 /* ---------- input ---------- */
 const ptr = new Map(); let drag = 0, pinch = 0, hoverT = 0;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x: e.clientX, y: e.clientY}); drag = 0; canvas.focus({preventScroll: true}); });
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); lastTouch = performance.now(); if (menuOn) menu(false); ptr.set(e.pointerId, {x: e.clientX, y: e.clientY}); drag = 0; canvas.focus({preventScroll: true}); });
 canvas.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId);
   if (!p) { if (performance.now() - hoverT < 60 || e.pointerType === 'touch' || fly || !site) return; hoverT = performance.now(); if (mode === 'out') { if (!watch) { const w = outsideHit(e); hover(w && w[0] === 'flat' ? w[1] : null, e); if (w && w[0] !== 'flat') label(nameOf(w), e); canvas.classList.toggle('hot', !!w); } }
@@ -448,51 +506,52 @@ canvas.addEventListener('pointermove', e => {
   if (fly || drag < 5) return;
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && (mode === 'out' || doll)) zoom(pinch / d); pinch = d; return; }
   if (doll) { dollA -= dx * .006; dollE = THREE.MathUtils.clamp(dollE + dy * .005, .35, 1.5); }
-  else if (mode === 'out') { if (!deal) hover(null); orbit.ta -= dx * .005; orbit.te = THREE.MathUtils.clamp(orbit.te + dy * .004, -.16, 1.1); }
+  else if (mode === 'out') { if (!deal) hover(null); orbit.ta -= dx * .005; orbit.te = THREE.MathUtils.clamp(orbit.te + dy * .004, -.1, 1.1); }
   else { const s = touch ? .0052 : .0034; yaw += dx * s; pitch = THREE.MathUtils.clamp(pitch + dy * s, -1.25, 1.25); }
 });
 const panelKey = e => { aim(e); const h = ray.intersectObject(lift.panelMesh)[0]; return h ? lift.key(h.uv) : null; };
-const up = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; if (e.type !== 'pointerup' || drag > 7 || fly || !site || doll) return; audio();
+const up = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; lastTouch = performance.now(); if (e.type === 'pointerup' && drag < 8 && auto) return stopAuto(); if (tourOn) return; if (e.type !== 'pointerup' || drag > 7 || fly || !site || doll) return; audio();
   if (pressed) { const k = panelKey(e); if (k === null) return; if (typeof k === 'number' || k === 'G') pressed(k); else if (k === '*' || k === '#') ding(); else if (k === '<>') lift.doors(1); return; } if (held) return;
   if (mode === 'out') { const w = !watch && outsideHit(e); if (w) { label(null); doOutside(w); } else if (!watch && ground) { aim(e); const t = -ray.ray.origin.y / ray.ray.direction.y, x = ray.ray.origin.x + ray.ray.direction.x * t, z = ray.ray.origin.z + ray.ray.direction.z * t; if (t > 0 && x > -128 && x < 72 && z > -68 && z < 64) goPlace({at: [x, z], look: [x - Math.sin(orbit.a) * 20, z - Math.cos(orbit.a) * 20]}); } } else if (mode === 'ground') groundClick(e); else act(hitInside(e)); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-const zoom = k => { if (doll) dollD = THREE.MathUtils.clamp(dollD * k, 8, 60); else orbit.td = THREE.MathUtils.clamp(orbit.td * k, 34, 210); };
+const zoom = k => { if (doll) dollD = THREE.MathUtils.clamp(dollD * k, 8, 60); else orbit.td = THREE.MathUtils.clamp(orbit.td * k, 26, both ? 300 : 185); };
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'out' || doll) zoom(1 + e.deltaY * .001); else { cam.fov = THREE.MathUtils.clamp(cam.fov + e.deltaY * .02, 35, 80); cam.updateProjectionMatrix(); } }, {passive: false});
 const MOVE = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { return; }
-  if (e.target.closest?.('#lift,#help,#places,#deal,#design,#cmpbox,#pad,#zoom') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (MOVE.includes(e.code)) { e.preventDefault(); keys[e.code] = true; path = null; ring(false); if (mode === 'out') {  } }
+  if (e.target.closest?.('section,#pad,#zoom,#bar button,#tog button') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (MOVE.includes(e.code)) { e.preventDefault(); keys[e.code] = true; path = null; stopAuto(); ring(false); }
   keys.shift = e.shiftKey;
 });
 addEventListener('keyup', e => { keys[e.code] = false; keys.shift = e.shiftKey; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const PAD = {up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight'};
 for (const b of document.querySelectorAll('#pad button')) {
-  const on = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); path = null; ring(false); keys[PAD[b.dataset.k]] = true; }, off = () => keys[PAD[b.dataset.k]] = false;
+  const on = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); stopAuto(); path = null; ring(false); keys[PAD[b.dataset.k]] = true; }, off = () => keys[PAD[b.dataset.k]] = false;
   b.addEventListener('pointerdown', on); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off);
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); keys[PAD[b.dataset.k]] = true; } }); b.addEventListener('keyup', off); b.addEventListener('blur', off);
 }
 let zt = 0; const zoomBy = d => { if ((mode === 'out' || doll) && !watch) zoom(d > 0 ? .82 : 1.22); else { cam.fov = THREE.MathUtils.clamp(cam.fov - d * 8, 22, 84); cam.updateProjectionMatrix(); } };
 for (const [id, d] of [['z-in', 1], ['z-out', -1]]) { const b = $(id); b.addEventListener('pointerdown', () => { zoomBy(d); zt = setInterval(() => zoomBy(d * .5), 180); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearInterval(zt)); b.addEventListener('keydown', e => e.key === 'Enter' && zoomBy(d)); }
-$('plist').innerHTML = PLACES.map((p, i) => `<button type="button" data-i="${i}">${p.name}</button>`).join('');
-$('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goPlace(PLACES[b.dataset.i]); });
-const toggle = id => { const on = $(id).hidden; closeAll(); $(id).hidden = !on; if (id === 'lift' && on) { if (mode === 'in') pf = floor; drawPlate(); $('keys').querySelector('[aria-current=true]')?.scrollIntoView({block: 'nearest', inline: 'center'}); } ui(); };
-$('b-lift').onclick = () => toggle('lift'); $('b-help').onclick = () => toggle('help'); $('lift-x').onclick = () => $('lift').hidden = true; $('help-x').onclick = () => $('help').hidden = true;
-$('b-out').onclick = goOut; $('b-places').onclick = () => toggle('places'); $('places-x').onclick = () => $('places').hidden = true; $('b-car').onclick = watchCar; $('b-night').onclick = () => site && setNight(!night); $('b-lamp').onclick = () => setLamps(!lamps);
+const SAY = {gate: 'Guard cabin and an automatic gate', lobby: 'Reception and two lifts', lobbyb: 'Reception and two lifts', parking: 'Covered, for cars and guests', garden: 'Walking path, flowers and a gazebo', pool: 'Loungers and umbrellas along the side', gym: 'Machines, weights and a mirror wall', games: 'Table tennis, pool table and carrom', shops: 'Grocery, fruit, bakery and pharmacy', clubhouse: 'Lounge, library and a coffee bar', hall: 'Round tables, a stage and chandeliers', lawn: 'Stage, dance floor and festoon lights', track: 'A red rubber loop behind the tower', ev: 'Four charging bays', kids: 'Slides, swings and a roundabout', court: 'Full court with a fence', tennis: 'Full size, with evening lights', yoga: 'Timber deck under a pergola', amphi: 'Round stage and four rows of seats', seniors: 'Shade, benches and flower beds', pets: 'Fenced, with an agility course'};
+$('plist').innerHTML = PLACES.map((p, i) => [p, i]).sort((p, q) => /^(gate|lobby|lobbyb|parking)$/.test(p[0].id) - /^(gate|lobby|lobbyb|parking)$/.test(q[0].id)).map(([p, i]) => `<button type="button" data-i="${i}"><img src="img/s/${p.id === 'lobbyb' ? 'lobby' : p.id}.webp" alt="" width="420" height="280" loading="lazy"><b>${p.name}</b><small>${SAY[p.id] || ''}</small></button>`).join('');
+$('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { outdoorStop = null; goPlace(PLACES[b.dataset.i]); } });
+const toggle = id => { const on = $(id).hidden; closeAll(); $(id).hidden = !on; if (on) { $(id).scrollTop = 0; if (id === 'lift') { drawFinder(); $('kinds').querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest', inline: 'center'}); } else if (id === 'status') drawStatus(); else if (id === 'saves') drawSaves(); else if (id === 'navi') { if (mode !== 'ground' && $('n-a').value === 'me') $('n-a').value = 'gate'; measureWay(); } } ui(); };
+$('b-lift').onclick = () => toggle('lift'); $('b-help').onclick = () => toggle('help');
+$('b-out').onclick = goOut; $('b-places').onclick = () => toggle('places'); $('b-car').onclick = watchCar; $('b-night').onclick = () => site && setNight(!night); $('b-lamp').onclick = () => setLamps(!lamps);
 $('b-map').onclick = () => { mapOn = !mapOn; $('b-map').setAttribute('aria-pressed', mapOn); ui(); };
 
 /* ---------- phone layout: round stick, icon menu ---------- */
 const sv = {x: 0, y: 0, id: null};
-document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('tog').append(...['b-design', 'b-night', 'b-lamp', 'b-car', 'b-map', 'b-stat', 'b-loc', 'b-snd', 'b-help', 'b-more'].map($)); $('b-more').onclick = () => menu(!menuOn); $('tog').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'b-more') menu(false); }); $('bar').append($('b-out'));
+document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('b-more').onclick = () => menu(!menuOn); $('tog').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'b-more') menu(false); });
 if (touch) {
   const st = $('stick'), kn = st.firstElementChild, mv = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sv.x = x; sv.y = y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; }, off = () => { sv.x = sv.y = 0; sv.id = null; kn.style.transform = ''; };
-  st.addEventListener('pointerdown', e => { e.preventDefault(); sv.id = e.pointerId; st.setPointerCapture(e.pointerId); path = null; face = null; ring(false); mv(e); }); st.addEventListener('pointermove', e => e.pointerId === sv.id && mv(e));
+  st.addEventListener('pointerdown', e => { e.preventDefault(); sv.id = e.pointerId; st.setPointerCapture(e.pointerId); stopAuto(); path = null; face = null; ring(false); mv(e); }); st.addEventListener('pointermove', e => e.pointerId === sv.id && mv(e));
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, off); addEventListener('blur', off); st.addEventListener('contextmenu', e => e.preventDefault());
 }
 /* ---------- guided tours ---------- */
-let tourId = 0, glide = null, cine = null, paused = false, skip = null;
+let jump = false; let tourId = 0, glide = null, cine = null, paused = false, skip = null;
 const cap = t => { $('cap').textContent = t || ''; $('cap').hidden = !t; }, ease = t => t * t * (3 - 2 * t), turnTo = a => Math.atan2(Math.sin(a), Math.cos(a));
 // a walk through several stops at an even pace: rounded corners, soft starts and stops, the head turning like a person's
 function planWalk(stops, pace) {
@@ -510,7 +569,7 @@ function stepGlide(dt) {
   const G_ = glide, g = G_.legs[G_.i], end = g.L[g.L.length - 1], left = end - G_.s, big = G_.pace > 3; if (!G_.said && (G_.i === 0 || G_.s > end * .4)) { G_.said = true; if (g.say) cap(g.say); }
   G_.v += (Math.min(G_.pace, Math.sqrt(2 * (big ? 2.6 : 1.3) * left) + .02) - G_.v) * (1 - Math.exp(-(big ? 2.2 : 3.2) * dt)); G_.s = Math.min(end, G_.s + G_.v * dt); const q = along(g, G_.s); pos.x = q[0]; pos.z = q[1];
   const see = g.look && left < (g.from ?? (big ? 9 : 2.2)), f = see ? g.look : along(g, Math.min(end, G_.s + (big ? 4 : 1.5))), far = Math.hypot(f[0] - pos.x, f[1] - pos.z), err = far > .15 ? turnTo(Math.atan2(-(f[0] - pos.x), -(f[1] - pos.z)) - yaw) : 0;
-  for (let k = 0; k < 3; k++) { const h = dt / 3; G_.w += (7 * turnTo(err) - 5.2 * G_.w) * h; G_.w = THREE.MathUtils.clamp(G_.w, -1.5, 1.5); } yaw += G_.w * dt; pitch = damp(pitch, see ? g.tilt ?? -.06 : -.03, 2, dt);
+  for (let k = 0; k < 3; k++) { const h = dt / 3; G_.w += (7 * turnTo(err) - 5.2 * G_.w) * h; G_.w = THREE.MathUtils.clamp(G_.w, -1.5, 1.5); } if (ptr.size) G_.w = 0; yaw += G_.w * dt; if (!ptr.size) pitch = damp(pitch, see ? g.tilt ?? -.06 : -.03, 2, dt);
   if (left < .06 && (G_.hold -= dt) <= 0) { G_.i++; G_.s = 0; G_.said = false; if (G_.i >= G_.legs.length) { glide = null; G_.done(); } else G_.hold = G_.legs[G_.i].stay ?? 1; }
 }
 function stepCine(dt) { // one slow camera move
@@ -518,17 +577,17 @@ function stepCine(dt) { // one slow camera move
   cine.t = Math.min(1, cine.t + dt / cine.s); const u = cine.t * .75 + ease(cine.t) * .25, m = (a, b) => a.map((v, i) => v + (b[i] - v) * u), p = m(...cine.p), l = m(...cine.l); if (mode === 'ground') { pos.x = p[0]; pos.z = p[2]; yaw = Math.atan2(-(l[0] - p[0]), -(l[2] - p[2])); }
   cam.position.set(...p); cam.lookAt(...l); if (cine.t >= 1) { const d = cine.done; cine.done = null; d?.(); }
 }
-function stopTour() { if (!tourOn) return; tourOn = false; tourId++; paused = false; path = null; glide = null; skip?.(); if (cine) { cine = null; if (mode === 'out') { orbit.a = Math.atan2(cam.position.x - orbit.tgt.x, cam.position.z - orbit.tgt.z); orbit.ta = orbit.a; } } cap(''); ui(); }
-$('t-pause').onclick = () => { paused = !paused; $('t-pause').textContent = paused ? 'Play' : 'Pause'; }; $('t-next').onclick = () => { if (held || fly) return say('One moment, the door is opening'); paused = false; $('t-pause').textContent = 'Pause'; glide = null; cine = null; skip?.(); }; $('t-stop').onclick = () => stopTour();
-function tourTools() { const me = ++tourId; tourOn = true; paused = false; $('t-pause').textContent = 'Pause'; stopWatch(); closeAll(); statOn = false; doll && setDoll(false); measure(false); $('note').hidden = true; ui(); const live = () => tourOn && me === tourId;
+function stopTour() { if (!tourOn) return; tourOn = false; jump = false; hurry.on = !!held; tourId++; paused = false; path = null; glide = null; skip?.(); if (cine) { cine = null; if (mode === 'out') { orbit.a = Math.atan2(cam.position.x - orbit.tgt.x, cam.position.z - orbit.tgt.z); orbit.ta = orbit.a; } } cap(''); ui(); }
+$('t-pause').onclick = () => { paused = !paused; $('t-pause').textContent = paused ? 'Play' : 'Pause'; }; $('t-next').onclick = () => { paused = false; $('t-pause').textContent = 'Pause'; if (held || fly) { hurry.on = true; return; } jump = true; glide = null; cine = null; skip?.(); }; $('t-stop').onclick = () => stopTour();
+function tourTools() { stopAuto(); wayOn = false; const me = ++tourId; tourOn = true; paused = false; $('t-pause').textContent = 'Pause'; stopWatch(); closeAll(); statOn = false; doll && setDoll(false); measure(false); $('note').hidden = true; ui(); const live = () => tourOn && me === tourId;
   const until = p => Promise.race([p, new Promise(ok => skip = ok), (async () => { while (live()) await wait(80); })()]), rest = async ms => { let t = 0; while (live() && t < ms) { await wait(60); if (!paused) t += 60; } };
-  const shot = async (text, s, p, l) => { if (!live()) return; cutFrom(); cap(text); const m = until(new Promise(done => cine = {t: 0, s, p, l, done})); await wait(60); cutTo(); await m; };
-  return {live, until, rest, shot, walkOn: (st, pace) => until(planWalk(st, pace))}; }
+  const shot = async (text, s, p, l) => { jump = false; if (!live()) return; cutFrom(); cap(text); const m = until(new Promise(done => cine = {t: 0, s, p, l, done})); await wait(60); cutTo(); await m; };
+  return {live, until, rest, shot, walkOn: async (st, pace) => { if (jump && isWalk() && !held) { jump = false; const L = st[st.length - 1], r = route(...L.to), p = r && r.length ? [[pos.x, pos.z], ...r] : null; if (p) { const e = p[p.length - 1], q = p[p.length - 2], d = Math.hypot(e[0] - q[0], e[1] - q[1]), k = Math.max(0, 1 - 1.1 / Math.max(d, .01)), x = q[0] + (e[0] - q[0]) * k, z = q[1] + (e[1] - q[1]) * k; cutFrom(); if (free(x, z)) pos.set(x, 0, z); else pos.set(e[0], 0, e[1]); yaw = L.look ? Math.atan2(-(L.look[0] - pos.x), -(L.look[1] - pos.z)) : Math.atan2(-(e[0] - q[0]), -(e[1] - q[1])); cutTo(); } } return until(planWalk(st, pace)); }}; }
 const sizeOf = r => { const R = S.plan.rooms[r], f = v => Math.round(v * 3.2808); return `${ROOM[r]}, ${f(R[1] - R[0])} × ${f(R[3] - R[2])} ft`; }, ORDER = ['living', 'kitchen', 'pooja', 'master', 'bathM', 'bed2', 'bath2', 'bed3', 'bath3', 'bed4', 'bath4', 'balcony'];
 async function roomsTour(T, only_) { for (const r of ORDER) { if (!T.live()) return; if (!S?.plan.rooms[r] || only_ && !only_.includes(r)) continue; const p = spot(r); cap(r === 'living' && S.key === 's' ? 'Studio room' : r === 'balcony' ? (S.key === 'p' ? 'Your own pool, ' : 'Balcony, ') + `${ORDN(slot.floor)} floor` : sizeOf(r)); if (!free(...p.at)) p.at = nearFree(...p.at); await T.walkOn([{to: p.at, look: p.look, from: 1.6, tilt: p.tilt ?? -.08, stay: r === 'balcony' ? 3.4 : r.startsWith('bath') || r === 'pooja' ? .8 : 1.5}], 1.9); } }
 async function arrive(T, f) { // lobby, lift, corridor, front door
   const dx = TOWER[f.tower].dx; cap(`Tower ${f.tower}, entrance lobby`); await goPlace({at: [11 + dx, 15.5], look: [11 + dx, 4]}); if (!T.live()) return; await T.walkOn([{to: [11 + dx, 8.4], look: [5.4 + dx, 5.4], from: 3, stay: .9}, {to: [10.4 + dx, 5.6], look: [10.4 + dx, 2], stay: 0}], 3); if (!T.live()) return;
-  cap(`Lift to the ${ORDN(f.floor)} floor`); await ride(f.floor); if (!T.live() || mode !== 'in') return; cap(`${ORDN(f.floor)} floor corridor, flat ${f.id}`); await T.until(toDoor(f)); if (!T.live()) return; if (Math.hypot(pos.x + TOWER[f.tower].x - f.door - .5) > 2) { pos.x = f.door + .5 - TOWER[f.tower].x; } cap(`Flat ${f.id}, ${KIND[f.t]}`); await throughDoor(f); }
+  jump = false; cap(`Lift to the ${ORDN(f.floor)} floor`); await ride(f.floor); if (!T.live() || mode !== 'in') return; cap(`${ORDN(f.floor)} floor corridor, flat ${f.id}`); await T.until(toDoor(f)); glide = null; jump = false; if (!T.live()) return; if (Math.hypot(pos.x + TOWER[f.tower].x - f.door - .5) > 2) { pos.x = f.door + .5 - TOWER[f.tower].x; } cap(`Flat ${f.id}, ${KIND[f.t]}`); await throughDoor(f); }
 async function flatTour(f) { // everything about one flat, from the front gate of the tower to its balcony
   if (fly || held) return; if (!ready || !am?.set_) return say('Getting the tour ready, one moment', 3000); inside.load(f.t); inside.load(TOWER[f.tower].core); const T = tourTools(); await arrive(T, f); if (!T.live()) return; if (slot !== f) await goFlat(f, 'living', true); await roomsTour(T); if (T.live()) { stopTour(); openDeal(f); } }
 async function startTour() {
@@ -546,27 +605,28 @@ async function startTour() {
   cine = null; await goOut(); if (!live()) return; setNight(true); await shot('Keshav Apartments in the evening', 6.5, [far([40, 24, 118]), far([0, 40, 126])], [[-36, 20, 8], [-42, 22, 8]]); setNight(was); if (!live()) return;
   cutFrom(); stopTour(); setTower('A'); placeOrbit(1); shiftView(); cutTo(); say((touch ? 'Tap' : 'Click') + ' a flat or a place to look around yourself', 5000);
 }
-$('b-tour').onclick = startTour;
-canvas.addEventListener('pointerdown', () => { if (tourOn && !held && !fly) stopTour(); }); for (const k of ['bar', 'tog']) $(k).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !/^b-(tour|map|snd|night)$/.test(b.id)) stopTour(); }, true);
+$('b-tour').onclick = () => { stopAuto(); closeAll(); startTour(); };
+for (const k of ['bar', 'tog']) $(k).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !/^b-(tour|map|snd|night|more)$/.test(b.id)) stopTour(); }, true);
 addEventListener('keydown', e => { if (MOVE.includes(e.code) || e.key === 'Escape') stopTour(); });
 
 /* ---------- plan inset ---------- */
 const mctx = $('map').getContext('2d'), F_ = v => Math.round(v * 3.2808);
 function drawMap(c = mctx, w = 460, h = 352, big = false) {
   const R = S.plan.rooms, K = Object.keys(R), x0 = Math.min(...K.map(k => R[k][0])), x1 = Math.max(...K.map(k => R[k][1])), z0 = Math.min(...K.map(k => R[k][2])), z1 = Math.max(...K.map(k => R[k][3])), corr_ = S.key.length > 1, m = corr_ ? 9 : 0, a = corr_ ? Math.max(x0, Math.min(x1 - m * 2, pos.x - m)) : x0, b = corr_ ? a + m * 2 : x1, s = Math.min((w - 20) / (b - a), (h - 20) / (z1 - z0)), ox = (w - (b - a) * s) / 2, oz = (h - (z1 - z0) * s) / 2, X = x => ox + (x - a) * s, Z = z => oz + (z - z0) * s;
-  c.clearRect(0, 0, w, h); c.fillStyle = big ? '#dfe5e1' : '#0e3234ee'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.beginPath(); c.rect(4, 4, w - 8, h - 8); c.clip();
-  for (const k of K) { const [p, q, u, v] = R[k]; c.fillStyle = k === here && !big ? '#d9b26a' : k === 'balcony' ? '#d8c3a2' : /^bath/.test(k) ? '#cfe0e2' : '#f6f1e7'; c.fillRect(X(p) + 1.5, Z(u) + 1.5, (q - p) * s - 3, (v - u) * s - 3); c.fillStyle = '#142223'; const t = {living: 'Living', master: 'Master', bed2: 'Bed 2', bed3: 'Bed 3', bed4: 'Bed 4', bathM: 'Bath', bath2: 'Bath 2', bath3: 'Bath 3', bath4: 'Bath 4', kitchen: 'Kitchen', pooja: 'Pooja', pass: '', foyer: 'Entry', balcony: S.key === 'p' ? 'Pool deck' : 'Balcony', corr: '', lift: 'Lifts'}[k] ?? '', f = big ? s * .5 : 19; c.font = `600 ${Math.min(f, (q - p) * s / Math.max(4, t.length) * 1.7)}px Mukta,sans-serif`; if (big || !touch) c.fillText(t, X((p + q) / 2), Z((u + v) / 2) - (big ? s * .24 : 0)); if (big && t) { c.font = `500 ${Math.min(s * .4, (q - p) * s / 6.5)}px Mukta,sans-serif`; c.fillText(`${F_(q - p)} × ${F_(v - u)} ft`, X((p + q) / 2), Z((u + v) / 2) + s * .32); } }
+  c.clearRect(0, 0, w, h); c.fillStyle = big ? '#ffffff' : '#ffffff'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.beginPath(); c.rect(4, 4, w - 8, h - 8); c.clip();
+  for (const k of K) { const [p, q, u, v] = R[k]; c.fillStyle = k === here && !big ? '#f2c364' : k === 'balcony' ? '#ecdcbf' : /^bath/.test(k) ? '#d6e6ee' : '#eceef3'; c.fillRect(X(p) + 1.5, Z(u) + 1.5, (q - p) * s - 3, (v - u) * s - 3); c.fillStyle = '#1d2433'; const t = {living: 'Living', master: 'Master', bed2: 'Bed 2', bed3: 'Bed 3', bed4: 'Bed 4', bathM: 'Bath', bath2: 'Bath 2', bath3: 'Bath 3', bath4: 'Bath 4', kitchen: 'Kitchen', pooja: 'Pooja', pass: '', foyer: 'Entry', balcony: S.key === 'p' ? 'Pool deck' : 'Balcony', corr: '', lift: 'Lifts'}[k] ?? '', f = big ? s * .5 : 19; c.font = `600 ${Math.min(f, (q - p) * s / Math.max(4, t.length) * 1.7)}px Mukta,sans-serif`; if (big || !touch) c.fillText(t, X((p + q) / 2), Z((u + v) / 2) - (big ? s * .24 : 0)); if (big && t) { c.font = `500 ${Math.min(s * .4, (q - p) * s / 6.5)}px Mukta,sans-serif`; c.fillText(`${F_(q - p)} × ${F_(v - u)} ft`, X((p + q) / 2), Z((u + v) / 2) + s * .32); } }
   if (S.key === 'p') { c.fillStyle = '#4fc0d4'; c.fillRect(X(.75), Z(12.5), (S.plan.w - 1.5) * s, 3.4 * s); }
-  if (corr_) { c.font = '600 20px Mukta,sans-serif'; for (const f of S.plan.flats) { c.fillStyle = '#d9b26a'; c.fillRect(X(f.door), Z(f.r ? .0 : CW) - 4, s, 8); c.fillStyle = '#f6f1e7'; c.fillText(floor * 100 + f.n, X(f.door + .5), Z(f.r ? 0 : CW) + (f.r ? -18 : 20)); } }
+  if (corr_) { c.font = '600 20px Mukta,sans-serif'; for (const f of S.plan.flats) { c.fillStyle = '#b9802c'; c.fillRect(X(f.door), Z(f.r ? .0 : CW) - 4, s, 8); c.fillStyle = '#1d2433'; c.fillText(floor * 100 + f.n, X(f.door + .5), Z(f.r ? 0 : CW) + (f.r ? -18 : 20)); } }
   if (!big) { c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#b3261e'; c.strokeStyle = '#fff'; c.lineWidth = 3; if (touch) c.scale(1.8, 1.8); c.beginPath(); c.moveTo(0, -15); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill(); } c.restore();
 }
 function drawSite() {
   const c = mctx, k = 2.14, X = x => 12 + (x + 130) * k, Z = z => 34 + (z + 70) * k, box = (r, col) => { c.fillStyle = col; c.fillRect(X(r[0]), Z(r[2]), (r[1] - r[0]) * k, (r[3] - r[2]) * k); }, ring_ = (x, z, a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(X(x), Z(z), a * k, b * k, 0, 0, 7); c.stroke(); };
-  c.clearRect(0, 0, 460, 352); c.fillStyle = '#0e3234ee'; c.fillRect(0, 0, 460, 352); box([-130, 74, -70, 60], '#56733f'); box([-130, 74, 64, 67], '#8b8f94');
+  c.clearRect(0, 0, 460, 352); c.fillStyle = '#ffffff'; c.fillRect(0, 0, 460, 352); box([-130, 74, -70, 60], '#56733f'); box([-130, 74, 64, 67], '#8b8f94');
   for (const r of [[7.5, 14.5, 44, 66], [-9, 31, -8, 26], [1, 21, -18, -8], [-97.5, -90.5, 20, 66], [-107, -81, 0, 27], [-62, -57, -30, 30]]) box(r, '#d9c7ab'); c.fillStyle = '#d9c7ab'; c.beginPath(); c.arc(X(11), Z(36), 13 * k, 0, 7); c.fill(); ring_(-29, 41, 19.5, 13, '#d9c7ab', 4); c.fillStyle = '#3f8f99'; c.beginPath(); c.ellipse(X(-33), Z(8), 16 * k, 11.6 * k, 0, 0, 7); c.fill();
   c.strokeStyle = '#b5503a'; c.lineWidth = 4; c.beginPath(); TRACK.forEach(q => c.lineTo(X(q[0]), Z(q[1]))); c.closePath(); c.stroke();
   for (const [r, col] of [[[-46, -19, -58, -28], '#7ba356'], [[40.3, 65.7, -44.6, -26], '#b88a4c'], [[-48, -18, -21, -13], '#a86f4a'], [[41, 55, 12, 28], '#4fc0d4'], [[38, 66, 38, 53], '#c0603c'], [[-12, 34, -46, -18], '#6d7b84'], [[37, 66, -20, -2], '#a98d6a'], [[-128, -101, 34, 50], '#2b6ea3'], [[-79, -65, 23, 31], '#b98a54'], [[-127, -101, -64, -22], '#7f9f4c'], [[-97, -62, -62, -24], '#8fb06a'], [[-18, 37.2, -8, 14], '#f6f1e7'], [[-121, -64, -8, 14], '#f6f1e7']]) box(r, col); c.fillStyle = '#e3d3b8'; c.beginPath(); c.arc(X(-71), Z(46), 11 * k, 0, Math.PI); c.fill();
-  c.fillStyle = '#fff'; c.font = `600 ${touch ? 26 : 15}px Mukta,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 51, -11], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Party lawn', -32.5, -43], ['Club', 53, -35], ['Tennis', -114, 42], ['Yoga', -72, 27], ['Stage', -71, 50], ['Pets', -114, -43], ['Seniors', -80, -43]]) if (!touch) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText(touch ? 'A' : 'Tower A', X(9), Z(3)); c.fillText(touch ? 'B' : 'Tower B', X(-92), Z(3));
+  if (wayOn && way) { c.strokeStyle = '#1f7cf0'; c.lineWidth = 9; c.lineJoin = 'round'; c.beginPath(); way.p.forEach(q => c.lineTo(X(q[0]), Z(q[1]))); c.stroke(); }
+  c.fillStyle = '#fff'; c.font = `600 ${touch ? 26 : 15}px Mukta,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 51, -11], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Party lawn', -32.5, -43], ['Club', 53, -35], ['Tennis', -114, 42], ['Yoga', -72, 27], ['Stage', -71, 50], ['Pets', -114, -43], ['Seniors', -80, -43]]) if (!touch) c.fillText(t, X(x), Z(z)); c.fillStyle = '#1d2433'; c.fillText(touch ? 'A' : 'Tower A', X(9), Z(3)); c.fillText(touch ? 'B' : 'Tower B', X(-92), Z(3));
   c.save(); c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#e0301f'; c.strokeStyle = '#fff'; c.lineWidth = 3; if (touch) c.scale(1.8, 1.8); c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 4); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 
@@ -599,38 +659,45 @@ function walk(dt) {
   const r = roomAt(pos.x, pos.z); if (r && r !== here) { here = r; $('wroom').textContent = S.key === 's' && r === 'living' ? 'Studio room' : ROOM[r] || ''; if (slot) $('wfloor').textContent = `Flat ${slot.id}, ${sizeOf(r).split(', ').pop()}`; } mapT += dt; if (mapOn && mapT > .08) { mapT = 0; drawMap(); }
 }
 const moveDoors = (c, dt) => { for (const d of c.doors) { const t = d.open ? d.p.ang : 0; d.now = damp(d.now, t, 5, dt); d.pv.rotation.y = (d.now - d.base) * Math.PI / 180; } };
+const mirrors = makeMirrors({renderer, scene, cam, touch}); let me_ = null, lastX = 0, lastZ = 0, offT = 0, idleT = 0; const VQ = new THREE.Vector3();
+function looking(dt) { // the glass in front of you shows the room, and you in it
+  const L = held && lift?.cab?.g.visible ? [...lift.cab.mirrors, ...(S?.mirrors || [])] : S?.mirrors; if (!L?.length || doll || mode === 'out') return; if (me_) { const v = Math.hypot(cam.position.x - lastX, cam.position.z - lastZ) / Math.max(dt, .001); lastX = cam.position.x; lastZ = cam.position.z; cam.getWorldDirection(VQ); const a = Math.atan2(VQ.x, VQ.z), q = Math.hypot(VQ.x, VQ.z) || 1; me_.g.position.set(cam.position.x - VQ.x / q * .1, cam.position.y - eye, cam.position.z - VQ.z / q * .1); me_.g.rotation.y = a; if (v > .15 && v < 6) me_.mx.update(dt * Math.min(1.6, v / .69)); }
+  const hid = []; mirrors.update(L, held ? 'lob' : here, {before() { for (const o of [am?.g, lawn?.mesh, ...scene.children.filter(q => q.isInstancedMesh)]) if (o?.visible && mode === 'in') { o.visible = false; hid.push(o); } for (const o of hid) if (site.towers.meshes.includes(o) && /^(wall|pic|dark)$/.test(o.userData.k)) o.visible = false; if (me_) me_.g.visible = true; }, after() { hid.forEach(o => o.visible = true); if (me_) me_.g.visible = false; }});
+}
 function frame() {
+  if (touch && mode === 'out' && !ptr.size && !fly && !cine && !watch && performance.now() - lastTouch > 2500 && ++idleT % 2) return; // at rest, half the pictures are enough: the phone stays cool and quick
   const raw = Math.min(.25, clock.getDelta()); even = Math.abs(raw - even) > .03 ? raw : even + (raw - even) * .2; const dt = Math.min(.2, even); // real time, so a slow phone still walks at full speed
-  shared.sun.value = damp(shared.sun.value, lt.sun * (slot && !curtains && !doll ? .3 : 1), 4, dt); shared.lamp.value = damp(shared.lamp.value, lt.lamp, 6, dt);
-  if (isWalk()) { walk(dt); if (cine) stepCine(Math.min(dt, .09)); } else if (cine) stepCine(Math.min(dt, .09)); else if (!fly) { if (keys.ArrowLeft) orbit.ta -= dt; if (keys.ArrowRight) orbit.ta += dt; if (keys.ArrowUp) orbit.te = Math.min(1.1, orbit.te + dt * .6); if (keys.ArrowDown) orbit.te = Math.max(-.16, orbit.te - dt * .6); if (!calm && !ptr.size && !deal && !statOn && SHEETS.every(k => $(k).hidden) && !Object.values(keys).some(Boolean)) orbit.ta += dt * .012; placeOrbit(dt); }
+  shared.sun.value = damp(shared.sun.value, lt.sun * (slot && !curtains && !doll ? .3 : 1), 4, dt); shared.lamp.value = damp(shared.lamp.value, lt.lamp, 6, dt); shared.glow.value = damp(shared.glow.value, lt.glow, 9, dt);
+  if (isWalk()) { walk(dt); if (cine) stepCine(Math.min(dt, .09)); } else if (cine) stepCine(Math.min(dt, .09)); else if (!fly) { if (keys.ArrowLeft) orbit.ta -= dt; if (keys.ArrowRight) orbit.ta += dt; if (keys.ArrowUp) orbit.te = Math.min(1.1, orbit.te + dt * .6); if (keys.ArrowDown) orbit.te = Math.max(-.16, orbit.te - dt * .6); if (!touch && !calm && !ptr.size && !deal && !statOn && SHEETS.every(k => $(k).hidden) && !Object.values(keys).some(Boolean)) orbit.ta += dt * .012; placeOrbit(dt); }
   if (am) am.near(cam.position, mode === 'ground' || !!fly && mode !== 'in');
   if (S) { moveDoors(S, dt); for (const c of S.curtains) { c.now = damp(c.now, curtains || doll ? 1 : c.k, 3.2, dt); c.pv.scale.x = c.now; } if (S.ball) { const t = performance.now() / 1000; S.ball.position.set(5.7 + Math.sin(t * .5) * .5, .06 + Math.sin(t * 2.1) * .04, 13.5 + Math.cos(t * .4) * .4); S.ball.rotation.x = t * .6; for (const [i, r] of S.rings.entries()) r.position.y = .0 + Math.sin(t * 1.7 + i * 2) * .025; } } if (S2) moveDoors(S2, dt);
-  view.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const reach = mode === 'in' ? 75 : 190;
+  view.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const reach = touch ? mode === 'in' ? 45 : mode === 'out' && !watch ? 78 : 95 : mode === 'in' ? 75 : 190;
   if (S?.water) { const t = performance.now() / 1000; S.water.offset.set(t * .035 + Math.sin(t * .6) * .03, t * .022); S.wet.color.setScalar(night ? .55 : 1); }
   if (S?.mix && !doll) for (const {mx, w} of S.mix) if (w.visible) mx.update(dt * 1.15);
   for (const m of outside) if (seen(m.w, reach)) m.update(dt * 1.15);
   if (life) for (const u of life.folk) { if (u.home && u.home !== S?.g) continue; if (u.home) { const [x, z] = inside.into(S, cam.position.x, cam.position.z); E3.set(x, cam.position.y - S.g.position.y, z); } life.step(u, dt, u.home ? E3 : cam.position); if (u.home ? true : seen(u.g, reach) && u.g.visible) u.mx.update(dt); }
   const ga = mode === 'ground' && areaAt(pos.x, pos.z), openAir = mode === 'ground' ? !ga && !(held && lift?.cab?.g.visible) : mode !== 'in' || here === 'balcony' && !held;
-  const want = night ? (openAir ? 2.4 : 1.55) : openAir ? 1.25 : ga === 'park' ? 1.55 : (lamps ? 1.7 : 2.5); exposure = damp(exposure, want, 2.2, dt); renderer.toneMappingExposure = exposure;
+  const want = night ? (openAir ? 2.4 : 1.55) : openAir ? 1.25 : ga === 'park' ? 1.55 : (lamps ? 1.7 : 1.85); exposure = damp(exposure, want, 2.2, dt); renderer.toneMappingExposure = exposure;
   site.tick(dt, cam); cars?.tick(dt, cam, isWalk()); site.gate.want = cars?.gateCall || (mode === 'ground' && Math.hypot(pos.x - 11, pos.z - 59.9) < 6.5) ? 1 : 0; lawn?.tick(cam, mode === 'ground'); if (mode === 'ground') for (const m of indoor) m.update(dt);
   if (watch && mode === 'out' && !fly) { // camera beside the driveway, following the arriving car
     cam.position.set(14.9, 2.1, 46.5); look.lerp(cars.at, 1 - Math.exp(-dt * 4)); cam.lookAt(look.x, 1.6, look.z); if (cars.time > cars.drive.stop + 4) stopWatch(); }
   if (meas && meas.length === 2) { E3.copy(meas[0]).add(meas[1]).multiplyScalar(.5).project(cam); $('ruler').style.transform = `translate(${(E3.x + 1) / 2 * innerWidth}px,${(1 - E3.y) / 2 * innerHeight}px) translate(-50%,-140%)`; $('ruler').style.visibility = E3.z > 1 ? 'hidden' : 'visible'; }
   // keep it smooth on slower graphics: step the resolution down when frames run long
   slow = damp(slow, raw, 1.2, raw);
-  if (frames > 60 && !settled && !fly && performance.now() - qAt > 1300) { // aim for 45 pictures a second; if fewer pixels do not help, something else is holding the device back, so go back to the sharp picture
+  if (frames > 60 && loaded && !settled && !fly && performance.now() - qAt > 1300) { // aim for 45 pictures a second; if fewer pixels do not help, something else is holding the device back, so go back to the sharp picture
     const set = q => { quality = q; qAt = performance.now(); renderer.setPixelRatio(Math.min(devicePixelRatio, PR) * quality); size(); };
     if (before && slow > before * .93) { settled = true; set(Math.min(1, quality + .16)); } else if (slow > 1 / 44 && quality > .55) { before = slow; set(Math.max(.52, quality - .16)); } else before = 0;
   }
   const nr = mode === 'out' && !fly ? .4 : .08; if (cam.near !== nr) { cam.near = nr; cam.updateProjectionMatrix(); }
+  if ((offT += dt) > .14) { offT = 0; offer(); } looking(dt); if (S?.fire) for (const [i, f] of S.fire.entries()) f.scale.y = 1 + Math.sin(performance.now() / 90 + i * 2) * .09;
   renderer.render(scene, cam);
   frames++;
 }
-let slow = 1 / 60, even = 1 / 60, quality = 1, qAt = 0, before = 0, settled = false;
+let loaded = false; let slow = 1 / 60, even = 1 / 60, quality = 1, qAt = 0, before = 0, settled = false;
 let frames = 0;
 function shiftView() { const w = innerWidth, h = innerHeight; if (mode === 'out' && !fly && !watch && w > 700 && w > h) cam.setViewOffset(w, h, -w * .13, 0, w, h); else cam.clearViewOffset(); }
 function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; if (mode === 'out') { shiftView(); cam.fov = w < h ? 62 : 46; orbit.td = Math.max(orbit.td, w < h ? 150 : 118); } cam.updateProjectionMatrix(); }
-addEventListener('resize', size);
+let sizeT = 0; addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(size, 140); });
 if (touch) document.querySelector('.ck').textContent = 'Tap';
 if (touch) { // keep the phone awake while the tour is open, and recover if the phone takes the graphics memory back
   const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); }; awake(); document.addEventListener('visibilitychange', awake); addEventListener('pointerup', awake, {once: true});
@@ -642,30 +709,30 @@ let tourSoon = false, pending = null;
 (async () => {
   try {
     THREE.DefaultLoadingManager.onProgress = (u, a, b) => { if ($('lbar')) $('lbar').style.width = Math.round(a / Math.max(b, 24) * 100) + '%'; };
-    units = await (await fetch('assets/units.json')).json(); flats = allFlats(units); shared.rng.value.set(4, 2.5); drawPlate();
+    units = await (await fetch('assets/units.json')).json(); flats = allFlats(units); shared.rng.value.set(4, 2.5);
     const [env, day, dusk, tvm] = await Promise.all([tex('room_env.jpg'), tex('win_day.webp'), tex('win_night.webp'), tex('tv.jpg')]); env.anisotropy = 1; env.minFilter = THREE.LinearMipmapLinearFilter; shared.env.value = env; tvTex = tv.map = tvm;
     site = await buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, touch: true, shared, rooms, pmrem, units, flats, pics: {day, night: dusk}}); site.towers.night(false);
     inside = makeInside({scene, parse, bytes, tex, prep: prepGeometry, rooms, units, touch, tv}); lift = makeLift({scene, inside, units, Y0});
-    size(); lightTarget(); drawPlate(); ui(); placeOrbit(1); renderer.compile(scene, cam); renderer.setAnimationLoop(frame);
-    const H = location.hash, pl = PLACES.find(p => '#' + p.id === H); if (pl) pendingPlace = pl; if (H === '#evening') setNight(true); if (H === '#location') showLoc(true); if (H === '#tour') tourSoon = true; const m = H.match(/^#flat-([AB]-\d+)(?:\/(\w+))?$/), q = m && site.towers.by.get(m[1]); if (q) pending = [q, m[2]]; const fl = H.match(/^#floor-(\d+)/); if (fl) { pf = Math.min(FLOORS, +fl[1] || 1); toggle('lift'); } if (H === '#flats') toggle('lift'); soon.splice(0).forEach(f => f());
+    size(); lightTarget(); drawFinder(); ui(); placeOrbit(1); renderer.compile(scene, cam); renderer.setAnimationLoop(frame);
+    const H = location.hash, pl = PLACES.find(p => '#' + p.id === H); if (pl) pendingPlace = pl; if (H === '#evening') setNight(true); if (H === '#location') showLoc(true); if (H === '#tour') tourSoon = true; const m = H.match(/^#flat-([AB]-\d+)(?:\/(\w+))?$/), q = m && site.towers.by.get(m[1]); if (q) pending = [q, m[2]]; if (/^#(flats|floor-\d+)$/.test(H)) toggle('lift'); if (H === '#visit') soon.push(() => openVisit(null)); soon.splice(0).forEach(f => f());
     await wait(60); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 650); ready = true; if (pending) { const p = pending; pending = null; $('note').hidden = true; goFlat(...p); }
-    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb = new Uint8Array(await bytes('assets/ground.bin', false)), g = unpack(gb, 0); turf = unpack(gb, 55250);
+    site.towers.people('assets/stand.bin').catch(e => console.warn('balconies', e)); const grounds = (async () => { await quiet(); am = await buildAmenities({scene, parse, bytes, tex, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb = new Uint8Array(await bytes('assets/ground.bin', false)), g = unpack(gb, 0); turf = unpack(gb, 55250);
       { const c = clearGround(); paint(turf, westGrass, 1); paint(turf, openLawn, 1); paint(turf, [...c, ...westBare], 0); paint(turf, lawnBare(), 0); paint(g, c, 0); paint(g, openLawn, 0); paint(g, [[-57, -52, -66, 56]], 0); paint(g, shopWalls(), 1); paint(g, westWalls(), 1); } ground = g; lawn = buildLawn({scene, touch: true, grass: (x, z) => { const c = gCell(x, z); return c >= 0 && turf[c] === 1; }});
       // lift fronts in both lobbies
       const lg = await inside.load('lg'); lg.g.removeFromParent(); lift.pick = []; for (const k of ['A', 'B']) { const q = lg.g.clone(); q.position.set(TOWER[k].dx, Y0, 0); q.visible = true; scene.add(q); q.updateMatrixWorld(true); lift['lg' + k] = q; const h = lift.hall('G' + k, q, lg.plan.lifts, 3.4); q.traverse(o => o.isMesh && lift.pick.push(o)); } inside.cache.delete('lg'); lift.say();
-      dress(); setTV('gym', true); setTV('games', true); await prepare(am.g); await prepare(site.all); am.set_ = true; try { const l = (await parse(await bytes('assets/lounger.glb', false))).scene; l.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const z of [10, 13, 15.6, 18.6, 21.2, 24]) { const c = l.clone(); c.position.set(38.9, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); }
+      dress(); setTV('gym', true); setTV('games', true); await quiet(); await prepare(am.g, true); await prepare(site.all, true); am.set_ = true; try { const l = (await parse(await bytes('assets/lounger.glb', false))).scene; l.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const z of [10, 13, 15.6, 18.6, 21.2, 24]) { const c = l.clone(); c.position.set(38.9, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); }
       if (pendingPlace && !/^(shops|clubhouse|hall)$/.test(pendingPlace.id)) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); } if (tourSoon) { tourSoon = false; startTour(); }
-      extra = am.loadMore().then(() => { shared.boxes.forEach(f => f()); dress(); }).catch(e => console.warn('shops', e));
-      await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games'], ['desk_f', 4.05 + TOWER.B.dx, Y0, 5.2, 90, 'lobB']].map(async c => { try { addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
-    const kidsIn = Promise.all(site.kids.map(async ([n, x, y, z, a]) => { try { // sunlit people on the grounds
+      extra = quiet().then(() => am.loadMore()).then(() => { shared.boxes.forEach(f => f()); dress(); }).catch(e => console.warn('shops', e));
+      await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games'], ['desk_f', 4.05 + TOWER.B.dx, Y0, 5.2, 90, 'lobB']].map(async c => { try { await quiet(); addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
+    const kidsIn = Promise.all(site.kids.map(async ([n, x, y, z, a]) => { try { await quiet(); // sunlit people on the grounds
       const g = await parse(await bytes('assets/' + n + '.glb', false)), w = new THREE.Group(); w.add(g.scene); w.position.set(x, y, z); w.rotation.y = a * Math.PI / 180;
       g.scene.traverse(o => { if (o.isMesh) { const q = o.material; o.material = outdoor({map: q.map, color: q.color, name: q.name}); o.castShadow = true; o.frustumCulled = false; if (/opacity/.test(o.material.name)) { o.material.alphaTest = .35; o.material.transparent = false; o.material.side = THREE.DoubleSide; } } });
       scene.add(w); const mx = new THREE.AnimationMixer(g.scene); mx.w = w; mx.clipAction(g.animations[0]).setLoop(THREE.LoopPingPong).play(); outside.push(mx);
     } catch (e) { console.warn(n, e); } }));
     const carsIn = buildCars({scene, parse, bytes, touch: true}).then(c => { cars = c; ui(); }).catch(e => console.warn('cars', e));
-    const lifeIn = grounds.then(() => buildLife({scene, parse, inside: m => interiorMaterial(m, 'person', 'lob', 'env')})).then(l => { life = l; const p = inside.cache.get('p'); if (p?.cast) { p.cast = false; const keep_ = CAST.p; CAST.p = []; fillFlat(p).then(() => CAST.p = keep_); } }).catch(e => console.warn('people', e));
-    Promise.all([carsIn, grounds]).then(() => prepare(scene)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; return openMore(); }).then(() => lifeIn).then(() => { inside.load('ca'); inside.load('2'); }).catch(e => console.warn('prepare', e));
+    const lifeIn = grounds.then(() => buildLife({scene, parse, pause: quiet, inside: m => interiorMaterial(m, 'person', 'lob', 'env')})).then(l => { life = l; l.visitor('reader').then(v => me_ = v).catch(e => console.warn('visitor', e)); const p = inside.cache.get('p'); if (p?.cast) { p.cast = false; const keep_ = CAST.p; CAST.p = []; fillFlat(p).then(() => CAST.p = keep_); } }).catch(e => console.warn('people', e));
+    Promise.all([carsIn, grounds]).then(() => prepare(scene, true)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; return openMore(); }).then(() => lifeIn).then(async () => { await quiet(); await inside.load('ca'); await quiet(); await inside.load('2'); loaded = true; qAt = performance.now(); slow = 1 / 50; }).catch(e => console.warn('prepare', e));
   } catch (e) { console.error(e); $('ltext') && ($('ltext').textContent = 'The 3D view could not load. Check your connection and reload the page.'); }
 })();
 // small hook used by the automated checks
-window.tour = {renderer, scene, cam, THREE, orbit, get life() { return life; }, get glide() { return glide; }, get am() { return am; }, get site() { return site; }, get cars() { return cars; }, get inside() { return inside; }, get lift() { return lift; }, get S() { return S; }, get flats() { return flats; }, get sales() { return sales; }, by: id => site.towers.by.get(id), startTour, stopTour, flatTour, goPlace, PLACES, goCar, goFlat, byLift, ride, press: k => pressed?.(k), openDeal, setNight, setLamps, setStat, setDoll, setTower, goOut, act, route, free: (x, z) => free(x, z), spot, stand, look_, restyle: () => restyle(), get state() { return {mode, floor, tower, here, ready, held: !!held, fly: !!fly, slot: slot?.id, x: pos.x, z: pos.z, yaw, frames, pressing: !!pressed, tourOn, cap: $('cap').textContent, info: renderer.info.render}; }, look(x, z, y, p = 0) { pos.set(x, 0, z); yaw = y; pitch = p; path = null; held = null; }};
+window.tour = {renderer, scene, cam, THREE, orbit, get life() { return life; }, get glide() { return glide; }, get am() { return am; }, get site() { return site; }, get cars() { return cars; }, get inside() { return inside; }, get lift() { return lift; }, get S() { return S; }, get flats() { return flats; }, get sales() { return sales; }, by: id => site.towers.by.get(id), startTour, stopTour, flatTour, goPlace, PLACES, goCar, goFlat, byLift, ride, press: k => pressed?.(k), openDeal, setNight, setLamps, setStat, setDoll, setTower, goOut, goView, autoWalk, startWay, toggle, get auto() { return auto; }, get way() { return way; }, blocks: () => site.blocks, place: placeOrbit, turn(y) { yaw = y; pitch = 0; }, act, route, free: (x, z) => free(x, z), spot, stand, look_, restyle: () => restyle(), get state() { return {mode, floor, tower, here, ready, held: !!held, fly: !!fly, slot: slot?.id, x: pos.x, z: pos.z, yaw, frames, pressing: !!pressed, tourOn, cap: $('cap').textContent, info: renderer.info.render}; }, look(x, z, y, p = 0) { pos.set(x, 0, z); yaw = y; pitch = p; path = null; held = null; }};

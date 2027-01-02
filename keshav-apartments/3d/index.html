@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <base href="../">
 <title>Keshav Apartments in 3D</title>
-<meta name="claude:search" content="Keshav Apartments: a walkable 3D tour of a 15-storey residential tower with one furnished 4 BHK flat on every floor. Click a floor on the building, then walk through the hall, drawing room, dining, kitchen, four bedrooms, bathrooms and balcony with the arrow keys. Realistic baked light, marble and wood floors, animated people, day and night, doors and lights you can click. Also called a virtual property walkthrough or real estate 3D tour. The grounds have an entrance gate, park, pool, gym, games room, covered parking and children's play area, and the gate opens by itself when a luxury car drives in.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Walk through Keshav Apartments in 3D: 15 floors with one 4 BHK flat on each, a park, pool, gym and play area.">
+<meta name="description" content="Walk through Keshav Apartments in 3D: two towers, 330 flats from studio to 4 BHK, a clubhouse, pool, shops and gardens.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://walkthrough.thelandtrix.com/keshav-apartments/3d/">
 <meta property="og:title" content="Keshav Apartments">
-<meta property="og:description" content="Walk through the 15-storey tower and its furnished 4 BHK flat in 3D.">
+<meta property="og:description" content="Two towers, 330 flats, studio to 4 BHK. Ride the lift and walk into every one in 3D.">
 <meta property="og:image" content="https://walkthrough.thelandtrix.com/keshav-apartments/share.jpg">
 <link rel="icon" href="assets/logo-mark.svg">
-<meta name="theme-color" content="#0e3234">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Keshav Apartments">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=41">
-<link rel="stylesheet" href="loc.css?v=1">
+<link rel="stylesheet" href="app.css?v=42">
+<link rel="stylesheet" href="loc.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -42,20 +41,30 @@
 <nav id="bar" aria-label="Views">
   <button id="b-tour" type="button">Tour</button>
   <button id="b-lift" type="button">Flats</button>
-  <button id="b-places" type="button">Places</button>
-  <button id="b-out" type="button" >Outside</button>
-  <button id="b-car" type="button" hidden>Watch a car arrive</button>
+  <button id="b-places" type="button">Amenities</button>
+  <button id="b-out" type="button">Outside</button>
+  <button id="b-visit" type="button">Site visit</button>
+</nav>
+<nav id="tog" aria-label="Options">
+  <button id="b-design" type="button" hidden>Design</button>
+  <button id="b-stat" type="button">Live status</button>
+  <button id="b-nav" type="button">Navigate</button>
+  <button id="b-walk" type="button" aria-pressed="false" hidden>Auto walk</button>
+  <button id="b-view" type="button">View</button>
+  <button id="b-saved" type="button">Saved</button>
   <button id="b-night" type="button" aria-pressed="false">Night</button>
   <button id="b-lamp" type="button" aria-pressed="true" hidden>Lights</button>
   <button id="b-map" type="button" aria-pressed="true" hidden>Plan</button>
-  <button id="b-stat" type="button" aria-pressed="false">Status</button>
+  <button id="b-car" type="button" hidden>See a car</button>
   <button id="b-loc" type="button">Location</button>
   <button id="b-snd" type="button" aria-pressed="false">Music</button>
-  <button id="b-design" type="button" hidden>Design</button>
   <button id="b-help" type="button">Help</button>
   <button id="b-more" type="button" aria-expanded="false">More</button>
 </nav>
-<nav id="tog" aria-label="Options"></nav>
+<button id="wa" type="button" aria-label="Chat on WhatsApp" aria-expanded="false"></button><div id="wab" hidden></div>
+<button id="do" type="button" hidden></button>
+<div id="vbar" role="group" aria-label="View from another floor" hidden><button id="v-dn" type="button" aria-label="One floor down">−</button><b id="v-fl"></b><button id="v-up" type="button" aria-label="One floor up">+</button></div>
+<div id="way" hidden><span id="way-t"></span><button id="way-go" type="button">Take me there</button><button id="way-x" type="button">Clear</button></div>
 <div id="stick" role="application" aria-label="Move to walk" hidden><i></i></div>
 <div id="cap" role="status" hidden></div>
 <div id="ctl" role="group" aria-label="Tour" hidden><button id="t-pause" type="button">Pause</button><button id="t-next" type="button">Next</button><button id="t-stop" type="button">Stop</button></div>
@@ -64,18 +73,32 @@
 
 <section id="lift" hidden aria-label="Flats">
   <div class="top"><h2>Find a flat</h2><button id="lift-x" type="button" aria-label="Close">✕</button></div>
-  <div class="seg"><button type="button" data-tower="A" aria-pressed="true">Tower A</button><button type="button" data-tower="B" aria-pressed="false">Tower B</button></div>
-  <div id="filt"><button type="button" data-k="" aria-pressed="true">All types</button><button type="button" data-k="s">Studio</button><button type="button" data-k="1">1 BHK</button><button type="button" data-k="2">2 BHK</button><button type="button" data-k="3">3 BHK</button><button type="button" data-k="4">4 BHK</button><button type="button" data-k="p">With pool</button><button type="button" data-o="free">Available</button><button type="button" data-o="corner">Corner</button><button type="button" data-o="park">Park facing</button></div>
-  <div id="pl-c" class="cnt"></div>
-  <div id="keys" role="group" aria-label="Floor"></div>
-  <h3 id="pl-t"></h3>
-  <div class="scroll"><svg id="plate" role="group" aria-label="Flats on this floor"></svg></div>
+  <div id="kinds" role="group" aria-label="Type of flat"></div>
+  <div class="chips" id="filt"><button type="button" data-t="" aria-pressed="true">Both towers</button><button type="button" data-t="A">Tower A</button><button type="button" data-t="B">Tower B</button><button type="button" data-o="corner">Corner</button><button type="button" data-o="park">Park facing</button></div>
+  <p id="f-c"></p><div id="f-l"></div><button id="f-m" type="button" hidden>Show more</button>
 </section>
 
-<section id="places" hidden aria-label="Places to visit">
-  <div class="top"><h2>Places to visit</h2><button id="places-x" type="button" aria-label="Close">✕</button></div>
+<section id="status" hidden aria-label="Live status">
+  <div class="top"><h2>Live status</h2><button id="status-x" type="button" aria-label="Close">✕</button></div>
+  <p class="warn" id="st-w" hidden>Sample figures, not real prices or availability.</p>
+  <div class="chips" id="st-k"></div><div id="st-n"></div>
+  <button id="st-3" type="button">Show it on the towers</button><div id="st-b"></div>
+</section>
+
+<section id="places" hidden aria-label="Amenities">
+  <div class="top"><h2>Amenities</h2><button id="places-x" type="button" aria-label="Close">✕</button></div>
   <div id="plist"></div>
 </section>
+
+<section id="navi" hidden aria-label="Find your way">
+  <div class="top"><h2>Find your way</h2><button id="navi-x" type="button" aria-label="Close">✕</button></div>
+  <label>From<select id="n-a"></select></label><label>To<select id="n-b"></select></label><p id="n-i"></p>
+  <div class="two"><button id="n-go" type="button" class="cta">Take me there</button><button id="n-me" type="button">I will walk</button></div>
+</section>
+
+<section id="saves" hidden aria-label="Saved flats"><div class="top"><h2>Saved flats</h2><button id="saves-x" type="button" aria-label="Close">✕</button></div><div id="s-l"></div></section>
+
+<section id="visit" hidden aria-label="Book a site visit"><div class="top"><h2>Book a site visit</h2><button id="visit-x" type="button" aria-label="Close">✕</button></div><div id="v-f"></div></section>
 
 <section id="help" hidden aria-label="How to move">
   <div class="top"><h2>How to move</h2><button id="help-x" type="button" aria-label="Close">✕</button></div>
@@ -90,6 +113,8 @@
   </dl>
   <dl class="touch">
     <dt>Tour</dt><dd>Sit back and see everything, one place after another</dd>
+    <dt>Auto walk</dt><dd>Keeps walking by itself, through the flat or the grounds</dd>
+    <dt>View</dt><dd>Takes you to the balcony to see what it looks out on</dd>
     <dt>Round stick</dt><dd>Push up to walk, sideways to turn</dd>
     <dt>One finger</dt><dd>Drag anywhere to look around</dd>
     <dt>+ −</dt><dd>Zoom in and out. From outside you can pinch too</dd>
@@ -103,11 +128,11 @@
 <button id="b-deal" type="button" hidden></button>
 <section id="deal" hidden aria-label="Flat">
   <div class="top"><div><h2 id="d-n"></h2><p id="d-k"></p></div><button id="deal-x" type="button" aria-label="Close">✕</button></div>
-  <p id="d-s"></p><p id="d-p"></p><p id="d-e"></p>
+  <img id="d-i" alt="" width="420" height="280"><p id="d-s"></p><p id="d-p"></p><p id="d-e"></p>
   <div class="two"><button id="d-go" type="button">Walk inside</button><button id="d-lift" type="button">Go by lift</button></div>
   <button id="d-tour" type="button">Automatic tour of this flat</button>
-  <a id="d-wa" target="_blank" rel="noopener"></a>
-  <div class="two"><a id="d-v" target="_blank" rel="noopener">Book a site visit</a><button id="d-cmp" type="button" aria-pressed="false">Add to compare</button></div>
+  <a id="d-wa" target="_blank" rel="noopener"></a><button id="d-v" type="button">Book a site visit</button>
+  <div class="two"><button id="d-save" type="button" aria-pressed="false">Save flat</button><button id="d-cmp" type="button" aria-pressed="false">Add to compare</button></div>
   <table id="d-t"></table>
   <div id="d-more">
     <details><summary>Full price</summary><table id="d-price"></table></details>
@@ -120,12 +145,12 @@
 <section id="cmpbox" hidden aria-label="Compare flats"><div class="top"><h2>Compare flats</h2><button id="cmpbox-x" type="button" aria-label="Close">✕</button></div><div class="scroll"><table id="c-t"></table></div></section>
 <section id="design" hidden aria-label="Design this flat">
   <div class="top"><h2>Design this flat</h2><button id="design-x" type="button" aria-label="Close">✕</button></div>
-  <div class="sw"><button id="g-d" type="button" aria-pressed="true">Doors open</button><button id="g-c" type="button" aria-pressed="false">Curtains closed</button><button id="g-l" type="button" aria-pressed="true">Lights on</button><button id="g-e" type="button" aria-pressed="false">Empty flat</button></div>
-  <h3>Furniture</h3><div id="g-s" class="chips"></div>
-  <h3>Walls</h3><div id="g-w" class="chips dot"></div>
-  <h3>Floor</h3><div id="g-f" class="chips dot"></div>
-  <h3>Look closer</h3><div class="sw"><button id="g-3" type="button">3D plan</button><button id="g-2" type="button">Floor plan</button><button id="g-m" type="button" aria-pressed="false">Measure</button></div>
-  <h3>View from another floor</h3><div class="step"><button id="g-dn" type="button" aria-label="One floor down">−</button><b id="g-fl"></b><button id="g-up" type="button" aria-label="One floor up">+</button></div>
+  <div id="g-t" role="tablist"><button type="button" role="tab" data-t="w" aria-selected="true">Walls</button><button type="button" role="tab" data-t="f" aria-selected="false">Floor</button><button type="button" role="tab" data-t="s" aria-selected="false">Furniture</button><button type="button" role="tab" data-t="r" aria-selected="false">Room</button><button type="button" role="tab" data-t="p" aria-selected="false">Plans</button></div>
+  <div class="pn" data-p="w"><div id="g-w" class="sws"></div></div>
+  <div class="pn" data-p="f" hidden><div id="g-f" class="sws"></div></div>
+  <div class="pn" data-p="s" hidden><div id="g-s" class="sws"></div></div>
+  <div class="pn sw" data-p="r" hidden><button id="g-l" type="button">Lights</button><button id="g-c" type="button">Curtains</button><button id="g-d" type="button">Doors</button><button id="g-e" type="button">Furniture</button></div>
+  <div class="pn sw" data-p="p" hidden><button id="g-3" type="button">3D plan</button><button id="g-2" type="button">Floor plan</button><button id="g-m" type="button" aria-pressed="false">Measure</button><button id="g-o" type="button">Start again</button></div>
 </section>
 <section id="plan2" hidden aria-label="Floor plan"><div class="top"><h2 id="p2-t"></h2><button id="plan2-x" type="button" aria-label="Close">✕</button></div><canvas id="p2-c" width="1400" height="1100"></canvas></section>
 <div id="legend" hidden></div>
@@ -144,6 +169,6 @@
 
 <div id="load"><div><img src="assets/logo-mark.svg" alt="" width="110" height="120"><p id="ltext">Keshav Apartments</p><div id="ltrack"><i id="lbar"></i></div><p id="lnum">0 MB</p></div></div>
 
-<script type="module" src="app.js?v=41"></script>
+<script type="module" src="app.js?v=42"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // Keshav Apartments grounds: entrance gate, signs, park, children's play area, sports court.
 import * as THREE from 'three';
-import {outdoor} from './light.js?v=10';
-import {buildExtras} from './extras.js?v=10';
-import {buildWest} from './west.js?v=10';
-import {extraKeep} from './shops.js?v=10';
+import {outdoor} from './light.js?v=11';
+import {buildExtras} from './extras.js?v=11';
+import {buildWest} from './west.js?v=11';
+import {extraKeep} from './shops.js?v=11';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const petal = r => matchMedia('(pointer:coarse)').matches ? new THREE.OctahedronGeometry(r * 1.1) : new THREE.SphereGeometry(r, 6, 5); // six hundred flowers: keep them light on phones
@@ -11,7 +11,7 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
   /* one merged mesh per colour keeps this cheap to draw */
   const bin = {}, mats = {}, lampAt = [];
   const mat = (k, o) => mats[k] = std(o);
-  mat('stone', {map: rep(T.stone, 1, 1, 1), color: 0xeee3d0, roughness: .55}); mat('white', {color: 0xf4f0e8, roughness: .6}); mat('teal', {color: 0x0e4a4d, roughness: .5}); mat('gold', {color: 0xc79a4a, roughness: .3, metalness: .85});
+  mat('stone', {map: rep(T.stone, 1, 1, 1), color: 0xeee3d0, roughness: .55}); mat('white', {color: 0xf4f0e8, roughness: .6}); mat('teal', {color: 0x2b3550, roughness: .5}); mat('gold', {color: 0xc79a4a, roughness: .3, metalness: .85});
   mat('dark', {color: 0x25282a, roughness: .5, metalness: .3}); mat('wood', {map: rep(T.deck, 1, 1, 1), color: 0xe2c39b, roughness: .7}); mat('red', {color: 0xd9382e, roughness: .35}); mat('yellow', {color: 0xf4b81f, roughness: .35}); mat('blue', {color: 0x1f7fc4, roughness: .35}); mat('green', {color: 0x43a047, roughness: .4}); mat('orange', {color: 0xf07a22, roughness: .35}); mat('purple', {color: 0x7e4bb0, roughness: .4});
   mat('sand', {color: 0xe8d3a2, roughness: 1}); mat('hedge', {map: T.grass, color: 0x8fae62, roughness: 1}); mat('soil', {color: 0x5a4332, roughness: 1}); mat('steel', {color: 0xb9bdc0, roughness: .3, metalness: .8}); mat('glass', {color: 0x20393b, roughness: .05, metalness: .2, envMapIntensity: 1.3}); mat('lamp', {color: 0xfff2d8, emissive: 0xffd9a0, emissiveIntensity: 0});
   const put = (k, g, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => { g = g.index ? g.toNonIndexed() : g; if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); (bin[k] ??= []).push(g); return g; };
@@ -28,10 +28,10 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
   const sign = (w, h, bg, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, w, h); } x.textBaseline = 'middle'; draw(x); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const face = '"Marcellus",Georgia,serif', spaced = (x, s, px, py, size, gap, col) => { x.font = size + 'px ' + face; x.fillStyle = col; for (const ch of s) { x.fillText(ch, px, py); px += x.measureText(ch).width + gap; } return px; };
   const fit = (x, t, px, py, end, gap, col) => { let s = 100; for (; s > 30; s -= 2) { x.font = s + 'px ' + face; if ([...t].reduce((a, c) => a + x.measureText(c).width + gap, 0) <= end - px) break; } spaced(x, t, px, py, s, gap, col); };
-  const wide = sign(2048, 384, '#0e3234', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 8; x.strokeRect(16, 16, 2016, 352); x.drawImage(mark, 90, 40, 280, 303); const e = spaced(x, 'KESHAV', 420, 198, 200, 14, '#f6f1e7'); fit(x, 'APARTMENTS', e + 50, 222, 1960, 13, '#d9b26a'); });
+  const wide = sign(2048, 384, '#1d2433', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 8; x.strokeRect(16, 16, 2016, 352); x.drawImage(mark, 90, 40, 280, 303); const e = spaced(x, 'KESHAV', 420, 198, 200, 14, '#f6f1e7'); fit(x, 'APARTMENTS', e + 50, 222, 1960, 13, '#d9b26a'); });
   const markT = new THREE.Texture(mark); { const c = document.createElement('canvas'); c.width = 240; c.height = 260; c.getContext('2d').drawImage(mark, 0, 0, 240, 260); markT.image = c; markT.colorSpace = THREE.SRGBColorSpace; markT.needsUpdate = true; }
   const signs = []; const board = (t, w, h, x, y, z, ry = 0, trans = false) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), outdoor({map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .06, roughness: .5, transparent: trans, alphaTest: trans ? .25 : 0})); m.position.set(x, y, z); m.rotation.y = ry; all.add(m); signs.push(m.material); return m; };
-  const small = (t, sub) => sign(768, 384, '#0e3234', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 6; x.strokeRect(12, 12, 744, 360); x.textAlign = 'center'; x.font = '92px ' + face; x.fillStyle = '#f6f1e7'; x.fillText(t, 384, 165); x.font = '44px ' + face; x.fillStyle = '#d9b26a'; x.fillText(sub, 384, 270); });
+  const small = (t, sub) => sign(768, 384, '#1d2433', x => { x.strokeStyle = '#d9b26a'; x.lineWidth = 6; x.strokeRect(12, 12, 744, 360); x.textAlign = 'center'; x.font = '92px ' + face; x.fillStyle = '#f6f1e7'; x.fillText(t, 384, 165); x.font = '44px ' + face; x.fillStyle = '#d9b26a'; x.fillText(sub, 384, 270); });
   // name on the roof, front and back, and over the lobby canopy
   for (const [d, w] of [[-1.4, wide], [-103.5, wide]]) { box('dark', d + 4.6, d + 17.4, TOP + 1.4, TOP + 1.6, 11.3, 11.5); for (let i = 0; i < 7; i++) rod('dark', [d + 5 + i * 2, TOP + .4, 11.4], [d + 5 + i * 2, TOP + 4.1, 11.4], .05); box('teal', d + 4.2, d + 17.8, TOP + 1.7, TOP + 4.3, 11.34, 11.46); board(w, 13.6, 2.55, d + 11, TOP + 3, 11.49); board(w, 13.6, 2.55, d + 11, TOP + 3, 11.31, Math.PI); }
   board(wide, 8.6, 1.6, 11, 4.55, 21.55);

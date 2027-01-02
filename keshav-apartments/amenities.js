@@ -1,8 +1,8 @@
 // Entrance lobby, gym, games room and covered parking: baked light, room reflections, places to visit.
 import * as THREE from 'three';
-import {extraArea, NAMES, LAP} from './shops.js?v=10';
-import {WEST_PLACES, CX} from './west.js?v=10';
-import {TOWER} from './towers.js?v=10';
+import {extraArea, NAMES, LAP} from './shops.js?v=11';
+import {WEST_PLACES, CX} from './west.js?v=11';
+import {TOWER} from './towers.js?v=11';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 export const Y0 = .13;
 // name, walk-in spot, what to face, footprint for clicking on it from outside

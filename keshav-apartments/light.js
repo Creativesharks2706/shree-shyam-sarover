@@ -2,7 +2,7 @@
 // split into daylight and lamps so both can be switched live. Everything indoors is drawn by one small
 // family of shaders that do no lighting sums of their own, so rooms open without a stall on any phone.
 import * as THREE from 'three';
-export const shared = {sun: {value: 1}, lamp: {value: 1}, lmD: {value: null}, lmN: {value: null}, rng: {value: new THREE.Vector2(4, 2.5)}, y: {value: 0}, sky: {value: 1}, probes: null, skyEnv: null, boxes: [], env: {value: null}, skyTex: {value: null}, skyGain: {value: 1}, skyTurn: {value: 0}};
+export const shared = {sun: {value: 1}, lamp: {value: 1}, glow: {value: 1}, lmD: {value: null}, lmN: {value: null}, rng: {value: new THREE.Vector2(4, 2.5)}, y: {value: 0}, sky: {value: 1}, probes: null, skyEnv: null, boxes: [], env: {value: null}, skyTex: {value: null}, skyGain: {value: 1}, skyTurn: {value: 0}};
 
 const PALETTE = {ext: 0xcdb592, ext_dark: 0x3a2c22, ext_stone: 0xf0dcb8, club_ext: 0xcdb592, club_dark: 0x35281f};
 const dot1 = () => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
@@ -36,22 +36,22 @@ export function interiorMaterial(src, mk, room, light, set = {D: shared.lmD, N: 
   const glow = mk === 'led' ? 5 : mk === 'led_strip' ? 3 : mk === 'panel' ? 3.4 : /B07376VCCS/.test(mk) ? 1.1 : /B07HKCRWJH|B07B4SC6SS/.test(mk) ? .5 : /B07374|B073772|B07QHJZLR9|B075X2FW6F|B0824FBQF3|B07MF1RQV5/.test(mk) ? .55 : 0;
   const all = /^led|^panel/.test(mk), gc = /^led/.test(mk) ? [1, .84, .62] : mk === 'panel' ? [1, .96, .9] : [1, .8, .56];
   const box = shared.probes[room]?.box, A = {value: new THREE.Vector3(-30, -30, -30)}, B = {value: new THREE.Vector3(30, 30, 30)}, Q = {value: new THREE.Vector3()};
-  const U = {uGlow: {value: new THREE.Vector4(gc[0] * glow, gc[1] * glow, gc[2] * glow, all ? 1 : 0)}, uSpec: {value: new THREE.Vector3(metal ? 1 : 0, Math.min(6, rough * 7.5), 1 - rough)}};
+  const U = {uGlow: {value: new THREE.Vector4(gc[0] * glow, gc[1] * glow, gc[2] * glow, all ? 1 : 0)}, uSpec: {value: new THREE.Vector3(metal ? 1 : 0, Math.min(6, Math.max(metal ? 3.6 : 4.4, rough * 7.5)), 1 - rough)}};
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, {uSun: shared.sun, uLamp: shared.lamp, uLD: set.D, uLN: set.N, uRng: shared.rng, uEnv: shared.env, uBoxA: A, uBoxB: B, uBoxC: Q}, U);
+    Object.assign(s.uniforms, {uSun: shared.sun, uLamp: shared.lamp, uLit: shared.glow, uLD: set.D, uLN: set.N, uRng: shared.rng, uEnv: shared.env, uBoxA: A, uBoxB: B, uBoxC: Q}, U);
     const vin = light === 'lm' ? 'attribute vec2 aLM; varying vec2 vLM;\n' : light === 'vl' ? 'attribute vec4 aLD; attribute vec4 aLN; varying vec3 vLD, vLN;\n' : '';
     s.vertexShader = vin + normalsAlways(s.vertexShader.replace('#include <common>', VERT)).replace('#include <fog_vertex>', '#include <fog_vertex>\n' + (light === 'lm' ? 'vLM = aLM;' : light === 'vl' ? 'vLD = aLD.rgb; vLN = aLN.rgb;' : ''));
     const read = light === 'lm' ? 'vec3 D = texture2D( uLD, vLM ).rgb * uRng.x, N = texture2D( uLN, vLM ).rgb * uRng.y; vec3 GI = max( D - N, 0. ) * uSun + N * uLamp;'
       : light === 'vl' ? 'vec3 D = vLD * vLD * uRng.x, N = vLN * vLN * uRng.y; vec3 GI = max( D - N, 0. ) * uSun + N * uLamp;'
       : 'float up = nW.y * .5 + .5, side = max( 0., dot( nW, vec3( .25, .2, .94 ) ) ); vec3 GI = ( vec3( .30, .29, .28 ) + vec3( .34, .33, .31 ) * up + vec3( .52, .49, .44 ) * side ) * uSun + ( vec3( .17, .145, .11 ) + vec3( .26, .22, .165 ) * up ) * uLamp;';
-    s.fragmentShader = 'uniform float uSun, uLamp; uniform sampler2D uLD, uLN; uniform vec2 uRng; uniform vec4 uGlow; uniform vec3 uSpec; varying vec3 vWP, vNW;\n' + (light === 'lm' ? 'varying vec2 vLM;\n' : light === 'vl' ? 'varying vec3 vLD, vLN;\n' : '') + (shine ? ROOM : '') + '\n'
+    s.fragmentShader = 'uniform float uSun, uLamp, uLit; uniform sampler2D uLD, uLN; uniform vec2 uRng; uniform vec4 uGlow; uniform vec3 uSpec; varying vec3 vWP, vNW;\n' + (light === 'lm' ? 'varying vec2 vLM;\n' : light === 'vl' ? 'varying vec3 vLD, vLN;\n' : '') + (shine ? ROOM : '') + '\n'
       + s.fragmentShader.replace('reflectedLight.indirectDiffuse *= diffuseColor.rgb;', `vec3 eyeW = normalize( cameraPosition - vWP ), nW = normalize( vNW ); if ( dot( nW, eyeW ) < 0. ) nW = - nW;
       ${read}
       vec3 lit = diffuseColor.rgb * GI;
       ${shine ? `float nv = max( dot( nW, eyeW ), 0. ), lum = dot( GI, vec3( .333 ) ), fr = pow( 1. - nv, 5. ); vec3 F = mix( vec3( .04 + .8 * fr * uSpec.z ), diffuseColor.rgb, uSpec.x );
       lit = lit * ( 1. - uSpec.x ) + roomLook( reflect( - eyeW, nW ), uSpec.y ) * F * mix( smoothstep( 0., .22, lum ) * .8 + .2 * smoothstep( 0., .05, lum ), .25 + .75 * max( uSun, uLamp ), uSpec.x );` : ''}
       float hot = mix( smoothstep( .55, .9, min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) * 1.12 ) ), 1., uGlow.w );
-      reflectedLight.indirectDiffuse = lit + uGlow.rgb * hot * uLamp;`);
+      reflectedLight.indirectDiffuse = lit + uGlow.rgb * hot * uLit;`);
   };
   m.customProgramCacheKey = () => 'in' + light + (shine ? 1 : 0);
   if (box) shared.boxes.push(() => { const fixed = box.length > 4, y = fixed ? box[4] : shared.y.value; A.value.set(box[0], y, box[2]); B.value.set(box[1], fixed ? box[5] : y + 3.0, box[3]); Q.value.set((box[0] + box[1]) / 2, y + 1.55, (box[2] + box[3]) / 2); });

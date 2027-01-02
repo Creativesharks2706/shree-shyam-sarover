@@ -1,9 +1,9 @@
 // Everything outside the flats: grounds, park, lake, road, neighbours, skyline, sky.
 import * as THREE from 'three';
-import {buildGrounds, keepOut} from './grounds.js?v=10';
-import {buildTowers, TOWER} from './towers.js?v=10';
-import {westKeep} from './west.js?v=10';
-import {outdoor, WHITE} from './light.js?v=10';
+import {buildGrounds, keepOut} from './grounds.js?v=11';
+import {buildTowers, TOWER} from './towers.js?v=11';
+import {westKeep} from './west.js?v=11';
+import {outdoor, WHITE} from './light.js?v=11';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
@@ -30,7 +30,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   scene.environmentRotation.y = 0; shared.skyTex.value = sky; shared.skyTurn.value = (skyAz - wantAz) / (2 * Math.PI);
   scene.fog = new THREE.Fog(0xaeb8bf, 260, 1900);
   const sun = new THREE.DirectionalLight(0xfff0d6, 6.6); sun.position.copy(SUN).multiplyScalar(220).add(new THREE.Vector3(-28, 0, 6)); sun.target.position.set(-28, 0, 6); scene.add(sun, sun.target);
-  sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -122; sc.right = 122; sc.top = 104; sc.bottom = -92; sc.near = 20; sc.far = 420; sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .25; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
+  sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -122; sc.right = 122; sc.top = 104; sc.bottom = -92; sc.near = 20; sc.far = 420; sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = touch ? .5 : .3; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
 
   // soft light from the sky and the ground for everything that is not baked
   const dome2 = new THREE.HemisphereLight(0xcfe0f5, 0x8f8a74, 2.1); scene.add(dome2);
@@ -87,7 +87,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   /* trees: trunk and leaf cards cut from a full scan */
   function treeGeo(cards, spread, hgt) {
     const L = []; for (let i = 0; i < cards; i++) {
-      const a = rnd() * 6.283, h = Math.acos(R(-.35, 1)), r = R(.45, 1), s = R(1.3, 2.2) * spread * (touch ? .42 : .37); const c = new THREE.Vector3(Math.sin(h) * Math.cos(a) * spread * r, hgt + Math.cos(h) * spread * .8 * r, Math.sin(h) * Math.sin(a) * spread * r);
+      const a = rnd() * 6.283, h = Math.acos(R(-.35, 1)), r = R(.45, 1), s = R(1.3, 2.2) * spread * (touch ? .47 : .37); const c = new THREE.Vector3(Math.sin(h) * Math.cos(a) * spread * r, hgt + Math.cos(h) * spread * .8 * r, Math.sin(h) * Math.sin(a) * spread * r);
       const g = new THREE.PlaneGeometry(s * 1.5, s * 1.5); g.rotateZ(rnd() * 6.283); g.rotateX(-Math.PI / 2 + R(-1.25, 1.25)); g.rotateY(rnd() * 6.283); g.translate(c.x, c.y, c.z);
       const p = g.getAttribute('position'), n = g.getAttribute('normal'), v = new THREE.Vector3(); for (let k = 0; k < 4; k++) { v.fromBufferAttribute(p, k); v.y -= hgt - spread * .5; v.normalize(); n.setXYZ(k, v.x, v.y, v.z); } L.push(g); }
     return mergeGeometries(L);
@@ -104,9 +104,9 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   for (let x = -330; x < 360; x += 11) { if (Math.abs(x - 11) > 15 && Math.abs(x + 94) > 9) put(x, 64.2, R(.75, .95)); if (Math.abs(x + 5 - 11) > 12) put(x + 5, 80, R(.8, 1)); }
   for (const [x, z] of [[-39, 36], [-19, 36], [-39.5, 46], [-18.5, 46], [-29, 31.5], [-24, 50.5], [-34, 50.5]]) spots[1].push([x, z, .72]); // shade inside the park
   const inLake = (x, z) => ((x - 24) / 84) ** 2 + ((z - 176) / 46) ** 2 < 1.12;
-  for (let i = 0; i < (touch ? 260 : 620); i++) { const x = R(-330, 350), z = R(86, 300); if (!inLake(x, z)) put(x, z, R(.9, 1.7)); }
-  for (let i = 0; i < (touch ? 120 : 300); i++) { const a = R(0, 6.283), r = R(140, 620); const x = 11 + Math.cos(a) * r, z = Math.sin(a) * r; if (z > 50 && z < 310) continue; put(x, z, R(1, 1.9)); }
-  spots.forEach((S, k) => { const G = treeGeo(touch ? 20 : 52, [2.9, 2.5, 3.2][k], [5, 5.6, 4.6][k]), a = new THREE.InstancedMesh(G, leafM, S.length), b = new THREE.InstancedMesh(trunk, barkM, S.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  for (let i = 0; i < (touch ? 150 : 620); i++) { const x = R(-330, 350), z = R(86, 300); if (!inLake(x, z)) put(x, z, R(.9, 1.7)); }
+  for (let i = 0; i < (touch ? 70 : 300); i++) { const a = R(0, 6.283), r = R(140, 620); const x = 11 + Math.cos(a) * r, z = Math.sin(a) * r; if (z > 50 && z < 310) continue; put(x, z, R(1, 1.9)); }
+  spots.forEach((S, k) => { const G = treeGeo(touch ? 16 : 52, [2.9, 2.5, 3.2][k], [5, 5.6, 4.6][k]), a = new THREE.InstancedMesh(G, leafM, S.length), b = new THREE.InstancedMesh(trunk, barkM, S.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     S.forEach(([x, z, s], i) => { m.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, rnd() * 6.283), new THREE.Vector3(s, s * R(.9, 1.15), s)); a.setMatrixAt(i, m); b.setMatrixAt(i, m); a.setColorAt(i, c.setHSL(R(.19, .27), R(.2, .45), R(.58, .8))); });
     for (const o of [a, b]) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = o === b; all.add(o); } });
   /* lake and park paths */
@@ -119,8 +119,8 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   const facs = [], fac = (map, w, h, nc, nr, tint = 0xffffff, rough = .7, env = .5) => { const m = outdoor({map, color: tint, emissive: 0xffffff, emissiveIntensity: 0}); const e = nightTex(nc, nr, .42); e.repeat.set(1 / 2, 1 / (nr)); m.emissiveMap = e; m.userData = {w, h}; facs.push(m); return m; };
   const F = [fac(T.fac_own, 22.8, 3.5, 12, 24, 0xd8d2c8), fac(T.fac_own, 22.8, 3.5, 12, 24, 0xc9b8a4), fac(T.fac_a, 14, 14, 16, 24, 0xe8e2d8), fac(T.fac_b, 15, 15, 16, 24, 0xe9e9e9), fac(T.fac_c, 26, 26, 16, 24, 0xffffff, .25, 1.1)];
   F[2].userData.nv = F[3].userData.nv = 4; F[4].userData.nv = 6;
-  const bins = F.map(() => []), caps = [];
-  function tower(x, z, w, d, h, k) {
+  const bins = F.map(() => []), caps = [], blocks = ['A', 'B'].map(k => [TOWER[k].x + TOWER[k].w / 2, 3, TOWER[k].w / 2, 13.5, top + 4.5]);
+  function tower(x, z, w, d, h, k) { if (Math.hypot(x, z) < 420) blocks.push([x, z, w / 2, d / 2, h + 4]);
     const {w: tw, h: th} = F[k].userData, g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), n = g.getAttribute('normal'), u = g.getAttribute('uv'), keep = []; const o = Math.floor(rnd() * 8);
     for (let i = 0; i < n.count; i++) { const side = Math.abs(n.getX(i)) > .5; if (Math.abs(n.getY(i)) > .5) continue; keep.push(i); const span = side ? d : w; u.setXY(i, u.getX(i) * Math.max(k < 2 ? 1 : .5, Math.round(span / tw)) + (k < 2 ? 0 : o * .25), u.getY(i) * Math.round(h / th)); }
     const b = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) { const s = g.getAttribute(a), sz = s.itemSize, arr = new Float32Array(keep.length * sz); keep.forEach((v, q) => { for (let c = 0; c < sz; c++) arr[q * sz + c] = s.array[v * sz + c]; }); b.setAttribute(a, new THREE.BufferAttribute(arr, sz)); }
@@ -152,7 +152,7 @@ export async function buildSite({scene, renderer, tex, BASE, STOREY, FLOORS, tou
   }
   let isNight = false, t = 0;
   return {
-    sun, all, towers, kids: G.kids, gate: G.gate, leafM, waters,
+    sun, all, towers, blocks, kids: G.kids, gate: G.gate, leafM, waters,
     night(on) {
       isNight = on; G.night(on); towers.night(on); domeM.uniforms.t.value = on ? nightSky : sky; dome.rotation.y = on ? 0 : skyAz - wantAz; shared.skyEnv = on ? envNight : envDay; scene.environment = shared.skyEnv; scene.environmentIntensity = on ? 1.5 : .95; dome2.intensity = on ? .85 : 2.1; dome2.color.set(on ? 0x8ea2d8 : 0xcfe0f5); dome2.groundColor.set(on ? 0x4a4038 : 0x8f8a74); shared.skyTex.value = on ? nightSky : sky; shared.skyTurn.value = on ? 0 : (skyAz - wantAz) / (2 * Math.PI); shared.skyGain.value = on ? 1.6 : 1;
       scene.traverse(o => { const m = o.material; if (m && (m.envMap === envDay || m.envMap === envNight)) m.envMap = shared.skyEnv; });

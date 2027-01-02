@@ -1,8 +1,8 @@
 // Both towers from outside: every flat is one small building block, repeated, with a picture of its real rooms behind the glass.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {outdoor} from './light.js?v=10';
-import {FLOORS, BASE, STOREY, TYPES, TYPE, POOL_FLOORS, TOWER, ZC, CW, floorY, allFlats} from './flats.js?v=10';
+import {outdoor, shared} from './light.js?v=11';
+import {FLOORS, BASE, STOREY, TYPES, TYPE, POOL_FLOORS, TOWER, ZC, CW, floorY, allFlats} from './flats.js?v=11';
 export {FLOORS, BASE, STOREY, TYPES, TYPE, POOL_FLOORS, TOWER, ZC, CW, floorY, allFlats};
 
 export function buildTowers({scene, all, T, rep, U, flats, touch, pics}) {
@@ -10,13 +10,13 @@ export function buildTowers({scene, all, T, rep, U, flats, touch, pics}) {
   const quad = (x0, x1, y0, y1, z, u0 = 0, u1 = 1, v0 = 0, v1 = 1) => { const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, z), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u0 + (u1 - u0) * u.getX(i), v0 + (v1 - v0) * u.getY(i)); return g; };
   const one = (t, x, y) => { const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; };
   const M = {wall: outdoor({color: 0xffffff}), dark: outdoor({color: 0x3b332c}), stone: outdoor({map: one(T.stone, 1, 1), color: 0xe9dcc6}), deck: outdoor({map: one(T.deck, 1.2, 1.2), color: 0xd9c3a5}), green: outdoor({map: one(T.grass, 1.5, 1.5), color: 0x8fb060}), tile: outdoor({color: 0x4fb6c8}), water: outdoor({color: 0x45bdd2, transparent: true, opacity: .8, emissive: 0x1c8ea8, emissiveIntensity: .12}),
-    glass: new THREE.MeshLambertMaterial({color: 0xcfe6ea, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide}), gold: outdoor({color: 0xc79a4a}), pic: new THREE.MeshBasicMaterial({map: pics.day})};
-  const D = 10, parts = {};
+    glass: new THREE.MeshLambertMaterial({color: 0xcfe6ea, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide}), gold: outdoor({color: 0xc79a4a}), pic: roomsBehindGlass(pics.day)};
+  const D = 10, parts = {}, stand = [];
   for (const t of TYPES) {
     const P = U[t], W = P.w, R = P.rooms, b = {}, add = (k, g) => (b[k] ??= []).push(g), row = TYPES.indexOf(t), ho = Object.entries(R).filter(([k, r]) => Math.abs(r[3] - D) < .01 && k !== 'balcony').map(([k, r]) => ({k, a: r[0] + .38, b: r[1] - .38, s: k === 'living' ? 0 : .3})).sort((p, q) => p.a - q.a);
     add('wall', box(0, W, -.4, 0, D - .08, D + .1)); add('wall', box(0, W, 2.7, 3.1, D - .08, D + .1)); let x = 0;
     for (const o of ho) { add('wall', box(x, o.a, 0, 2.7, D - .08, D + .1)); if (o.s) add('wall', box(o.a, o.b, 0, o.s, D - .08, D + .1)); x = o.b;
-      add('pic', quad(o.a, o.b, o.s, 2.7, D - .02, o.a / 18.2, o.b / 18.2, 1 - (row + 1 - o.s / 3.1) / 6, 1 - (row + (3.1 - 2.7) / 3.1) / 6));
+      { const g = quad(o.a, o.b, o.s, 2.7, D - .02); g.setAttribute('aR', new THREE.Float32BufferAttribute(Array.from({length: 4}, () => [o.a - .3, o.b + .3, row]).flat(), 3)); add('pic', g); }
       const n = Math.max(2, Math.round((o.b - o.a) / 1.15)); for (let i = 0; i <= n; i++) { const c = o.a + (o.b - o.a) * i / n; add('dark', box(c - .03, c + .03, o.s, 2.7, D - .01, D + .05)); } add('dark', box(o.a, o.b, 2.64, 2.7, D - .01, D + .05)); add('dark', box(o.a, o.b, o.s, o.s + .06, D - .01, D + .05)); }
     add('wall', box(x, W, 0, 2.7, D - .08, D + .1));
     const [c0, c1, , z1] = R.balcony, pool = t === 'p', g = pool ? D + 2.3 : z1;
@@ -49,8 +49,15 @@ export function buildTowers({scene, all, T, rep, U, flats, touch, pics}) {
   const hl = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: 0xffd98a, transparent: true, opacity: .42, depthWrite: false})); hl.visible = false; hl.renderOrder = 5; scene.add(hl);
   const P3 = new THREE.Vector3(), SC = new THREE.Vector3(), Q = new THREE.Quaternion(), shape = (f, grow) => { const pool = f.t === 'p', o = pool ? 6.1 : 1.95, d = 3.2 + o; P3.set((f.x0 + f.x1) / 2, floorY(f.floor) + (pool ? 1.1 : 1.35), f.back ? f.z - 7 - d / 2 : f.z + 7 + d / 2); SC.set(f.w - .12 + grow, STOREY - .3 + grow, d + grow); };
   const hull = ['A', 'B'].map(k => [k, new THREE.Box3(new THREE.Vector3(TOWER[k].x - .2, BASE - .4, -10.1), new THREE.Vector3(TOWER[k].x + TOWER[k].w + .2, top, 15.9))]), by = new Map(flats.map(f => [f.id, f])), hp = new THREE.Vector3(), pb = new THREE.Box3(); let gone = [];
+  // people out on the balconies
+  const out = []; async function people(url) {
+    const b = await (await fetch(url)).arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let p = 4 + n, r = 77; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, who = flats.filter(f => f.t !== 'p').map(f => [rnd(), f]).sort((a, c) => a[0] - c[0]).slice(0, touch ? 66 : 96).map(q => q[1]), kinds = H.map((h, i) => [h, i]).filter(q => q[0].n !== 'bench_w');
+    const geo = H.map(h => { const g = new THREE.BufferGeometry(), v = new Int16Array(b.slice(p, p + h.v * 6)); p += h.v * 6; const ix = new Uint16Array(b.slice(p, p + h.i * 2)); p += h.i * 2; const c = new Uint8Array(b.slice(p, p + h.v * 3)); p += h.v * 3; const nn = new Int8Array(b.slice(p, p + h.v * 3)); p += h.v * 3; p += -p & 3; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(v, q => q / 1e4), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(nn, q => q / 127), 3)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(c, q => (q / 255) ** 2.2), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(h.v * 2), 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; });
+    const mat = outdoor({vertexColors: true, side: THREE.DoubleSide}), L = new THREE.Matrix4(), R = new THREE.Matrix4();
+    kinds.forEach(([h, gi], k) => { const F = who.filter((f, i) => i % kinds.length === k), m = new THREE.InstancedMesh(geo[gi], mat, F.length); m.frustumCulled = false; m.userData = {k: 'people'}; F.forEach((f, i) => { const [a, c, , z] = U[f.t].rooms.balcony; L.makeTranslation(a + .9 + rnd() * (c - a - 1.8), 0, z - .5 - rnd() * .25).multiply(R.makeRotationY((rnd() - .5) * 1.3)); const w = mtx(f).clone().multiply(L); m.setMatrixAt(i, w); out.push({f, m, i, w}); }); scene.add(m); meshes.push(m); });
+  }
   return {
-    meshes, by, M, top,
+    people, meshes, by, M, top,
     hit(ray) { // [flat, distance]
       let best = null, bd = 1e9; for (const f of flats) if (f.t === 'p') { shape(f, 0); pb.setFromCenterAndSize(P3, SC); if (ray.intersectBox(pb, hp)) { const d = hp.distanceTo(ray.origin); if (d < bd) { bd = d; best = f; } } }
       for (const [k, b] of hull) { if (!ray.intersectBox(b, hp)) continue; const d = hp.distanceTo(ray.origin); if (d >= bd) continue; const fl = Math.min(FLOORS, Math.max(1, Math.floor((hp.y - BASE + .4) / STOREY) + 1)), back = hp.z < ZC + CW / 2, row = flats.filter(f => f.tower === k && f.floor === fl && f.back === back); let f = row.find(f => hp.x >= f.x0 && hp.x <= f.x1); f ??= row.reduce((a, c) => Math.min(Math.abs(c.x0 - hp.x), Math.abs(c.x1 - hp.x)) < Math.min(Math.abs(a.x0 - hp.x), Math.abs(a.x1 - hp.x)) ? c : a); bd = d; best = f; }
@@ -58,9 +65,27 @@ export function buildTowers({scene, all, T, rep, U, flats, touch, pics}) {
     mark(f) { hl.visible = !!f; if (f) { shape(f, .16); hl.position.copy(P3); hl.scale.copy(SC); } },
     paint(colour) { const m = new THREE.Matrix4(); flats.forEach((f, i) => { const c = colour(f); if (!c) veil.setMatrixAt(i, S0); else { shape(f, .05); veil.setMatrixAt(i, m.compose(P3, Q, SC)); } veil.setColorAt(i, col.set(c || 0)); }); veil.instanceMatrix.needsUpdate = veil.instanceColor.needsUpdate = true; },
     veil(on) { veil.visible = on; },
-    hide(f) { const set = (g, off) => { for (const m of meshes) if (m.userData.t === g.t) { m.setMatrixAt(g.i, off ? S0 : mtx(g)); m.instanceMatrix.needsUpdate = true; } }; gone.forEach(g => set(g, false)); gone = f ? [f] : []; gone.forEach(g => set(g, true)); }, // the real rooms take the place of the block
+    hide(f) { const set = (g, off) => { for (const m of meshes) if (m.userData.t === g.t) { m.setMatrixAt(g.i, off ? S0 : mtx(g)); m.instanceMatrix.needsUpdate = true; } }; gone.forEach(g => set(g, false)); gone = f ? [f] : []; gone.forEach(g => set(g, true)); for (const o of out) { o.m.setMatrixAt(o.i, o.f === f ? S0 : o.w); o.m.instanceMatrix.needsUpdate = true; } }, // the real rooms take the place of the block
     far(on) { for (const m of meshes) m.visible = on; },
     night(on) { M.pic.map = on ? pics.night : pics.day; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (const m of meshes) if (m.userData.k === 'pic') { for (let i = 0; i < m.count; i++) { const v = on ? (r() < .62 ? .55 + r() * .75 : .035) : .78 + r() * .22; m.setColorAt(i, col.setRGB(v, v * (on ? .94 : 1), v * (on ? .84 : 1))); } m.instanceColor.needsUpdate = true; } warm.color.set(on ? 0xffdca6 : 0x53646b); M.water.emissiveIntensity = on ? 1.1 : .12; }
   };
+}
+// Window glass you can see through: for every point the line of sight is followed to the floor, the ceiling or a wall of the room
+// behind, so the rooms shift as you move past, with the sky mirrored faintly in front.
+function roomsBehindGlass(map) {
+  const m = new THREE.MeshBasicMaterial({map}); m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, {uSky: shared.skyTex, uSkyG: shared.skyGain, uSkyR: shared.skyTurn});
+    s.vertexShader = 'attribute vec3 aR; varying vec3 vP, vD, vR, vWv;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 rel = cameraPosition - instanceMatrix[3].xyz; vec3 cl = vec3( dot( rel, instanceMatrix[0].xyz ), dot( rel, instanceMatrix[1].xyz ), dot( rel, instanceMatrix[2].xyz ) );
+      vP = position; vD = position - cl; vR = aR; vWv = mat3( instanceMatrix ) * vD;`);
+    s.fragmentShader = 'uniform sampler2D uSky; uniform float uSkyG, uSkyR; varying vec3 vP, vD, vR, vWv;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+      vec3 d = normalize( vD ); d.z = min( d.z, -.02 ); float deep = 3.4, tb = deep / -d.z, ty = d.y < 0. ? vP.y / -d.y : ( 3. - vP.y ) / max( d.y, 1e-4 ), tx = d.x < 0. ? ( vP.x - vR.x ) / -d.x : ( vR.y - vP.x ) / max( d.x, 1e-4 ), t = min( tb, min( ty, tx ) );
+      vec3 h = vP + d * t; vec2 cell = vec2( clamp( h.x, vR.x + .36, vR.y - .36 ), clamp( h.y, .05, 2.66 ) ), k = vec2( 1. / 18.2, 1. / 18.6 );
+      vec3 c = textureGrad( map, vec2( cell.x * k.x, 1. - ( vR.z + 1. ) / 6. + cell.y * k.y ), dFdx( vP.xy ) * k, dFdy( vP.xy ) * k ).rgb;
+      float way = t * -d.z / deep; c *= t == tb ? 1. : t == ty ? ( d.y < 0. ? mix( .92, .8, way ) : mix( 1.05, .9, way ) ) : mix( .96, .74, way );
+      vec3 w = normalize( vWv ), r = vec3( w.x, w.y, -w.z ); float f = pow( 1. - abs( d.z ), 3. );
+      vec3 sk = textureLod( uSky, vec2( atan( r.z, r.x ) * .15915494 + .5 + uSkyR, asin( clamp( r.y, -.1, 1. ) ) * .31830989 + .5 ), 3. ).rgb * uSkyG;
+      diffuseColor.rgb = c; vec3 shine = sk * ( .05 + .5 * f );`).replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * ( 1. - .5 * f ) + shine;\n#include <opaque_fragment>');
+  }; m.customProgramCacheKey = () => 'rooms'; return m;
 }
 export const pillars = k => (k === 'A' ? [-17.6, -12, -5.2, 24.9, 30.6, 36.4] : [-120.6, -113, -107.6, -101.5, -81.2, -75, -69.5, -64.8]);
