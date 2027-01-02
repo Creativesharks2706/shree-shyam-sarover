@@ -1,3 +1,4 @@
+import {TRACK} from './shops.js?v=8';
 // People out and about: walking in the garden, playing on the court, running in the play area, and moving through the flat.
 // The models and walk cycles are the ones the Vigyan Nagar tour already uses, so nothing is stored twice.
 import * as T from 'three';
@@ -12,7 +13,8 @@ const OUT = [
   ['runner', 'm_run_slow_01', .95, ring(52, 45.5, 5.4), .1], ['tt_m', 'm_run_slow_01', .95, ring(52, 45.5, 4.6), .32],
   ['reader', 'm_walk_neutral_01', 1.05, ring(-29, 41, 13.4), .97], ['bench_w', 'f_walk_neutral_01', .95, ring(-29, 41, 13.4, 1), .22],
   ['phone_m', 'm_walk_stroll_01', 1.1, [[35.4, 8], [35.4, 32]], .7], ['balcony_w', 'f_walk_stroll_01', 1.1, [[-14.5, 15.6], [-2, 15.6]], .4],
-  ['phone_m', 'm_walk_stroll_01', 1.1, [[-16.5, -9.9], [-47.5, -9.9]], .25], ['kid_g', 'f_walk_stroll_01', .9, [[-33, -4.4], [-33, -8.2], [-26, -8.4], [-20, -8.4]], .5],
+  ['phone_m', 'm_walk_stroll_01', 1.1, [[-16.5, -7.3], [-47.5, -7.3]], .25], ['kid_g', 'f_walk_stroll_01', .9, [[-33, -4.4], [-33, -6.9], [-26, -6.9], [-20, -6.9]], .5],
+  ['runner', 'm_run_slow_01', .95, [...TRACK, TRACK[0]], .1], ['bench_w', 'f_walk_neutral_01', 1, [...TRACK, TRACK[0]], .62],
   ['bench_w', 'f_walk_stroll_01', 1.1, [[23, 16], [23, 48]], .6], ['reader', 'm_walk_neutral_01', 1, [[23.9, 46], [23.9, 14]], .3], ['runner', 'm_run_slow_01', .95, [[-9, 21.6], [-46, 21.6]], .2]];
 const IN = [['bench_w', 'f_walk_stroll_01', 1.05, [[8.6, 5.45], [9.6, 5.9], [11, 6.7], [12.5, 7.1], [13.2, 7.9], [13.3, 9.1], [14.4, 9.6]], .1]];
 const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(8,8,6,.55)'); g.addColorStop(1, 'rgba(8,8,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false}); })(), blobG = new T.PlaneGeometry(.95, .75).rotateX(-PI / 2);

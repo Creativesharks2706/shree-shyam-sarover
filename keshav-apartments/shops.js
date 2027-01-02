@@ -1,45 +1,42 @@
-// The market beside the children's play area: five shops in one row, a paved front with café tables, stock on every shelf.
-import * as THREE from 'three';
-import {outdoor} from './light.js?v=7';
-export const SHOPS = [ // name on the board, what it sells, board colour, letters
-  ['DAILY BASKET', 'Grocery and dairy', '#0e4a4d', '#f6f1e7'], ['GREEN CART', 'Fruits and vegetables', '#2f6b34', '#fff6dc'], ['OVEN & CUP', 'Bakery and café', '#6b2f22', '#ffe2b0'],
-  ['CARE PLUS', 'Pharmacy', '#f4f1ea', '#14713f'], ['HOME NEEDS', 'Household and laundry', '#26405f', '#f6f1e7']];
-const X0 = -48, W = 6, ZB = -21, ZF = -13, F = .12, H = 3.5; // left end, width of one shop, back and front walls, floor, ceiling
-export const MARKET = {x0: X0, x1: X0 + W * 5, zb: ZB, zf: ZF};
+// Ground plan of the newer places: the row of shops, the clubhouse, the party lawn and the jogging track.
+// The buildings themselves are in assets/ext.glb (made and lit in Blender); this file holds paving, walking limits and names.
+const X0 = -48, W = 6, ZB = -21, ZF = -13, a = i => X0 + i * W;
+export const NAMES = {sa: 'Daily Basket, grocery', sb: 'Green Cart, fruits and vegetables', sc: 'Oven & Cup, bakery café', sd: 'Care Plus, pharmacy', se: 'Home Needs', club: 'Clubhouse lounge', hall: 'Party hall'};
+export const extraArea = (x, z) => z > ZB && z < ZF && x > X0 && x < a(5) ? ['sa', 'sb', 'sc', 'sd', 'se'][Math.floor((x - X0) / W)] : z > -44 && z < -30 && x > 41 && x < 65 ? (x < 53 ? 'club' : 'hall') : null;
 
-export function buildShops({all, std, box, rod, disc, put, mat, mats, sign, board, lampAt, T, rep}) {
-  mat('plaster', {color: 0xf3eadb, roughness: .9, emissive: 0xffe2b8, emissiveIntensity: .3}); mat('tile', {map: rep(T.stone, 1, 1, 1), color: 0xf7efe2}); mat('shelf', {color: 0xdccbb0}); mat('soffit', {color: 0xe3c79c, emissive: 0xc79a62, emissiveIntensity: .12}); mat('counter', {color: 0x5a3a26}); mat('front', {map: rep(T.paver, 1, 1, 3), color: 0xf0ddc2});
-  const stock = [], tins = [], fruit = [], rnd = (() => { let s = 77; return () => (s = s * 16807 % 2147483647) / 2147483647; })(), pick = l => l[rnd() * l.length | 0];
-  const GOODS = [0xd94b3d, 0xf1b62c, 0x2f8f58, 0x2c6fb3, 0xf5efe2, 0xe9762b, 0x8b4fa0, 0xf2d7a2, 0x1f9a9a], MED = [0xffffff, 0xdff0ea, 0x7cc5a8, 0x8fb9dc, 0xf3c9c0, 0xffffff];
-  const row = (x0, x1, y, z, d, hues, h = .26, along = 'x') => { for (let u = x0; u < x1 - .08;) { const w = .1 + rnd() * .12, k = h * (.65 + rnd() * .35), c = pick(hues), n = 1 + (rnd() * 3 | 0); for (let i = 0; i < n && u < x1 - .08; i++, u += w + .015) (rnd() < .3 ? tins : stock).push(along === 'x' ? [u + w / 2, y + k / 2, z, w, k, d, c] : [z, y + k / 2, u + w / 2, d, k, w, c]); } };
-  const rack = (x0, x1, z, hues, rows = 5, d = .42) => { box('shelf', x0, x1, F, 2.5, z - d / 2 - .03, z - d / 2); for (const x of [x0, x1 - .04]) box('shelf', x, x + .04, F, 2.5, z - d / 2, z + d / 2); for (let i = 0; i < rows; i++) { const y = F + .12 + i * 2.25 / rows; box('shelf', x0, x1, y - .03, y, z - d / 2, z + d / 2); row(x0 + .06, x1 - .06, y, z + .04, d * .62, hues, 2.25 / rows * .72); } };
-  const side = (z0, z1, x, s, hues, rows = 5, d = .42) => { for (let i = 0; i < rows; i++) { const y = F + .12 + i * 2.25 / rows; box('shelf', Math.min(x, x + s * d), Math.max(x, x + s * d), y - .03, y, z0, z1); row(z0 + .06, z1 - .06, y, x + s * d * .55, d * .62, hues, 2.25 / rows * .72, 'z'); } };
-  const heap = (x, z, hue, r = .075, n = 46) => { box('wood', x - .42, x + .42, F + .62, F + .8, z - .36, z + .36); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()); fruit.push([x + Math.cos(a) * q * .36, F + .8 + (1 - q) * .17 + rnd() * .03, z + Math.sin(a) * q * .3, r * (.85 + rnd() * .3), hue]); } };
-  const till = (x, z, w = 1.5) => { box('counter', x - w / 2, x + w / 2, F, 1.0, z - .3, z + .3); box('tile', x - w / 2 - .05, x + w / 2 + .05, 1.0, 1.05, z - .35, z + .35); box('dark', x - .2, x + .15, 1.05, 1.34, z - .03, z + .02); };
+/* jogging track: one loop behind the buildings, corners rounded */
+export const TRACK = (() => {
+  const P = [[-49.5, -24.2], [-49.5, -62], [67.6, -62], [67.6, -23.2], [37.3, -23.2], [37.3, -49.6], [-15.4, -49.6], [-15.4, -24.2]], R = 4, o = [];
+  P.forEach((p, i) => { const q = P[(i + 7) % 8], n = P[(i + 1) % 8], u = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])], v = [Math.sign(n[0] - p[0]), Math.sign(n[1] - p[1])], A = [p[0] + u[0] * R, p[1] + u[1] * R], B = [p[0] + v[0] * R, p[1] + v[1] * R], L = o[o.length - 1]; if (L) { const d = Math.hypot(A[0] - L[0], A[1] - L[1]), m = Math.round(d / 2); for (let k = 1; k < m; k++) o.push([L[0] + (A[0] - L[0]) * k / m, L[1] + (A[1] - L[1]) * k / m]); } for (let k = 0; k <= 8; k++) { const t = k / 8, s = 1 - t; o.push([A[0] * s * s + 2 * p[0] * s * t + B[0] * t * t, A[1] * s * s + 2 * p[1] * s * t + B[1] * t * t]); } });
+  const L = o[o.length - 1], F = o[0], m = Math.round(Math.hypot(F[0] - L[0], F[1] - L[1]) / 2); for (let k = 1; k < m; k++) o.push([L[0] + (F[0] - L[0]) * k / m, L[1] + (F[1] - L[1]) * k / m]); return o;
+})();
+export const LAP = Math.round(TRACK.reduce((s, p, i) => { const q = TRACK[(i + 1) % TRACK.length]; return s + Math.hypot(p[0] - q[0], p[1] - q[1]); }, 0) / 10) * 10;
+export const LAWN = [-46.6, -18.4, -58.6, -27.6];
+export const onTrack = (x, z, r = 2.6) => TRACK.some(p => Math.hypot(p[0] - x, p[1] - z) < r + .6);
+export const extraKeep = (x, z) => (x > LAWN[0] - .5 && x < LAWN[1] + .5 && z > LAWN[2] && z < LAWN[3] + .5) || (x > 37 && x < 68 && z > -47.5 && z < -20) || (x > -50 && x < -13 && z > -23.5 && z < -3) || onTrack(x, z);
 
-  // building: floor, walls, roof with a deep canopy in front
-  const x1 = X0 + W * 5; box('front', X0 - 1.5, x1 + 3.5, 0, .1, ZF, ZF + 6.2); box('tile', X0, x1, 0, F, ZB, ZF + .1); box('plaster', X0 - .2, x1 + .2, F, H + .5, ZB - .2, ZB); for (let i = 0; i <= 5; i++) box('plaster', X0 + i * W - .1, X0 + i * W + .1, F, H, ZB, ZF); box('plaster', X0 - .2, x1 + .2, H, H + .12, ZB - .2, ZF);
-  box('stone', X0 - .5, x1 + .5, H + .12, H + .42, ZB - .5, ZF + 2.1); box('soffit', X0 - .5, x1 + .5, H - .02, H + .12, ZF, ZF + 2.1); box('gold', X0 - .55, x1 + .55, H + .42, H + .48, ZB - .55, ZF + 2.15); box('plaster', X0 - .2, x1 + .2, H + .42, H + 1.15, ZB - .2, ZF + .1); box('stone', X0 - .3, x1 + .3, H + 1.15, H + 1.25, ZB - .3, ZF + .2);
-  for (let i = 0; i <= 5; i++) { const x = X0 + i * W; box('stone', x - .16, x + .16, 0, H, ZF + 1.6, ZF + 1.92); box('wood', x - .2, x + .2, 0, H, ZF - .06, ZF + .06); }
-  SHOPS.forEach(([name, what, bg, ink], i) => {
-    const a = X0 + i * W, m = a + W / 2, t = sign(1400, 260, bg, x => { x.textAlign = 'center'; x.fillStyle = ink; let s = 150; do x.font = (s -= 4) + 'px "Marcellus",Georgia,serif'; while (x.measureText(name).width > 1240); x.fillText(name, 700, 108); x.font = '600 52px Mukta,sans-serif'; x.globalAlpha = .9; x.fillText(what, 700, 212); if (i === 3) { x.globalAlpha = 1; for (const q of [70, 1250]) { x.fillRect(q + 24, 80, 32, 100); x.fillRect(q - 10, 114, 100, 32); } } });
-    board(t, 5.5, 1.02, m, H + .66, ZF + 2.24); box('dark', m - 2.8, m + 2.8, H + .1, H + 1.2, ZF + 2.13, ZF + 2.22); box('lamp', a + .9, a + W - .9, H - .05, H - .01, ZF - 2.4, ZF - 2.2); box('lamp', a + .9, a + W - .9, H - .05, H - .01, ZF - 5.6, ZF - 5.4); disc('lamp', m, ZF + 1, .11, H - .07, H - .02, 14); lampAt.push([m, ZF + 1.6], [m, ZF - 3]);
-  });
-
-  { const a = X0; rack(a + .4, a + W - .4, ZB + .3, GOODS, 5); side(ZB + .7, ZF - 2.6, a + .1, 1, GOODS); rack(a + 2.0, a + 4.4, ZB + 3.1, GOODS, 4); for (let i = 0; i < 3; i++) { const z = ZB + 2 + i * 1.15; box('white', a + W - .85, a + W - .12, F, 2.15, z - .53, z + .53); box('glass', a + W - .87, a + W - .85, F + .2, 2.05, z - .47, z + .47); } till(a + 4.3, ZF - 1.3); } // grocery: racks, cold cabinets, till
-  { const a = X0 + W, hue = [0xf08a1d, 0xd8342b, 0x8fbf3a, 0xf4d03a, 0x7a3f8f, 0x4f9a3c, 0xe2572b, 0xc9d86a]; for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) heap(a + 1.1 + i * 1.15, ZF - 1.0 - r * 1.05, hue[r * 4 + i], [.075, .07, .05, .08][i % 4]); for (let i = 0; i < 4; i++) { rod('wood', [a + .65 + i * 1.15, F, ZF - .7], [a + .65 + i * 1.15, F + .64, ZF - .7], .04, 5); rod('wood', [a + 1.5 + i * 1.15, F, ZF - 2.35], [a + 1.5 + i * 1.15, F + .64, ZF - 2.35], .04, 5); } for (let i = 0; i < 4; i++) heap(a + 1.1 + i * 1.25, ZB + .6, hue[(i * 3 + 1) % 8], .07); for (let k = 0; k < 2; k++) { box('wood', a + .2, a + W - .2, F + 1.35 + k * .55, F + 1.4 + k * .55, ZB, ZB + .45); row(a + .3, a + W - .3, F + 1.4 + k * .55, ZB + .22, .26, [0x3f8f3a, 0x7fb542, 0xd8a23a, 0xa9552a], .3); } till(a + 4.7, ZB + 2.9, 1.3); }
-  { const a = X0 + 2 * W; box('counter', a + .5, a + 4.3, F, .95, ZF - 3.1, ZF - 2.4); box('glass', a + .5, a + 4.3, .95, 1.35, ZF - 2.95, ZF - 2.9); box('tile', a + .45, a + 4.35, 1.35, 1.39, ZF - 3.1, ZF - 2.38); row(a + .6, a + 4.2, .97, ZF - 2.66, .3, [0xc98a4a, 0xe9c58a, 0x7a3f22, 0xf7e6cf, 0xe58fa5], .2); for (let k = 0; k < 3; k++) { box('wood', a + .4, a + 4.2, F + .9 + k * .6, F + .95 + k * .6, ZB, ZB + .45); row(a + .5, a + 4.1, F + .95 + k * .6, ZB + .24, .3, [0xc98a4a, 0xb8722f, 0xe2b878], .3); } box('steel', a + 4.6, a + 5.6, F, 2.0, ZB + .1, ZB + .9); box('dark', a + 4.7, a + 5.5, .9, 1.7, ZB + .9, ZB + .93); } // bakery with its oven
-  { const a = X0 + 3 * W; rack(a + .4, a + W - .4, ZB + .3, MED, 7, .34); side(ZB + .7, ZF - 2, a + .1, 1, MED, 7, .34); side(ZB + .7, ZF - 2, a + W - .1, -1, MED, 7, .34); box('white', a + 1.1, a + W - 1.1, F, 1.0, ZF - 2.6, ZF - 2.0); box('tile', a + 1.05, a + W - 1.05, 1.0, 1.05, ZF - 2.65, ZF - 1.95); box('dark', a + 3.6, a + 3.95, 1.05, 1.34, ZF - 2.4, ZF - 2.35); }
-  { const a = X0 + 4 * W; rack(a + .4, a + 3.6, ZB + .3, [0x2c6fb3, 0xe9762b, 0xf5efe2, 0x2f8f58, 0xd94b3d], 4, .5); side(ZB + .7, ZF - 2.6, a + .1, 1, [0xf1b62c, 0x2c6fb3, 0xf5efe2, 0xd94b3d], 4, .5); for (let i = 0; i < 2; i++) { const z = ZB + .55, x = a + 4.15 + i * 1.0; box('white', x - .42, x + .42, F, 1.1, z - .42, z + .42); put('glass', new THREE.CylinderGeometry(.27, .27, .04, 22).rotateX(Math.PI / 2), x, .68, z + .43); } for (let i = 0; i < 5; i++) { const x = a + 4.9 + (i % 2) * .5, z = ZF - 1.2 - i * .42; put(['blue', 'red', 'green', 'yellow', 'purple'][i], new THREE.CylinderGeometry(.19, .14, .32, 16), x, F + .17, z); } till(a + 2.6, ZF - 1.4); } // home needs: racks, two washing machines, buckets
-
-  // café tables under umbrellas, planters, bicycle stand, path to the play area and the tower
-  for (const x of [X0 + 2 * W + 1.2, X0 + 2 * W + 4.6]) { const z = ZF + 4.1; disc('dark', x, z, .03, .1, 2.45, 8); put('teal', new THREE.ConeGeometry(1.5, .5, 8).rotateY(.39), x, 2.55, z); disc('wood', x, z, .48, .8, .84, 20); disc('dark', x, z, .25, .1, .13, 16); for (const s of [-1, 1]) { box('wood', x + s * .95 - .2, x + s * .95 + .2, .52, .56, z - .2, z + .2); box('wood', x + s * 1.14 - .02, x + s * 1.14 + .02, .56, 1.0, z - .2, z + .2); for (const u of [-.16, .16]) for (const v of [-.16, .16]) rod('dark', [x + s * .95 + u, .1, z + v], [x + s * .95 + u, .54, z + v], .015, 5); } }
-  for (const x of [X0 - .9, X0 + W, X0 + 4 * W, x1 + .9]) { disc('stone', x, ZF + 3, .36, .1, .62, 18); put('hedge', new THREE.IcosahedronGeometry(.5, 1), x, 1.0, ZF + 3); }
-  box('front', -34.2, -31.8, 0, .07, ZF + 6.2, -3.6); box('front', x1 + 3.5, -8.9, 0, .08, ZF + 2.4, ZF + 5.2); box('front', -11.4, -8.9, 0, .08, ZF + 5.2, -6.6);
-
-  const M = new THREE.Matrix4(), c = new THREE.Color(), many = (g, l, set) => { const o = new THREE.InstancedMesh(g, std({color: 0xffffff}), l.length); l.forEach((q, i) => { set(q); o.setMatrixAt(i, M); o.setColorAt(i, c.set(q[q.length - 1])); }); o.receiveShadow = true; o.computeBoundingSphere(); all.add(o); };
-  many(new THREE.BoxGeometry(1, 1, 1), stock, q => M.makeScale(q[3], q[4], q[5]).setPosition(q[0], q[1], q[2])); many(new THREE.CylinderGeometry(.5, .5, 1, 10), tins, q => M.makeScale(Math.min(q[3], q[5]), q[4], Math.min(q[3], q[5])).setPosition(q[0], q[1], q[2])); many(new THREE.IcosahedronGeometry(1, 1), fruit, q => M.makeScale(q[3], q[3], q[3]).setPosition(q[0], q[1], q[2]));
-}
-// what a visitor cannot walk through: [x0, x1, z0, z1]
-export const shopWalls = () => { const o = [[X0 - .3, X0 + 5 * W + .3, ZB - .4, ZB + .75]]; for (let i = 0; i <= 5; i++) o.push([X0 + i * W - .25, X0 + i * W + .25, ZB, ZF + .15], [X0 + i * W - .3, X0 + i * W + .3, ZF + 1.5, ZF + 2]); const a = i => X0 + i * W; o.push([a(0), a(0) + .7, ZB, ZF - 2.5], [a(0) + 1.8, a(0) + 4.6, ZB + 2.7, ZB + 3.5], [a(1) - 1, a(1), ZB, ZB + 5], [a(0) + 3.4, a(0) + 5.2, ZF - 1.7, ZF - .9], [a(1) + .5, a(1) + 5.1, ZF - 2.5, ZF - .5], [a(1) + 3.9, a(1) + 5.5, ZB + 2.5, ZB + 3.3], [a(2) + .3, a(2) + 4.5, ZF - 3.3, ZF - 2.2], [a(3), a(3) + .6, ZB, ZF - 2], [a(4) - .6, a(4), ZB, ZF - 2], [a(3) + .9, a(4) - .9, ZF - 2.8, ZF - 1.8], [a(4), a(4) + .8, ZB, ZF - 2.5], [a(4) + 3.6, a(5), ZB, ZB + 1.1], [a(4) + 4.6, a(5), ZF - 3.2, ZF - .9], [a(4) + 1.7, a(4) + 3.5, ZF - 1.8, ZF - 1]); for (const x of [a(2) + 1.2, a(2) + 4.6]) o.push([x - 1.25, x + 1.25, ZF + 3.6, ZF + 4.6]); for (const x of [a(0) - .9, a(1), a(4), a(5) + .9]) o.push([x - .5, x + .5, ZF + 2.5, ZF + 3.5]); return o; };
-export const shopPaving = [[X0 - 1.5, X0 + 5 * W + 3.5, ZB - .6, ZF + 6.4], [-34.4, -31.6, ZF + 6, -3.4], [X0 + 5 * W + 3, -8.6, ZF + 2.2, ZF + 5.4], [-11.6, -8.6, ZF + 5, -6.4]];
+export const shopWalls = () => {
+  const o = [[X0 - .3, a(5) + .3, ZB - .4, ZB + .5]];
+  for (let i = 0; i <= 5; i++) o.push([a(i) - .2, a(i) + .2, ZB, ZF + .12], [a(i) - .2, a(i) + .2, -11.05, -10.6]);
+  for (let i = 0; i < 5; i++) o.push([a(i), a(i) + 1.45, ZF - .1, ZF + .1], [a(i) + 4.55, a(i) + 6, ZF - .1, ZF + .1]);
+  o.push([a(0), a(0) + .55, ZB, ZF - 1.8], [a(0) + 5.5, a(0) + 6, ZB + .9, ZF - 2.3], [a(0) + 3.7, a(0) + 6, ZB, ZB + .9], [a(0) + 1.8, a(0) + 4.1, ZB + 2.9, ZB + 3.8], [a(0) + 2.9, a(0) + 4.6, ZF - 1.85, ZF - 1.05]);
+  o.push([a(1) + .5, a(1) + 2.6, ZF - 2.7, ZF - .9], [a(1) + 2.95, a(1) + 5.05, ZF - 2.7, ZF - .9], [a(1), a(1) + 5.4, ZB, ZB + .95], [a(1), a(1) + .6, ZB, ZB + 4.7], [a(1) + 4.2, a(1) + 5.7, ZB + 2.3, ZB + 3.05]);
+  o.push([a(2) + .4, a(2) + 4.3, ZF - 3.1, ZF - 2.1], [a(2), a(2) + 6, ZB, ZB + .85], [a(2) + 4.7, a(2) + 5.5, ZF - 2.2, ZF - .4]);
+  o.push([a(3), a(3) + .55, ZB, ZF - 1.9], [a(4) - .55, a(4), ZB, ZF - 1.9], [a(3) + 1, a(4) - 1, ZF - 3.2, ZF - 2.4], [a(3) + .8, a(3) + 1.5, ZF - 1.5, ZF - .4]);
+  o.push([a(4), a(4) + .6, ZB, ZF - 1.9], [a(5) - .6, a(5), ZF - 4.7, ZF - 1.8], [a(4) + 3.6, a(5), ZB, ZB + .9], [a(4) + 1.9, a(4) + 3.6, ZF - 3.1, ZF - 2.3], [a(4) + 4.1, a(5), ZF - 1.9, ZF - .5]);
+  for (const x of [a(2) + 1.3, a(2) + 4.7]) o.push([x - .95, x + .95, -9.6, -8.2]);
+  // clubhouse: walls, glass fronts with a door each, furniture
+  o.push([40.8, 65.2, -44.3, -43.3], [40.8, 41.2, -44, -29.9], [64.8, 65.2, -44, -29.9], [52.9, 53.1, -44, -36], [52.9, 53.1, -33.4, -29.9]);
+  for (const x of [41, 53]) o.push([x, x + 5.1, -30.1, -29.9], [x + 6.9, x + 12, -30.1, -29.9]);
+  for (const x of [40.7, 45.45, 50.2, 55.5, 60.3, 65]) o.push([x - .1, x + .42, -26.7, -26.2]);
+  o.push([44.8, 47.2, -36.5, -35.3], [44.8, 47.2, -33, -31.8], [45.4, 46.6, -34.7, -33.6], [42.9, 43.9, -35.5, -32.9], [48, 49, -35.5, -32.9], [50.4, 52, -41.9, -37.3], [42, 43.5, -41.7, -37.8]);
+  o.push([55.8, 62.2, -44, -41.5]); for (const [x, z] of [[55.3, -38.9], [59, -38.3], [62.7, -38.9], [55.3, -34.6], [59, -34], [62.7, -34.6]]) o.push([x - 1.05, x + 1.05, z - 1.05, z + 1.05]);
+  // party lawn: stage, tables, buffet
+  o.push([-37.2, -27.8, -58.6, -54.3], [-45.8, -44.2, -50, -36]); for (const [x, z] of TABLES) o.push([x - 1.1, x + 1.1, z - 1.1, z + 1.1]); return o;
+};
+export const TABLES = [[-41, -49.5], [-41, -44.3], [-41, -39.1], [-41, -33.9], [-24, -49.5], [-24, -44.3], [-24, -39.1], [-24, -33.9]];
+export const PAVE = [[X0 - 1.5, a(5) + 3.6, -10.5, -6.6], [-34.2, -31.8, -6.6, -3.4], [a(5) + 3.6, -8.6, -10.6, -7.8], [-11.6, -8.6, -7.8, -6.4], [-17, -14.2, -22.6, -10.5], [40.4, 65.6, -26, -24.2], [34.8, 36.3, -22, -5.5]];
+// where no grass and no tree may stand
+export const clearGround = () => [[X0 - 1.5, a(5) + 3.6, ZB - .6, -6.4], [40, 66, -44.8, -24], ...PAVE.map(p => [p[0] - .2, p[1] + .2, p[2] - .2, p[3] + .2]), ...TRACK.map(p => [p[0] - 1.5, p[0] + 1.5, p[1] - 1.5, p[1] + 1.5])];
+export const openLawn = [[LAWN[0], LAWN[1], LAWN[2], LAWN[3]]];
+export const lawnBare = () => [[-37.4, -27.6, -58.8, -54.2], [-36.2, -28.8, -50.6, -43.2], [-33.4, -31.6, -43.4, -27.4], [-17.4, -15, -31.4, -28.4], [-31.6, -16.4, -30.6, -28.6]];

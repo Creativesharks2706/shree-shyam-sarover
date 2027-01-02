@@ -1,7 +1,8 @@
 // Keshav Apartments grounds: entrance gate, signs, park, children's play area, sports court.
 import * as THREE from 'three';
-import {outdoor} from './light.js?v=7';
-import {buildShops} from './shops.js?v=7';
+import {outdoor} from './light.js?v=8';
+import {buildExtras} from './extras.js?v=8';
+import {extraKeep} from './shops.js?v=8';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const petal = r => matchMedia('(pointer:coarse)').matches ? new THREE.OctahedronGeometry(r * 1.1) : new THREE.SphereGeometry(r, 6, 5); // six hundred flowers: keep them light on phones
@@ -114,19 +115,19 @@ export async function buildGrounds({scene, all, T, rep, std, tex, waterMat, shar
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), std({map: t, roughness: .8})); m.position.set((x0 + x1) / 2, .08, (z0 + z1) / 2); m.receiveShadow = true; all.add(m);
     for (const s of [-1, 1]) { const x = 52 + s * 13.2, z = 45.5; tube('dark', [[x, 0, z], [x, 2.4, z], [x - s * .5, 3.2, z], [x - s * 1.3, 3.4, z]], .08); put('white', new THREE.BoxGeometry(.06, 1.05, 1.8), x - s * 1.35, 3.5, z); put('orange', new THREE.TorusGeometry(.23, .02, 6, 20).rotateX(Math.PI / 2), x - s * 1.65, 3.05, z); } for (let x = 38; x <= 66; x += 4) for (const z of [37.6, 53.4]) rod('dark', [x, 0, z], [x, 3, z], .035); for (const z of [37.6, 53.4]) for (const y of [1, 2, 3]) rod('dark', [38, y, z], [66, y, z], .018, 5); }
 
-  buildShops({all, std, box, rod, disc, put, mat, mats, sign, board, lampAt, T, rep});
+  buildExtras({all, std, box, rod, disc, put, mat, tube, bench, sign, board, small, lampAt, T, rep});
 
   for (const k in bin) { const m = new THREE.Mesh(mergeGeometries(bin[k]), mats[k]); m.castShadow = k !== 'lamp'; m.receiveShadow = true; all.add(m); }
   /* night lighting: a few real lamps plus soft pools on the ground under the small ones */
-  const lights = [[11, 9, 66, 420], [11, 7, 40, 480], [KX, 11, KZ, 620], [PX, 9, PZ, 520], [47, 9, 24, 420], [52, 10, 45, 420]].map(([x, y, z, i]) => { const l = new THREE.PointLight(0xffd6a0, 0, 60, 1.7); l.position.set(x, y, z); l.userData.i = i; scene.add(l); return l; });
+  const lights = [[11, 9, 66, 420], [11, 7, 40, 480], [KX, 11, KZ, 620], [PX, 9, PZ, 520], [47, 9, 24, 420], [52, 10, 45, 420], [-32.5, 9, -43, 560]].map(([x, y, z, i]) => { const l = new THREE.PointLight(0xffd6a0, 0, 60, 1.7); l.position.set(x, y, z); l.userData.i = i; scene.add(l); return l; });
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; { const x = gc.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,205,140,.75)'); g.addColorStop(.4, 'rgba(255,190,120,.28)'); g.addColorStop(1, 'rgba(255,180,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
   const spots = []; for (let i = 0; i < 60; i++) spots.push([-360 + i * 12.5, 66.6, 13]); for (const p of lampAt) spots.push([p[0], p[1], 7]);
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .3}), spots.length); { const M = new THREE.Matrix4(); spots.forEach(([x, z, d], i) => pools.setMatrixAt(i, M.makeScale(d, 1, d).setPosition(x, .2, z))); } pools.frustumCulled = false; pools.visible = false; all.add(pools);
   let t = 0;
   return {
-    gate, night(on) { pools.visible = on; for (const l of lights) l.intensity = on ? l.userData.i : 0; mats.lamp.emissiveIntensity = on ? 4 : 0; mats.plaster.emissiveIntensity = on ? .5 : .3; for (const s of signs) s.emissiveIntensity = on ? 1.1 : .06; },
+    gate, night(on) { pools.visible = on; for (const l of lights) l.intensity = on ? l.userData.i : 0; mats.lamp.emissiveIntensity = on ? 4 : 0; mats.evg.emissiveIntensity = on ? .5 : .35; for (const s of signs) s.emissiveIntensity = on ? 1.1 : .06; },
     tick(dt) { t += dt; gate.tick(dt); SW.forEach((g, i) => g.rotation.x = Math.sin(t * 2.05 + i * 1.3) * [.42, .1, .3][i]); seesaw.rotation.z = Math.sin(t * 1.4) * .17; mgr.rotation.y += dt * .7; },
-    kids: [['guard', 19.7, .06, 55.6, -90], ['gardener', -20.2, .02, 34.2, 40], ['kid_g', KX + 3.2, .08, KZ + .4, 25], ['kid_b', KX + 4.7, .08, KZ + 1.6, -40], ['bench_w', KX + 14.1, .0, KZ - 5.45, -69], ['chef', -34.2, .12, -17.0, 8], ['balcony_w', -43.4, .12, -11.6, 200]]
+    kids: [['guard', 19.7, .06, 55.6, -90], ['gardener', -20.2, .02, 34.2, 40], ['kid_g', KX + 3.2, .08, KZ + .4, 25], ['kid_b', KX + 4.7, .08, KZ + 1.6, -40], ['bench_w', KX + 14.1, .0, KZ - 5.45, -69], ['chef', -33.4, .14, -16.6, 4], ['balcony_w', -44.4, .14, -15.4, 200]]
   };
 }
-export const keepOut = (x, z) => (x > -16 && x < 38 && z > -50 && z < -7) || (x > 32 && x < 70 && z > -24 && z < 6) || (x > 25 && x < 38 && z > 12 && z < 49) || (x > 58 && x < 68 && z > 12 && z < 19) || Math.hypot((x + 29) / 25.5, (z - 41) / 18.5) < 1 || Math.hypot((x + 33) / 20.5, (z - 8) / 15.5) < 1 || (x > 35 && x < 69 && z > 35 && z < 56) || (x > -10 && x < 32 && z > 26 && z < 60) || (x > 18 && x < 26 && z > 52);
+export const keepOut = (x, z) => (x > -16 && x < 38 && z > -50 && z < -7) || (x > 32 && x < 70 && z > -24 && z < 6) || (x > 25 && x < 38 && z > 12 && z < 49) || (x > 58 && x < 68 && z > 12 && z < 19) || Math.hypot((x + 29) / 25.5, (z - 41) / 18.5) < 1 || Math.hypot((x + 33) / 20.5, (z - 8) / 15.5) < 1 || (x > 35 && x < 69 && z > 35 && z < 56) || (x > -10 && x < 32 && z > 26 && z < 60) || (x > 18 && x < 26 && z > 52) || extraKeep(x, z);

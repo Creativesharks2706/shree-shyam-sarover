@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildSite} from './site.js?v=7';
-import {buildCars, CAR} from './cars.js?v=7';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=7';
-import {shopWalls, shopPaving} from './shops.js?v=7';
-import {loadSales, STATUS, crore, lakh} from './sales.js?v=7';
-import {buildLawn} from './lawn.js?v=7';
-import {buildLife} from './life.js?v=7';
-import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=7';
+import {buildSite} from './site.js?v=8';
+import {buildCars, CAR} from './cars.js?v=8';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=8';
+import {shopWalls, clearGround, openLawn, lawnBare, TRACK} from './shops.js?v=8';
+import {loadSales, STATUS, crore, lakh} from './sales.js?v=8';
+import {buildLawn} from './lawn.js?v=8';
+import {buildLife} from './life.js?v=8';
+import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=8';
 
 /* ---------- basics ---------- */
 const $ = id => document.getElementById(id);
@@ -62,7 +63,7 @@ const SMALL = new Set(['sky.jpg', 'sky_env.jpg', 'light_day.webp', 'light_night.
 export const tex = (name, srgb = true) => new Promise((ok, no) => texLoader.load('assets/' + ((touch && SMALL.has(name)) || name === 'sky_env.jpg' ? 'p/' : '') + name, t => {
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso; ok(t);
 }, undefined, no));
-const gltf = new GLTFLoader();
+const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 gltf.register(p => { p.textureLoader = new THREE.TextureLoader(); return {name: 'plain-images'}; });
 const parse = buf => new Promise((ok, no) => gltf.parse(buf, '', ok, no));
 
@@ -404,7 +405,7 @@ async function goOut() {
 /* ---------- places on the ground ---------- */
 async function goPlace(p) {
   if (fly) return; stopWatch(); closeDeal(); $('lift').hidden = $('places').hidden = $('help').hidden = true; label(null);
-  if (!am || !ground || !am.set_) { pendingPlace = p; say('Opening the grounds, one moment', 60000); return; }
+  if (!am || !ground || !am.set_ || (/^(shops|clubhouse|hall)$/.test(p.id) && !am.more)) { pendingPlace = p; say('Opening the grounds, one moment', 60000); return; }
   const [x, z] = p.at, ang = Math.atan2(-(p.look[0] - x), -(p.look[1] - z));
   if (!calm && !tourOn && !(mode === 'ground' && Math.hypot(pos.x - x, pos.z - z) < 16)) { fly = true; $('intro').hidden = true; takeOff(); cam.clearViewOffset(); for (const o of am.g.children) if (o.userData.kind === 'I' || o.isGroup) o.visible = true;
     await flyTo(new THREE.Vector3(x + Math.sin(ang) * 9, 3, z + Math.cos(ang) * 9), new THREE.Quaternion().setFromEuler(new THREE.Euler(-.06, ang, 0, 'YXZ'))); }
@@ -422,7 +423,8 @@ function goCar(c) { // stand beside the front wing and look at it
   if (mode === 'ground' && Math.hypot(pos.x - x, pos.z - z) < 40) { path = route(at[0], at[1]); if (path) { face = target; label(CAR[k]); return; } }
   goPlace({at, look: [x, z], pitch: -.2}); setTimeout(() => say(CAR[k]), 900);
 }
-let pendingPlace = null;
+let pendingPlace = null, extra = null; // the shops and the clubhouse are made ready last, one thing at a time
+async function openMore() { await extra; try { await prepare(am.g); } catch (e) { console.warn('shops', e); } am.more = true; placeFloors(); if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); } }
 function label(t, e) { const g = $('tag'); g.hidden = !t; if (t) { g.textContent = t; if (e) g.style.transform = `translate(${Math.min(innerWidth - 210, e.clientX + 18)}px,${Math.max(8, e.clientY - 46)}px)`; else g.style.transform = `translate(${innerWidth / 2 - 60}px,${innerHeight * .3}px)`; clearTimeout(label.t); if (!e) label.t = setTimeout(() => g.hidden = true, 3500); } }
 const bx = new THREE.Box3(), im = new THREE.Matrix4(), lr = new THREE.Ray(), hp = new THREE.Vector3();
 const place3 = () => PLACES.map(p => [p, new THREE.Box3(new THREE.Vector3(p.box[0], 0, p.box[2]), new THREE.Vector3(p.box[1], p.box[4], p.box[3]))]); const zones = place3();
@@ -573,6 +575,7 @@ async function startTour() {
   await walkOn([{to: [10.6, 6.1], say: '9th floor: dining', look: [7, 7], from: 9, tilt: -.16, stay: .8}, {to: [7.7, 4.6], say: 'Kitchen', look: [7.2, 1], tilt: -.14, stay: 1.2}, {to: [4.5, 9.2], say: 'Master bedroom', look: [1.2, 12], tilt: -.12, stay: 1.2}, {to: [7.6, 9.5], say: 'Hall', look: [5.4, 11.6], tilt: -.05, stay: 1.1}, {to: [12.7, 9.2], say: 'Drawing room', look: [15.4, 11.6], tilt: -.12, stay: 1.2}, {to: [12.75, 14.75], say: 'Balcony view from the 9th floor', look: [10.2, 40], from: 1.4, tilt: -.1, stay: 2}], 1.95); if (!live()) return;
   await dark(); await goPlace({at: [35, 34], look: [48, 18]}); if (!live()) return;
   await shot('Swimming pool', 3.8, [[33, 3.4, 33], [38, 2.4, 34.5]], [[48, .6, 18], [49, .8, 17]]); await shot('Gym', 3.8, [[46.8, 1.7, -6.4], [44.6, 1.65, -9.2]], [[42, 1.1, -18], [41.6, 1.1, -17]]);
+  if (am.more) { await shot('Shops inside the gate', 4, [[-20, 2.3, -4.2], [-25, 1.8, -5.4]], [[-36, 1.6, -15], [-37, 1.6, -15]]); await shot('Grocery', 3.4, [[-44.9, 1.7, -13.4], [-43.6, 1.6, -15]], [[-46.4, 1.2, -20.6], [-46, 1.2, -20.6]]); await shot('Clubhouse', 3.8, [[50.6, 1.8, -30.9], [48.6, 1.7, -32.2]], [[44.8, 1.3, -41.5], [45.4, 1.3, -42]]); await shot('Party lawn', 3.8, [[-18.6, 3, -29], [-21.5, 2.2, -31]], [[-35, 1, -49], [-34, 1.1, -50]]); }
   await shot('Basketball court', 3.8, [[37, 3.2, 41], [40.5, 2.1, 42.5]], [[53, 1, 46], [53, 1, 46]]); await shot('Kids play area', 3.8, [[-12, 3.6, 17], [-17, 2.2, 16.5]], [[-28, .8, 11], [-28, .9, 11]]); await shot('Garden', 3.8, [[-4, 3.2, 52], [-9, 2.2, 47]], [[-28, 1.2, 40], [-29, 1.4, 41]]); if (!live()) return;
   cine = null; await goOut(); if (!live()) return; setNight(true); await shot('Keshav Apartments in the evening', 6.5, [far([60, 22, 88]), far([30, 38, 100])], [[11, 24, 8], [11, 26, 8]]); if (!live()) { setNight(was); return; }
   await dark(); setNight(was); orbit.a = orbit.ta = .19; stopTour(); placeOrbit(1); shiftView(); light(); say(touch ? 'Tap a floor or a place to look around yourself' : 'Click a floor or a place to look around yourself', 5000);
@@ -598,8 +601,8 @@ function drawSite() {
   c.clearRect(0, 0, 460, 352); c.fillStyle = '#0e3234ee'; c.fillRect(0, 0, 460, 352); box([-56, 74, -70, 60], '#56733f'); box([-56, 74, 64, 66], '#8b8f94');
   box([7.5, 14.5, 44, 66], '#d9c7ab'); box([-9, 31, -8, 26], '#d9c7ab'); box([1, 21, -18, -8], '#d9c7ab'); c.fillStyle = '#d9c7ab'; c.beginPath(); c.arc(X(11), Z(36), 13 * k, 0, 7); c.fill(); c.fillStyle = '#5b8f9b'; c.beginPath(); c.arc(X(11), Z(36), 3.4 * k, 0, 7); c.fill();
   c.strokeStyle = '#d9c7ab'; c.lineWidth = 5; c.beginPath(); c.ellipse(X(-29), Z(41), 19.5 * k, 13 * k, 0, 0, 7); c.stroke(); c.fillStyle = '#3f8f99'; c.beginPath(); c.ellipse(X(-33), Z(8), 16 * k, 11.6 * k, 0, 0, 7); c.fill();
-  box([41, 55, 12, 28], '#4fc0d4'); box([-48, -18, -21, -13], '#a86f4a'); box([-49.5, -14.5, -13, -6.8], '#d9c7ab'); box([38, 66, 38, 53], '#c0603c'); box([-12, 34, -46, -18], '#6d7b84'); box([37, 66, -20, -2], '#a98d6a'); box([-.1, 22, -.1, 14], '#f6f1e7');
-  c.fillStyle = '#fff'; c.font = '600 17px Mukta,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 41, -13], ['Games', 60, -9], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Gate', 11, 55]]) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText('Tower', X(11), Z(7));
+  box([41, 55, 12, 28], '#4fc0d4'); c.strokeStyle = '#b5503a'; c.lineWidth = 6; c.beginPath(); TRACK.forEach(q => c.lineTo(X(q[0]), Z(q[1]))); c.closePath(); c.stroke(); box([-46, -19, -58, -28], '#7ba356'); box([40.3, 65.7, -44.6, -26], '#b88a4c'); box([-48, -18, -21, -13], '#a86f4a'); box([-49.5, -14.5, -13, -6.8], '#d9c7ab'); box([38, 66, 38, 53], '#c0603c'); box([-12, 34, -46, -18], '#6d7b84'); box([37, 66, -20, -2], '#a98d6a'); box([-.1, 22, -.1, 14], '#f6f1e7');
+  c.fillStyle = '#fff'; c.font = '600 17px Mukta,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 41, -13], ['Games', 60, -9], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Party lawn', -32.5, -43], ['Clubhouse', 53, -35], ['Gate', 11, 55]]) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText('Tower', X(11), Z(7));
   c.save(); c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#e0301f'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 4); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 
@@ -637,6 +640,7 @@ function frame() {
   const raw = Math.min(.25, clock.getDelta()); even = Math.abs(raw - even) > .03 ? raw : even + (raw - even) * .2; const dt = Math.min(.2, even); // real time, so a slow phone still walks at full speed
   shared.sun.value = damp(shared.sun.value, lt.sun, 4, dt); shared.lamp.value = damp(shared.lamp.value, lt.lamp, 6, dt);
   if (isWalk()) { walk(dt); if (cine) stepCine(Math.min(dt, .09)); } else if (cine) stepCine(Math.min(dt, .09)); else if (!fly) { if (keys.ArrowLeft) orbit.ta -= dt; if (keys.ArrowRight) orbit.ta += dt; if (keys.ArrowUp) orbit.te = Math.min(1.1, orbit.te + dt * .6); if (keys.ArrowDown) orbit.te = Math.max(-.28, orbit.te - dt * .6); if (!calm && !ptr.size && !hl.visible && $('lift').hidden && $('places').hidden && !Object.values(keys).some(Boolean)) orbit.ta += dt * .012; placeOrbit(dt); }
+  if (am) am.near(cam.position, mode === 'ground' || !!fly);
   for (const d of doors) { const t = d.open ? d.p.ang : 0; d.now = damp(d.now, t, 5, dt); d.pv.rotation.y = (d.now - d.base) * Math.PI / 180; }
   view.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const reach = mode === 'in' ? 75 : 190;
   if (floor) for (const {mx, w} of mixers) if (seen(w, reach)) mx.update(dt * 1.15);
@@ -687,7 +691,8 @@ let tourSoon = false, pending = 0, pendingRoom = '';
     renderer.setAnimationLoop(frame);
     const pl = PLACES.find(p => '#' + p.id === location.hash); if (pl) pendingPlace = pl; if (location.hash === '#evening') setNight(true); if (location.hash === '#location') showLoc(true); if (location.hash === '#tour') tourSoon = true; const m = location.hash.match(/^#floor-(\d+)(?:\/(\w+))?$/); if (m && m[1] >= 1 && m[1] <= FLOORS) { pending = +m[1]; pendingRoom = m[2]; }
     await wait(60); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 650);
-    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); paint(gb2, 55250, shopPaving, 0); paint(gb2, 0, shopPaving, 0); paint(gb2, 0, shopWalls(), 1); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch: true}); placeFloors(); setTV('gym', true); setTV('games', true); await prepare(am.g); await prepare(site.all); am.set_ = true; try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
+    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); { const c = clearGround(); paint(gb2, 55250, openLawn, 1); paint(gb2, 55250, c, 0); paint(gb2, 55250, lawnBare(), 0); paint(gb2, 0, c, 0); paint(gb2, 0, openLawn, 0); paint(gb2, 0, shopWalls(), 1); } ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch: true}); placeFloors(); setTV('gym', true); setTV('games', true); await prepare(am.g); await prepare(site.all); am.set_ = true; try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; if (am.more || !/^(shops|clubhouse|hall)$/.test(p.id)) { pendingPlace = null; $('note').hidden = true; goPlace(p); } }
+      extra = am.loadMore().then(() => { shared.boxes.forEach(f => f()); placeFloors(); }).catch(e => console.warn('shops', e));
       await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games']].map(async c => { try { addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
     // furniture and people follow while the visitor looks at the building
     const fb = await bytes('assets/furn.glb', false); addFurniture((await parse(fb)).scene); setTV('hall', true); nearFirst(); await prepare(flat);
@@ -701,7 +706,7 @@ let tourSoon = false, pending = 0, pendingRoom = '';
     const carsIn = buildCars({scene, parse, bytes, touch: true}).then(c => { cars = c; ui(); }).catch(e => console.warn('cars', e));
     ready = true; if (pending) { const p = pending; pending = 0; $('note').hidden = true; goFloor(p, pendingRoom); }
     const lifeIn = grounds.then(() => buildLife({scene, flat, parse, inside: m => { return interiorMaterial(m, 'person', 'hall', 'env'); }})).then(l => life = l).catch(e => console.warn('people', e));
-    Promise.all([carsIn, grounds]).then(() => prepare(scene)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; if (tourSoon) { tourSoon = false; startTour(); } return lifeIn; }).then(() => prepare(scene)).catch(e => console.warn('prepare', e)); // mirrors draw everything a second way: they start once the building is ready, people who arrive later are prepared after that
+    Promise.all([carsIn, grounds]).then(() => prepare(scene)).catch(e => console.warn('prepare', e)).then(() => { mirrorsReady = true; openMore(); if (tourSoon) { tourSoon = false; startTour(); } return lifeIn; }).then(() => prepare(scene)).catch(e => console.warn('prepare', e)); // mirrors draw everything a second way: they start once the building is ready, people who arrive later are prepared after that
   } catch (e) { console.error(e); $('ltext') && ($('ltext').textContent = 'The 3D view could not load. Check your connection and reload the page.'); }
 })();
 // small hook used by the automated checks

@@ -1,8 +1,8 @@
 // Everything outside the flats: grounds, park, lake, road, neighbours, skyline, sky.
 import * as THREE from 'three';
-import {buildFacade} from './facade.js?v=7';
-import {buildGrounds, keepOut} from './grounds.js?v=7';
-import {outdoor, WHITE} from './light.js?v=7';
+import {buildFacade} from './facade.js?v=8';
+import {buildGrounds, keepOut} from './grounds.js?v=8';
+import {outdoor, WHITE} from './light.js?v=8';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
