@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Silver County 3D walkthrough</title>
+<meta name="description" content="Walk through Silver County in 3D: 89 gated residential plots in Sector 95A, Main Pataudi Road, Gurugram.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12302a">
+<link rel="icon" href="assets/lotus.webp">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap">
+<link rel="stylesheet" href="app.css?v=6">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the society"></canvas>
+<header id="intro"><h1><img src="assets/logo-light.webp" alt="Silver County" width="158" height="70"></h1><p>89 gated plots<br>Sector 95A, Gurugram</p></header>
+<div id="cap" role="status" hidden></div>
+<canvas id="hud" hidden aria-hidden="true"></canvas>
+<canvas id="map" width="300" height="600" hidden aria-label="Site plan with your position. Tap to go there."></canvas>
+<div id="dock">
+<nav id="bar" aria-label="Views">
+  <button id="b-tour" type="button"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span>Tour</span></button>
+  <button id="b-walk" type="button"><svg viewBox="0 0 24 24"><path d="M13 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9L7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2c-1.900 0-3.500-1-4.300-2.400l-1-1.600a2 2 0 0 0-2.600-.8L6 8.300V13h2V9.600z"/></svg><span>Walk</span></button>
+  <button id="b-top" type="button"><svg viewBox="0 0 24 24"><path d="M12 2l10 6-10 6L2 8zM4.200 11.700L12 16.400l7.800-4.700L22 13l-10 6-10-6z"/></svg><span>From above</span></button>
+  <button id="b-find" type="button"><svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1-4.300 12.500A7 7 0 0 1 10 3zm0 2.200a4.800 4.800 0 1 0 0 9.600 4.800 4.800 0 0 0 0-9.600zM15.500 14l5.500 5.500-1.600 1.600-5.500-5.500z"/></svg><span>Find a plot</span></button>
+</nav>
+<nav id="tog" aria-label="Options">
+  <button id="b-home" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l9.500 8H19v9h-5v-6h-4v6H5v-9H2.500z"/></svg><span>See it built</span></button>
+  <button id="b-stat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zm9.600 3.700l1.500-1.500 1.700 1.700 3-3.100 1.500 1.500-4.500 4.600z"/></svg><span>Inventory</span></button>
+  <button id="b-loc" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></svg><span>Location</span></button>
+  <button id="b-eve" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><span>Evening</span></button>
+  <button id="b-info" type="button"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.200 4.500h2.400v2.400h-2.400zm0 4h2.400v7h-2.400z"/></svg><span>Details</span></button>
+</nav>
+</div>
+<section id="card" class="sheet" hidden aria-label="Plot details">
+  <div class="top"><div><p id="c-k"></p><h2 id="c-n"></h2></div><button class="x" type="button" aria-label="Close">✕</button></div>
+  <p id="c-st" class="st" hidden></p><p id="c-a"></p><p id="c-b"></p>
+  <div id="ideas"><h3 id="i-t">Home ideas for this plot</h3><p class="hint">Pick one to see it built here, with its rooms.</p><div id="i-l"></div></div>
+  <div id="made" hidden><h3 id="m-n"></h3><p><b id="m-a"></b><br><span id="m-b"></span></p><div id="m-t" class="chips" role="group" aria-label="What to show"></div><div class="row"><button id="m-o" type="button" class="main">Next design</button><button id="m-x" type="button">All designs</button></div><div class="row"><button id="m-r" type="button" class="del">Remove home</button><button id="m-ra" type="button" class="del" hidden>Remove all</button></div><div id="m-p"></div><p class="hint">An idea only. An architect should check the plan, structure and local building rules before you build.</p></div>
+  <div id="c-s"></div>
+  <div class="row"><button id="c-go" type="button" class="main">Walk to it</button><button id="c-top" type="button">See from above</button></div>
+  <div class="row"><button id="c-prev" type="button">‹ Previous</button><button id="c-next" type="button">Next ›</button></div>
+</section>
+<section id="find" class="sheet" hidden aria-label="Find a plot">
+  <div class="top"><h2>Find a plot</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <label for="q">Plot number</label><input id="q" type="text" inputmode="text" autocomplete="off" placeholder="12A, 45, 80">
+  <div id="blocks" class="chips" role="group" aria-label="Facing"></div><div id="sizes" class="chips" role="group" aria-label="Size in square yards"></div>
+  <p id="q-n" role="status"></p><div id="list"></div>
+</section>
+<section id="stat" class="sheet" hidden aria-label="Inventory">
+  <div class="top"><h2>Inventory</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <div id="s-b"></div>
+</section>
+<section id="loc" class="sheet wide" hidden aria-label="Location">
+  <div class="top"><h2>Location</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <canvas id="l-m" width="1440" height="1000" role="img" aria-label="Map: Silver County in Sector 95A on Pataudi Road, which leads to Dwarka Expressway and NH-8"></canvas>
+  <p>Sector 95A, Main Pataudi Road, Gurugram. Pataudi Road meets Dwarka Expressway on one side and the KMP Expressway on the other. Dwarka Expressway joins NH-48.</p>
+  <div class="row"><a class="go main" href="https://maps.app.goo.gl/RaWDSdLVMZSih5119" target="_blank" rel="noopener">Open in Google Maps</a></div><p class="hint">Drawn to scale, north up. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+</section>
+<section id="info" class="sheet" hidden aria-label="Details">
+  <div class="top"><h2>The layout</h2><button class="x" type="button" aria-label="Close">✕</button></div>
+  <dl><dt>Plots</dt><dd>89</dd><dt>Plot sizes</dt><dd>120.77 to 179.39 sq yd (100.98 to 149.99 sq m)</dd><dt>Site</dt><dd>5.025 acres</dd><dt>Roads inside</dt><dd>9 m and 16.5 ft</dd><dt>In front</dt><dd>75 m Pataudi Road, 12 m service road</dd><dt>Inside</dt><dd>Parks, community building, SCO</dd><dt>Price</dt><dd>On request</dd><dt>RERA No.</dt><dd>73 of 2023, dated 03.07.2023</dd><dt>Licence No.</dt><dd>03 of 2023, dated 06.01.2023</dd><dt>Call</dt><dd><a href="tel:+918929310350">+91 8929 310 350</a></dd><dt>Website</dt><dd><a href="https://silvercounty.in/">silvercounty.in</a></dd></dl>
+  <h3>How to move</h3>
+  <p class="desk">Walk with the arrow keys or the arrow buttons: up and down to move, left and right to turn. Hold Shift to go faster and drag to look around. Click a road to walk there, or a plot to see its size. From above, drag to turn, right-drag to slide and scroll to zoom.</p>
+  <p class="touch">Walk with the round stick and drag anywhere else to look around. Tap a road to walk there, or a plot to see its size. From above, use one finger to turn and two to slide or zoom.</p>
+  <h3>About this model</h3>
+  <p>Plots, roads, parks and green belts are traced from the site plan, which is a tentative sale plan and not to scale. The gate follows the picture on the project website. The homes, trees, park equipment, shop and community building designs, and neighbouring homes are for illustration. The cars and people show how the place could feel.</p>
+  <h3>Credits</h3>
+  <p class="cr">Cars, from Sketchfab, CC BY 4.0, simplified and recoloured: <a href="https://sketchfab.com/3d-models/1b9a4e0b06b546449a32c0b33d52b4ff">BMW M4 Competition</a> by samsidparty, <a href="https://sketchfab.com/3d-models/8a045bc6d5744992828026d7ff78c735">Audi A7</a> by daelus, <a href="https://sketchfab.com/3d-models/75d636ab26b1423ca61ffd0fd758fd0a">Audi RS5</a> by WillisChiejina, <a href="https://sketchfab.com/3d-models/119c5e10733142b197aa53b86f6aeb04">Mercedes E-class</a> by Peter_D, <a href="https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c">Mercedes G-class</a> by Lexyc16, <a href="https://sketchfab.com/3d-models/d0820434bec045a2b141a4e1f71d192e">Range Rover Sport</a> by Weitstern. Car names belong to their makers, who are not connected with this project. People: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © Microsoft, MIT, recoloured. Reflections: Poly Haven, CC0. Location map: © OpenStreetMap contributors.</p>
+</section>
+<div id="pad" role="group" aria-label="Walk" hidden>
+  <button type="button" data-k="f" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 4l8 13H4z"/></svg></button><button type="button" data-k="l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 12l13-8v16z"/></svg></button><button type="button" data-k="b" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M12 20L4 7h16z"/></svg></button><button type="button" data-k="r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 12L7 20V4z"/></svg></button>
+</div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="load"><img src="assets/logo-light.webp" alt="" width="260" height="115"><p id="l-t">Silver County</p><div id="l-b"><i></i></div><p id="l-n">Loading</p></div>
+<script type="module" src="app.js?v=6"></script>
+</body>
+</html>
