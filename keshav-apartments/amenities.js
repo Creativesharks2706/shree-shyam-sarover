@@ -11,6 +11,7 @@ export const PLACES = [
   {id: 'pool', name: 'Swimming pool', at: [47.6, 30.4], look: [48, 10], box: [37, 59, 8, 32, 1]},
   {id: 'gym', name: 'Gym', at: [44, -6], look: [43.4, -18], box: [36.6, 51, -20.4, -1.4, 4.2]},
   {id: 'games', name: 'Table tennis and games', at: [58.5, -6], look: [55.6, -14], box: [51, 66.4, -20.4, -1.4, 4.2]},
+  {id: 'shops', name: 'Shops', at: [-22.5, -5.5], look: [-34, -15], pitch: .1, box: [-48.4, -17.6, -21.4, -6.2, 4.8]},
   {id: 'kids', name: 'Kids play area', at: [-17.6, 14.6], look: [-34, 5], box: [-51, -16, -5, 21, 3.4]},
   {id: 'court', name: 'Basketball court', at: [41.5, 50.4], look: [60, 42.5], box: [38, 66, 38, 53, 3]}];
 export const areaAt = (x, z) => x > 3 && x < 19 && z > 1.6 && z < 11.6 ? 'lob' : x > 37 && x < 51 && z > -20 && z < -5 ? 'gym' : x > 51 && x < 66 && z > -20 && z < -5 ? 'games' : x > -12.2 && x < 34.2 && z > -46.2 && z < -17.8 ? 'park' : null;

@@ -1,0 +1,30 @@
+{
+  "_how": "Change a status to available, hold or sold, or a price in rupees, and the page and the 3D tour both follow. phone: digits with country code, e.g. 919800000000. Set sample to false when the numbers are real.",
+  "phone": "",
+  "sample": true,
+  "flat": "4 BHK",
+  "area": 3300,
+  "balcony": 290,
+  "loan": {
+    "share": 80,
+    "years": 20,
+    "rate": 8.5
+  },
+  "floors": {
+    "1": {"status": "available", "price": 26300000},
+    "2": {"status": "sold", "price": 26600000},
+    "3": {"status": "sold", "price": 26900000},
+    "4": {"status": "available", "price": 27200000},
+    "5": {"status": "hold", "price": 27500000},
+    "6": {"status": "sold", "price": 27800000},
+    "7": {"status": "sold", "price": 28100000},
+    "8": {"status": "available", "price": 28400000},
+    "9": {"status": "available", "price": 28700000},
+    "10": {"status": "sold", "price": 29000000},
+    "11": {"status": "hold", "price": 29300000},
+    "12": {"status": "available", "price": 29600000},
+    "13": {"status": "sold", "price": 30700000},
+    "14": {"status": "available", "price": 31000000},
+    "15": {"status": "available", "price": 31300000}
+  }
+}

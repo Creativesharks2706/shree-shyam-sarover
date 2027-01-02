@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildSite} from './site.js?v=5';
-import {buildCars, CAR} from './cars.js?v=5';
-import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=6';
-import {buildLawn} from './lawn.js?v=5';
-import {buildLife} from './life.js?v=5';
-import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=5';
+import {buildSite} from './site.js?v=7';
+import {buildCars, CAR} from './cars.js?v=7';
+import {buildAmenities, PLACES, Y0, areaAt, areaName} from './amenities.js?v=7';
+import {shopWalls, shopPaving} from './shops.js?v=7';
+import {loadSales, STATUS, crore, lakh} from './sales.js?v=7';
+import {buildLawn} from './lawn.js?v=7';
+import {buildLife} from './life.js?v=7';
+import {interiorMaterial, shared, glassMaterial, outdoor} from './light.js?v=7';
 
 /* ---------- basics ---------- */
 const $ = id => document.getElementById(id);
@@ -238,6 +240,8 @@ function doorBlocks(x, z) {
 }
 const gCell = (x, z) => { const i = Math.floor((x + 56) / .2), j = Math.floor((z + 70) / .2); return i < 0 || j < 0 || i >= 650 || j >= 680 ? -1 : j * 650 + i; };
 const gSolid = (x, z) => { const c = gCell(x, z); return c < 0 || (ground[c >> 3] >> (7 - (c & 7)) & 1) === 1 || (Math.abs(z - 59.9) < .4 && x > 4 && x < 18 && site.gate.k < .8); };
+// mark boxes on the walking grid (from byte 0) or the grass grid (from byte 55250), 20 cm cells
+function paint(b, from, boxes, on) { for (const [x0, x1, z0, z1] of boxes) for (let j = Math.max(0, Math.floor((z0 + 70) / .2)); j <= Math.min(679, Math.floor((z1 + 70) / .2)); j++) for (let i = Math.max(0, Math.floor((x0 + 56) / .2)); i <= Math.min(649, Math.floor((x1 + 56) / .2)); i++) { const c = j * 650 + i, m = 1 << (7 - (c & 7)); if (on) b[from + (c >> 3)] |= m; else b[from + (c >> 3)] &= ~m; } }
 const free = (x, z) => mode === 'ground' ? !gSolid(x, z) : !solid(cell(x, z)) && !doorBlocks(x, z);
 function step(dx, dz) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .04)); let moved = false;
@@ -289,8 +293,9 @@ function floorUnder(e) {
 }
 function aim(e) { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, cam); }
 function hover(n, e) {
+  if (!n && dealN && mode === 'out') { hl.visible = true; hl.position.set(11, floorY(dealN) + 1.35, 8.15); $('tag').hidden = true; canvas.classList.remove('hot'); return; }
   hl.visible = n > 0; $('tag').hidden = !n; canvas.classList.toggle('hot', n > 0);
-  if (n) { hl.position.set(11, floorY(n) + 1.35, 8.15); $('tag').textContent = ORD[n] + ' floor'; if (e) $('tag').style.transform = `translate(${Math.min(innerWidth - 170, e.clientX + 18)}px,${Math.max(8, e.clientY - 46)}px)`; }
+  if (n) { hl.position.set(11, floorY(n) + 1.35, 8.15); $('tag').textContent = ORD[n] + ' floor' + (sales ? ', ' + STATUS[sales.of(n).status][0].toLowerCase() : ''); if (e) $('tag').style.transform = `translate(${Math.min(innerWidth - 170, e.clientX + 18)}px,${Math.max(8, e.clientY - 46)}px)`; }
 }
 
 /* ---------- moving between views ---------- */
@@ -302,7 +307,7 @@ function say(t, ms = 3800) { const n = $('note'); n.textContent = t; n.hidden = 
 function ui() {
   const inn = mode === 'in', gnd = mode === 'ground', walk_ = inn || gnd;
   $('intro').hidden = mode !== 'out' || watch; $('b-car').hidden = walk_ || !cars; $('b-car').textContent = watch ? L('Stop following', 'Stop') : L('Watch a car arrive', 'See a car'); $('b-car').setAttribute('aria-pressed', watch); $('where').hidden = !walk_; $('b-out').hidden = false; $('b-out').classList.toggle('on', !walk_ && !tourOn); $('b-lift').classList.toggle('on', inn && !tourOn); $('b-places').classList.toggle('on', gnd && !tourOn); $('b-tour').classList.toggle('on', tourOn); $('b-tour').textContent = tourOn ? 'Stop tour' : 'Tour'; $('stick').hidden = !touch || !walk_ || tourOn; document.body.classList.toggle('touring', tourOn); $('b-lamp').hidden = !inn; $('b-map').hidden = !walk_;
-  $('map').hidden = !(walk_ && mapOn);
+  $('map').hidden = !(walk_ && mapOn); blocks.visible = statOn && mode === 'out'; $('legend').hidden = !blocks.visible; $('b-stat').hidden = walk_ || !sales; $('b-loc').hidden = walk_; $('b-stat').setAttribute('aria-pressed', statOn); $('b-deal').hidden = !(inn && sales); if (inn && sales) { const f = sales.of(floor); $('b-deal').textContent = f.status === 'sold' ? 'Sold. See details' : crore(f.price) + ', ' + STATUS[f.status][0].toLowerCase(); }
   $('wfloor').textContent = gnd ? 'Ground level' : floor ? ORD[floor] + ' floor' : ''; document.body.classList.toggle('walking', walk_);
   $('b-lift').textContent = L(inn ? 'Lift' : 'Choose floor', 'Floors');
   [...$('keys').children].forEach(b => b.setAttribute('aria-current', gnd ? b.dataset.n === '0' : +b.dataset.n === floor && inn));
@@ -359,12 +364,25 @@ async function prepare(part) { // shaders are built side by side in the backgrou
   await warm(part); const a = renderer.compileAsync(part, cam, scene), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(mirrors[0].getRenderTarget());
   const b = renderer.compileAsync(part, cam, scene); renderer.setRenderTarget(null); renderer.toneMapping = tm; await Promise.race([Promise.all([a, b]).catch(() => {}), wait(6000)]); await rehearse(part);
 }
+/* ---------- prices, sold and available floors, location ---------- */
+let sales = null, dealN = 0, statOn = false; const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(22.9, STOREY - .22, 17.2), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, depthWrite: false}), FLOORS); blocks.visible = false; blocks.frustumCulled = false; blocks.renderOrder = 4; scene.add(blocks);
+function closeDeal() { dealN = 0; $('deal').hidden = true; hover(0); }
+function openDeal(n) { // the flat on one floor: price, status, and a ready WhatsApp message
+  if (!sales) return goFloor(n); if (fly) return; for (const k of ['lift', 'help', 'places']) $(k).hidden = true; $('note').hidden = true; label(null); stopWatch(); const f = sales.of(n), D = sales.D, [s, k] = STATUS[f.status], sold = f.status === 'sold'; dealN = n; if (mode === 'out') hover(n); $('tag').hidden = true;
+  $('d-n').textContent = ORD[n] + ' floor'; $('d-s').textContent = s; $('deal').style.setProperty('--k', k); $('d-p').textContent = crore(f.price); $('d-p').hidden = $('d-e').hidden = sold; $('d-e').textContent = `Loan instalment about ${lakh(sales.monthly(n))} a month`; $('d-f').textContent = D.flat + ', whole floor'; $('d-a').textContent = `About ${D.area.toLocaleString('en-IN')} sq ft`; $('d-b').textContent = `About ${D.balcony} sq ft`;
+  $('d-wa').href = sales.whatsapp(n); $('d-wa').textContent = sold ? 'Ask for a similar flat' : 'I like this, send on WhatsApp'; $('d-go').hidden = mode === 'in' && floor === n; $('d-m').textContent = (sold ? '' : `Instalment for a ${D.loan.share}% loan over ${D.loan.years} years at ${D.loan.rate}%. `) + (D.sample ? 'Sample prices and availability.' : ''); $('deal').hidden = false; $('deal').scrollTop = 0;
+}
+function paintFloors() { const c = new THREE.Color(), m = new THREE.Matrix4(); for (let n = 1; n <= FLOORS; n++) { blocks.setMatrixAt(n - 1, m.makeTranslation(11, floorY(n) + 1.35, 8.15)); blocks.setColorAt(n - 1, c.set(STATUS[sales.of(n).status][1])); } blocks.instanceMatrix.needsUpdate = blocks.instanceColor.needsUpdate = true; }
+async function setStat(on) { if (!sales) return; if (on && isWalk()) await goOut(); statOn = on; if (on) { paintFloors(); closeDeal(); say((matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click') + ' a floor to see its price', 4000); } ui(); }
+loadSales().then(s => { sales = s; for (const b of $('keys').children) { const f = s.of(b.dataset.n); if (f) { b.dataset.s = f.status; b.style.setProperty('--k', STATUS[f.status][1]); b.setAttribute('aria-label', `${ORD[b.dataset.n]} floor, ${STATUS[f.status][0]}`); } } $('legend').replaceChildren(...['available', 'hold', 'sold'].map(k => { const e = document.createElement('span'); e.style.setProperty('--k', STATUS[k][1]); e.textContent = s.count(k) + ' ' + STATUS[k][0].toLowerCase(); return e; })); if (location.hash === '#availability') setStat(true); ui(); }).catch(e => { console.warn('prices', e); $('b-stat').hidden = true; });
+let where = null; function showLoc(on) { if (on === !$('loc').hidden) return; if (on) { stopTour(); closeDeal(); for (const k in keys) keys[k] = false; } $('loc').hidden = !on; if (on) where ||= import('./loc.js?v=7').then(m => m.mountLocation($('loc-in'))).catch(() => { where = null; showLoc(false); say('The map could not load. Check your connection and try again'); }); }
+$('deal-x').onclick = closeDeal; $('d-go').onclick = () => { const n = dealN; closeDeal(); goFloor(n); }; $('b-deal').onclick = () => openDeal(floor); $('b-stat').onclick = () => setStat(!statOn); $('b-loc').onclick = () => showLoc(true); $('loc-x').onclick = () => showLoc(false); addEventListener('keydown', e => { if (e.key === 'Escape') { showLoc(false); closeDeal(); } });
 let mapOn = true, tourOn = false; const L = (a, b) => b; // short labels beside the icons
 // where to stand for a good look at each room: x, z, then the point to look at
 const SPOTS = {hall: [10.7, 8.9, 5.4, 12.0], drawing: [12.1, 9.0, 15.8, 12.4], dining: [10.9, 5.9, 6.4, 7.3], kitchen: [7.7, 4.7, 7.2, 1], master: [4.7, 9.0, 1.0, 12.6], bed2: [17.3, 9.0, 21, 12.6], bed3: [4.7, 4.1, 1, .6], bed4: [17.3, 4.1, 21, .6], bathM: [3.3, 7.9, .4, 7], balcony: [6.4, 15.6, 16, 14.6]};
 async function goFloor(n, room) {
   if (n === 0) return goPlace(PLACES[1]);
-  if (fly) return; stopWatch(); $('lift').hidden = true; hover(0);
+  if (fly) return; stopWatch(); closeDeal(); $('lift').hidden = true; hover(0);
   if (!ready) { pending = n; say('Bringing in the furniture, one moment', 60000); return; }
   if (mode !== 'in' && !calm && !tourOn) { // fly to the balcony of that floor
     fly = true; $('intro').hidden = true; takeOff(); floor = n; placeFloors(); cam.clearViewOffset();
@@ -385,7 +403,7 @@ async function goOut() {
 }
 /* ---------- places on the ground ---------- */
 async function goPlace(p) {
-  if (fly) return; stopWatch(); $('lift').hidden = $('places').hidden = $('help').hidden = true; hover(0); label(null);
+  if (fly) return; stopWatch(); closeDeal(); $('lift').hidden = $('places').hidden = $('help').hidden = true; label(null);
   if (!am || !ground || !am.set_) { pendingPlace = p; say('Opening the grounds, one moment', 60000); return; }
   const [x, z] = p.at, ang = Math.atan2(-(p.look[0] - x), -(p.look[1] - z));
   if (!calm && !tourOn && !(mode === 'ground' && Math.hypot(pos.x - x, pos.z - z) < 16)) { fly = true; $('intro').hidden = true; takeOff(); cam.clearViewOffset(); for (const o of am.g.children) if (o.userData.kind === 'I' || o.isGroup) o.visible = true;
@@ -416,7 +434,7 @@ function outsideHit(e) { // nearest of: a floor, a car, a place
   return best && [...best, bd];
 }
 const nameOf = w => !w ? '' : w[0] === 'floor' ? ORD[w[1]] + ' floor' : w[0] === 'car' ? CAR[w[1][0]] : w[1].name;
-function doOutside(w) { if (w[0] === 'floor') goFloor(w[1]); else if (w[0] === 'car') goCar(w[1]); else goPlace(w[1]); }
+function doOutside(w) { if (w[0] === 'floor') openDeal(w[1]); else if (w[0] === 'car') goCar(w[1]); else goPlace(w[1]); }
 function groundClick(e) {
   aim(e); const area = areaAt(pos.x, pos.z); ray.far = 60; const near = am.pick.length ? ray.intersectObjects(am.pick, false).find(h => h.object.visible) : null; ray.far = Infinity;
   const w = area && area !== 'park' ? null : outsideHit(e); if (w && (!near || w[2] < near.distance)) return doOutside(w);
@@ -468,7 +486,7 @@ canvas.addEventListener('pointermove', e => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; drag += Math.abs(dx) + Math.abs(dy);
   if (fly || drag < 5) return;
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && mode === 'out') zoom(pinch / d); pinch = d; return; }
-  if (mode === 'out') { hover(0); orbit.ta -= dx * .005; orbit.te = THREE.MathUtils.clamp(orbit.te + dy * .004, -.28, 1.1); }
+  if (mode === 'out') { if (!dealN) hover(0); orbit.ta -= dx * .005; orbit.te = THREE.MathUtils.clamp(orbit.te + dy * .004, -.28, 1.1); }
   else { const s = touch ? .0052 : .0034; yaw += dx * s; pitch = THREE.MathUtils.clamp(pitch + dy * s, -1.25, 1.25); }
 });
 const up = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; if (e.type !== 'pointerup' || drag > 7 || fly || !plan) return; if (mode === 'out') { const w = !watch && outsideHit(e); if (w) { label(null); doOutside(w); } else if (!watch && ground) { aim(e); const t = -ray.ray.origin.y / ray.ray.direction.y, x = ray.ray.origin.x + ray.ray.direction.x * t, z = ray.ray.origin.z + ray.ray.direction.z * t; if (t > 0 && x > -54 && x < 72 && z > -68 && z < 64) goPlace({at: [x, z], look: [x - Math.sin(orbit.a) * 20, z - Math.cos(orbit.a) * 20]}); } } else if (mode === 'ground') groundClick(e); else act(hitInside(e)); };
@@ -496,10 +514,10 @@ for (const [id, d] of [['z-in', 1], ['z-out', -1]]) { const b = $(id); b.addEven
 $('plist').innerHTML = PLACES.map((p, i) => `<button type="button" data-i="${i}">${p.name}</button>`).join('');
 $('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goPlace(PLACES[b.dataset.i]); });
 $('keys').innerHTML = Array.from({length: FLOORS + 1}, (_, i) => FLOORS - i).map(n => `<button type="button" data-n="${n}" aria-label="${n ? ORD[n] + ' floor' : 'Ground floor lobby'}">${n || 'G'}</button>`).join('');
-$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const n = +b.dataset.n; if (mode === 'in' && n === floor) $('lift').hidden = true; else goFloor(n); } });
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const n = +b.dataset.n; if (mode === 'in' && n === floor) $('lift').hidden = true; else if (mode === 'in' || !n) goFloor(n); else openDeal(n); } });
 $('keys').addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && mode === 'out') hover(+b.dataset.n); $('tag').hidden = true; });
 $('keys').addEventListener('pointerleave', () => mode === 'out' && hover(0));
-const toggle = id => { for (const k of ['lift', 'help', 'places']) $(k).hidden = k === id ? !$(k).hidden : true; };
+const toggle = id => { closeDeal(); for (const k of ['lift', 'help', 'places']) $(k).hidden = k === id ? !$(k).hidden : true; };
 $('b-lift').onclick = () => toggle('lift'); $('b-help').onclick = () => toggle('help'); $('lift-x').onclick = () => $('lift').hidden = true; $('help-x').onclick = () => $('help').hidden = true;
 $('b-out').onclick = goOut; $('b-places').onclick = () => toggle('places'); $('places-x').onclick = () => $('places').hidden = true; $('b-car').onclick = watchCar; $('b-night').onclick = () => site && setNight(!night); $('b-lamp').onclick = () => setLamps(!lamps);
 $('b-map').onclick = () => { mapOn = !mapOn; $('b-map').textContent = L(mapOn ? 'Hide plan' : 'Show plan', 'Plan'); $('b-map').setAttribute('aria-pressed', mapOn); ui(); };
@@ -507,7 +525,7 @@ $('b-map').textContent = L(mapOn ? 'Hide plan' : 'Show plan', 'Plan');
 
 /* ---------- phone layout: round stick, icon menu ---------- */
 const sv = {x: 0, y: 0, id: null};
-document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('tog').append(...['b-night', 'b-lamp', 'b-car', 'b-map', 'b-help'].map($)); $('b-places').textContent = 'Places'; $('b-out').textContent = 'Outside'; $('b-help').textContent = 'Help'; $('b-lamp').textContent = 'Lights'; $('bar').append($('b-out'));
+document.body.classList.add('ph', touch ? 'hand' : 'lap'); $('tog').append(...['b-night', 'b-lamp', 'b-car', 'b-map', 'b-stat', 'b-loc', 'b-help'].map($)); $('b-places').textContent = 'Places'; $('b-out').textContent = 'Outside'; $('b-help').textContent = 'Help'; $('b-stat').textContent = 'Sold or free'; $('b-lamp').textContent = 'Lights'; $('bar').append($('b-out'));
 if (touch) {
   const st = $('stick'), kn = st.firstElementChild, mv = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sv.x = x; sv.y = y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; }, off = () => { sv.x = sv.y = 0; sv.id = null; kn.style.transform = ''; };
   st.addEventListener('pointerdown', e => { e.preventDefault(); sv.id = e.pointerId; st.setPointerCapture(e.pointerId); path = null; face = null; ring.visible = false; mv(e); }); st.addEventListener('pointermove', e => e.pointerId === sv.id && mv(e));
@@ -541,7 +559,7 @@ function stepCine(dt) { // one slow camera move
 }
 async function startTour() {
   if (tourOn) return stopTour(); if (fly) return; if (!ready || !am || !ground) { say('Getting the tour ready, one moment', 3000); return; }
-  stopWatch(); for (const k of ['lift', 'help', 'places']) $(k).hidden = true; $('note').hidden = true; const me = ++tourId, was = night, tall = innerWidth < innerHeight; tourOn = true; ui();
+  stopWatch(); closeDeal(); statOn = false; for (const k of ['lift', 'help', 'places']) $(k).hidden = true; $('note').hidden = true; const me = ++tourId, was = night, tall = innerWidth < innerHeight; tourOn = true; ui();
   const live = () => tourOn && me === tourId, until = p => Promise.race([p, (async () => { while (live()) await wait(80); })()]);
   const move = (s, p, l) => until(new Promise(done => cine = {t: 0, s, p, l, done})), walkOn = (stops, pace) => until(planWalk(stops, pace)), dark = async () => cutFrom(), light = cutTo;
   const shot = async (text, s, p, l) => { if (!live()) return; await dark(); if (!live()) return light(); cap(text); const m = move(s, p, l); await wait(60); light(); await m; };
@@ -580,8 +598,8 @@ function drawSite() {
   c.clearRect(0, 0, 460, 352); c.fillStyle = '#0e3234ee'; c.fillRect(0, 0, 460, 352); box([-56, 74, -70, 60], '#56733f'); box([-56, 74, 64, 66], '#8b8f94');
   box([7.5, 14.5, 44, 66], '#d9c7ab'); box([-9, 31, -8, 26], '#d9c7ab'); box([1, 21, -18, -8], '#d9c7ab'); c.fillStyle = '#d9c7ab'; c.beginPath(); c.arc(X(11), Z(36), 13 * k, 0, 7); c.fill(); c.fillStyle = '#5b8f9b'; c.beginPath(); c.arc(X(11), Z(36), 3.4 * k, 0, 7); c.fill();
   c.strokeStyle = '#d9c7ab'; c.lineWidth = 5; c.beginPath(); c.ellipse(X(-29), Z(41), 19.5 * k, 13 * k, 0, 0, 7); c.stroke(); c.fillStyle = '#3f8f99'; c.beginPath(); c.ellipse(X(-33), Z(8), 16 * k, 11.6 * k, 0, 0, 7); c.fill();
-  box([41, 55, 12, 28], '#4fc0d4'); box([38, 66, 38, 53], '#c0603c'); box([-12, 34, -46, -18], '#6d7b84'); box([37, 66, -20, -2], '#a98d6a'); box([-.1, 22, -.1, 14], '#f6f1e7');
-  c.fillStyle = '#fff'; c.font = '600 17px Mukta,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 41, -13], ['Games', 60, -9], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Gate', 11, 55]]) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText('Tower', X(11), Z(7));
+  box([41, 55, 12, 28], '#4fc0d4'); box([-48, -18, -21, -13], '#a86f4a'); box([-49.5, -14.5, -13, -6.8], '#d9c7ab'); box([38, 66, 38, 53], '#c0603c'); box([-12, 34, -46, -18], '#6d7b84'); box([37, 66, -20, -2], '#a98d6a'); box([-.1, 22, -.1, 14], '#f6f1e7');
+  c.fillStyle = '#fff'; c.font = '600 17px Mukta,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, x, z] of [['Parking', 11, -32], ['Gym', 41, -13], ['Games', 60, -9], ['Pool', 48, 20], ['Kids', -33, 8], ['Garden', -29, 41], ['Court', 52, 45.5], ['Shops', -33, -17], ['Gate', 11, 55]]) c.fillText(t, X(x), Z(z)); c.fillStyle = '#142223'; c.fillText('Tower', X(11), Z(7));
   c.save(); c.translate(X(pos.x), Z(pos.z)); c.rotate(-yaw); c.fillStyle = '#e0301f'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 10); c.lineTo(0, 4); c.lineTo(-9, 10); c.closePath(); c.stroke(); c.fill(); c.restore();
 }
 
@@ -667,9 +685,9 @@ let tourSoon = false, pending = 0, pendingRoom = '';
     tvTex = await tex('tv.jpg');
     renderer.compile(scene, cam);
     renderer.setAnimationLoop(frame);
-    const pl = PLACES.find(p => '#' + p.id === location.hash); if (pl) pendingPlace = pl; if (location.hash === '#evening') setNight(true); if (location.hash === '#tour') tourSoon = true; const m = location.hash.match(/^#floor-(\d+)(?:\/(\w+))?$/); if (m && m[1] >= 1 && m[1] <= FLOORS) { pending = +m[1]; pendingRoom = m[2]; }
+    const pl = PLACES.find(p => '#' + p.id === location.hash); if (pl) pendingPlace = pl; if (location.hash === '#evening') setNight(true); if (location.hash === '#location') showLoc(true); if (location.hash === '#tour') tourSoon = true; const m = location.hash.match(/^#floor-(\d+)(?:\/(\w+))?$/); if (m && m[1] >= 1 && m[1] <= FLOORS) { pending = +m[1]; pendingRoom = m[2]; }
     await wait(60); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 650);
-    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch: true}); placeFloors(); setTV('gym', true); setTV('games', true); await prepare(am.g); await prepare(site.all); am.set_ = true; try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
+    const grounds = (async () => { am = await buildAmenities({scene, parse, bytes, tex, plan, rooms, shared, interiorMaterial, glassMaterial, prepGeometry, touch: true, tvMats}); easy(am.mirror, true); const gb2 = new Uint8Array(await bytes('assets/ground.bin', false)); paint(gb2, 55250, shopPaving, 0); paint(gb2, 0, shopPaving, 0); paint(gb2, 0, shopWalls(), 1); ground = gb2.subarray(0, 55250); lawn = buildLawn({scene, mask: gb2.subarray(55250), touch: true}); placeFloors(); setTV('gym', true); setTV('games', true); await prepare(am.g); await prepare(site.all); am.set_ = true; try { const lg = (await parse(await bytes('assets/lounger.glb', false))).scene; lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = outdoor({map: o.material.map, color: o.material.color}); } }); for (const [x, z] of [[38.9, 10], [38.9, 13], [38.9, 15.6], [38.9, 18.6], [38.9, 21.2], [38.9, 24]]) { const c = lg.clone(); c.position.set(x, .13, z); c.rotation.y = Math.PI; scene.add(c); } } catch (e) { console.warn('loungers', e); } if (pendingPlace) { const p = pendingPlace; pendingPlace = null; $('note').hidden = true; goPlace(p); }
       await Promise.all([['desk_f', 4.05, Y0, 5.2, 90, 'lob'], ['runner', 40.7, Y0 + .2, -7.55, 180, 'gym'], ['gym_m', 45.2, Y0, -14.6, -40, 'gym'], ['tt_m', 54.7, Y0, -11.5, 0, 'games'], ['reader', 54.4, Y0, -6.9, 180, 'games']].map(async c => { try { addIndoor(await parse(await bytes('assets/' + c[0] + '.glb', false)), c); } catch (e) { console.warn(c[0], e); } })); })().catch(e => console.warn('grounds', e));
     // furniture and people follow while the visitor looks at the building
     const fb = await bytes('assets/furn.glb', false); addFurniture((await parse(fb)).scene); setTV('hall', true); nearFirst(); await prepare(flat);

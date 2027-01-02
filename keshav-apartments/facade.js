@@ -1,6 +1,6 @@
 // Tower dressing: champagne and bronze palette, wall lights on every floor, LED lines.
 import * as THREE from 'three';
-import {outdoor} from './light.js?v=5';
+import {outdoor} from './light.js?v=7';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const PALETTE = {ext: 0xcdb592, ext_dark: 0x3a2c22, ext_stone: 0xf0dcb8, club_ext: 0xcdb592, club_dark: 0x35281f};
 
